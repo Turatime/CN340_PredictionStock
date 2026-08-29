@@ -38,43 +38,43 @@
 ```mermaid
 graph TD
     %% 1. Data Collection & Intraday Filtering
-    subgraph 1. Data Collection & Filtering
-    A[Yahoo Finance / Intraday 15m Data] --> B[(Raw Data CSV)]
-    B --> C[รวมข้อมูลยาว 5 ปี 2021-2026]
-    C --> D[กรองข้อมูลใช้ถึงแค่เวลา 16:00 น. เท่านั้น<br/>Strict <= 16:00 Constraint]
+    subgraph S1 ["1. Data Collection & Filtering"]
+    A["Yahoo Finance / Intraday 15m Data"] --> B[("Raw Data CSV")]
+    B --> C["รวมข้อมูลยาว 5 ปี 2021-2026"]
+    C --> D["กรองข้อมูลใช้ถึงแค่เวลา 16:00 น. เท่านั้น<br/>Strict <= 16:00 Constraint"]
     end
 
     %% 2. Feature Engineering
-    subgraph 2. Feature Engineering & Target Generation
-    D --> E[สร้างตัวแปร X ณ 16:00 น. 25 Indicators<br/>RSI, MACD, EMA, Volatility, Lag Features]
-    D --> F[สร้างตัวแปร Y แยก 3 โจทย์<br/>Y_Price, Y_Direction, Y_EvenOdd]
-    E --> G[รวมเป็นตารางสมบูรณ์ & ตัดค่าว่าง NaN]
+    subgraph S2 ["2. Feature Engineering & Target Generation"]
+    D --> E["สร้างตัวแปร X ณ 16:00 น. 25 Indicators<br/>RSI, MACD, EMA, Volatility, Lag Features"]
+    D --> F["สร้างตัวแปร Y แยก 3 โจทย์<br/>Y_Price, Y_Direction, Y_EvenOdd"]
+    E --> G["รวมเป็นตารางสมบูรณ์ & ตัดค่าว่าง NaN"]
     F --> G
     end
 
     %% 3. Time Series Split
-    subgraph 3. Time Series Split Strategy
-    G --> H[Train Set: 2021 - 2024 70.4%]
-    G --> I[Validation Set: ม.ค. - ต.ค. 2025 14.7%]
-    G --> J[Test Set: พ.ย. 2025 - ส.ค. 2026 14.9%]
+    subgraph S3 ["3. Time Series Split Strategy"]
+    G --> H["Train Set: 2021 - 2024 70.4%"]
+    G --> I["Validation Set: ม.ค. - ต.ค. 2025 14.7%"]
+    G --> J["Test Set: พ.ย. 2025 - ส.ค. 2026 14.9%"]
     end
 
     %% 4. Model Training & Tuning
-    subgraph 4. Model Training & Evaluation
-    H --> K(Train 3x3 Experiment Matrix<br/>ANN, XGBoost, Random Forest)
-    K --> L{จูน Hyperparameters & Scaling<br/>ด้วย Validation Set}
+    subgraph S4 ["4. Model Training & Evaluation"]
+    H --> K("Train 3x3 Experiment Matrix<br/>ANN, XGBoost, Random Forest")
+    K --> L{"จูน Hyperparameters & Scaling<br/>ด้วย Validation Set"}
     I --> L
-    L --> M[วัดผล Accuracy > 50% & RMSE<br/>ด้วย Test Set]
+    L --> M["วัดผล Accuracy > 50% & RMSE<br/>ด้วย Test Set"]
     J --> M
     end
 
     %% 5. Deployment / Live Trading
-    subgraph 5. Deployment & Live Trading (26 ก.ย. - 26 ต.ค.)
-    N[ดึงราคา Intraday 15m สด ณ 16:00 น.] --> O[รันผ่าน Feature Pipeline ให้อัตโนมัติ]
-    O --> P(ส่งเข้าโมเดลที่เสร็จสมบูรณ์ใน models/)
-    P --> Q1[Output 1: ทายราคาปิด Exact Price]
-    P --> Q2[Output 2: ทายทิศทาง ขึ้น/ลง]
-    P --> Q3[Output 3: ทายเลขราคา คู่/คี่]
+    subgraph S5 ["5. Deployment & Live Trading (26 ก.ย. - 26 ต.ค.)"]
+    N["ดึงราคา Intraday 15m สด ณ 16:00 น."] --> O["รันผ่าน Feature Pipeline ให้อัตโนมัติ"]
+    O --> P("ส่งเข้าโมเดลที่เสร็จสมบูรณ์ใน models/")
+    P --> Q1["Output 1: ทายราคาปิด Exact Price"]
+    P --> Q2["Output 2: ทายทิศทาง ขึ้น/ลง"]
+    P --> Q3["Output 3: ทายเลขราคา คู่/คี่"]
     end
 
     M -.->|โมเดลพร้อมส่งออก| N
