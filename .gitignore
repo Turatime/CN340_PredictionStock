@@ -55,6 +55,7 @@ venv.bak/
 
 # ML Models & Heavy Checkpoints (Saved binary models)
 *.pkl
+!models/*.pkl
 *.joblib
 *.h5
 *.hdf5

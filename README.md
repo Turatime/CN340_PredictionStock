@@ -106,10 +106,20 @@ pip install -r requirements.txt
 
 ### ขั้นตอนที่ 2: รันการเทรนและสร้างโมเดล (Train Pipeline)
 
-เพื่อเทรนโมเดลกับข้อมูล Train ล้วนๆ (ปี 2021–2024) และสร้างไฟล์ Artifacts เก็บไว้ในโฟลเดอร์ `models/`:
+เพื่อเทรนโมเดลด้วยข้อมูล Train + Validation (ปี 2021–2025 Oct) และสร้างไฟล์ Artifacts เก็บไว้ในโฟลเดอร์ `models/`:
 
 ```bash
-python train_pure_train_only.py
+python train_train_val_combined.py
+```
+
+---
+
+### ขั้นตอนที่ 3: รันการ Backtest และวิเคราะห์ผลลัพธ์รายวัน (Error Analysis)
+
+เพื่อวัดผลบน Test Set (ปี 2025 Nov – 2026 Aug) และสร้างรายงานผลลัพธ์รายวันในโฟลเดอร์ `backtest/`:
+
+```bash
+python analyze_backtest_errors.py
 ```
 
 ---
@@ -118,20 +128,23 @@ python train_pure_train_only.py
 
 ```text
 Stock trading/
-├── README.md                      # เอกสารอธิบายโปรเจกต์ คู่มือและ Flowchart
-├── Details.md                     # ข้อกำหนดและขอบเขตโจทย์โดยละเอียด
-├── requirements.txt               # รายชื่อ Python Packages สำคัญที่ต้องใช้
-├── train_pure_train_only.py       # สคริปต์หลักสำหรับเทรนโมเดล 100% Pure Training
-├── src/                           # ซอร์สโค้ดหลักของระบบ
-│   ├── features.py                # โมดูลคำนวณ 25 Technical Indicators ณ เวลา 16:00 น.
-│   ├── models.py                  # โมดูลนิยาม ANN, XGBoost, Random Forest
-│   └── pipeline.py                # โมดูลคุม Time Series Split และประเมินผล
-├── data/                          # โฟลเดอร์เก็บไฟล์ข้อมูล CSV
-│   ├── ADVANC_train_2021_2024.csv # ข้อมูล Train ADVANC (2021-2024)
-│   ├── ADVANC_val_2025_Jan_Oct.csv# ข้อมูล Validation ADVANC (2025 Jan-Oct)
-│   ├── ADVANC_test_2025_Nov....csv# ข้อมูล Test ADVANC (2025 Nov - 2026 Aug)
-│   ├── KBANK_train_2021_2024.csv  # ข้อมูล Train KBANK (2021-2024)
-│   ├── KBANK_val_2025_Jan_Oct.csv # ข้อมูล Validation KBANK (2025 Jan-Oct)
-│   └── KBANK_test_2025_Nov....csv # ข้อมูล Test KBANK (2025 Nov - 2026 Aug)
-└── models/                        # โฟลเดอร์เก็บโมเดลสำเร็จรูป (.pkl) สำหรับใช้วันพรีเซนต์
+├── README.md                          # เอกสารอธิบายโปรเจกต์ คู่มือและ Flowchart
+├── requirements.txt                   # รายชื่อ Python Packages สำคัญที่ต้องใช้
+├── train_train_val_combined.py        # สคริปต์หลักสำหรับรวม Train+Val และฝึกโมเดล
+├── analyze_backtest_errors.py         # สคริปต์หลักสำหรับ Backtest และ Error Analysis รายวัน
+├── src/                               # ซอร์สโค้ดหลักของระบบ
+│   ├── features.py                    # โมดูลคำนวณ 25 Technical Indicators ณ เวลา 16:00 น.
+│   ├── models.py                      # โมดูลนิยาม ANN, XGBoost, Random Forest
+│   └── pipeline.py                    # โมดูลคุม Time Series Split และประเมินผล
+├── backtest/                          # โฟลเดอร์เก็บรายงานผล Backtest และวิเคราะห์ความผิดพลาดรายวัน
+│   ├── error_analysis_ADVANC.csv      # รายงาน Backtest รายวัน + สาเหตุที่ผิด (ADVANC)
+│   └── error_analysis_KBANK.csv       # รายงาน Backtest รายวัน + สาเหตุที่ผิด (KBANK)
+├── data/                              # โฟลเดอร์เก็บไฟล์ข้อมูล CSV
+│   ├── ADVANC_train_2021_2024.csv     # ข้อมูล Train ADVANC (2021-2024)
+│   ├── ADVANC_val_2025_Jan_Oct.csv    # ข้อมูล Validation ADVANC (2025 Jan-Oct)
+│   ├── ADVANC_test_2025_Nov_2026_Aug.csv # ข้อมูล Test ADVANC (2025 Nov - 2026 Aug)
+│   ├── KBANK_train_2021_2024.csv      # ข้อมูล Train KBANK (2021-2024)
+│   ├── KBANK_val_2025_Jan_Oct.csv     # ข้อมูล Validation KBANK (2025 Jan-Oct)
+│   └── KBANK_test_2025_Nov_2026_Aug.csv # ข้อมูล Test KBANK (2025 Nov - 2026 Aug)
+└── models/                            # โฟลเดอร์เก็บโมเดลสำเร็จรูป (.pkl) สำหรับใช้วันพรีเซนต์
 ```
