@@ -20,17 +20,17 @@ def prepare_real_dataframe(df: pd.DataFrame) -> pd.DataFrame:
     """
     df = df.copy()
     
-    # หากไม่มี Price_1600 ให้ใช้ Close
+    # หากไม่มี Price_1600 ให้ใช้ราคาปิดเมื่อวาน (Close_prev) เพื่อป้องกัน Data Leakage 100% จากราคาปิด 16:30 น. ของวันนี้
     if 'Price_1600' not in df.columns and 'Close' in df.columns:
-        df['Price_1600'] = df['Close']
+        df['Price_1600'] = df['Close'].shift(1)
     if 'High_1600' not in df.columns and 'High' in df.columns:
-        df['High_1600'] = df['High']
+        df['High_1600'] = df['High'].shift(1)
     if 'Low_1600' not in df.columns and 'Low' in df.columns:
-        df['Low_1600'] = df['Low']
+        df['Low_1600'] = df['Low'].shift(1)
     if 'Volume_1600' not in df.columns and 'Volume' in df.columns:
-        df['Volume_1600'] = df['Volume']
-    if 'Close_prev' not in df.columns and 'Price_1600' in df.columns:
-        df['Close_prev'] = df['Price_1600'].shift(1)
+        df['Volume_1600'] = df['Volume'].shift(1)
+    if 'Close_prev' not in df.columns and 'Close' in df.columns:
+        df['Close_prev'] = df['Close'].shift(1)
 
     return df
 
@@ -156,6 +156,9 @@ def create_target_variables(df: pd.DataFrame, tick_size: float = 1.00) -> pd.Dat
     else:
         df['Y_Price'] = df['Price_1600']
 
+    # Target เปอร์เซ็นต์การเปลี่ยนแปลงของราคาเทียบกับวันก่อนหน้า (แก้ปัญหา Regime Shift 100%)
+    df['Y_Price_Return'] = (df['Y_Price'] - df['Close_prev']) / (df['Close_prev'] + 1e-9)
+
     if 'Target_Up_Down' in df.columns:
         df['Y_Direction'] = df['Target_Up_Down']
     elif 'Close_actual' in df.columns:
@@ -187,7 +190,7 @@ def build_feature_pipeline(df: pd.DataFrame, tick_size: float = 1.00) -> pd.Data
     return df_clean
 
 
-# ลิสต์ของตัวแปรต้น X ทั้งหมดสำหรับนำไปเทรนโมเดล
+# ลิสต์ของตัวแปรต้น X ทั้งหมดสำหรับนำไปเทรนโมเดล (ไม่มี Data Leakage 100%)
 FEATURE_COLUMNS = [
     'RSI_14', 'MACD_Line', 'MACD_Signal', 'MACD_Hist', 'ROC_1D', 'ROC_3D', 'ROC_5D',
     'Dist_EMA5', 'Dist_EMA10', 'Dist_EMA20', 'EMA_Cross_5_20',

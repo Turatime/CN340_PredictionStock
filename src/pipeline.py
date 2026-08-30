@@ -50,11 +50,12 @@ def evaluate_task_models(
     X_test_scaled: np.ndarray,
     task_type: str,
     task_name: str
-) -> Tuple[Dict[str, float], Dict[str, Any]]:
+) -> Tuple[Dict[str, float], Dict[str, float], Dict[str, Any]]:
     """
-    เทรนและประเมินผล 3 อัลกอริทึมสำหรับ 1 โจทย์ (Task)
+    เทรนบน Train Set, ประเมินและคัดเลือกโมเดลผู้ชนะบน Validation Set, แล้วประเมินผลบน Test Set
     """
-    scores = {}
+    val_scores = {}
+    test_scores = {}
     fitted_models = {}
 
     for algo_name, model in models_dict.items():
@@ -64,24 +65,31 @@ def evaluate_task_models(
         else:
             X_tr, X_v, X_ts = X_train, X_val, X_test
 
-        # Train Model
+        # 1. Train Model บน Train Set
         model.fit(X_tr, y_train)
         fitted_models[algo_name] = model
 
-        # Predict on Test Set
-        preds = model.predict(X_ts)
+        # 2. Predict on Validation Set (สำหรับเลือก Winner)
+        val_preds = model.predict(X_v)
+        # 3. Predict on Test Set (สำหรับ Benchmark)
+        test_preds = model.predict(X_ts)
 
         if task_type == 'regression':
-            rmse = np.sqrt(mean_squared_error(y_test, preds))
-            scores[algo_name] = round(rmse, 4)
+            val_rmse = np.sqrt(mean_squared_error(y_val, val_preds))
+            test_rmse = np.sqrt(mean_squared_error(y_test, test_preds))
+            val_scores[algo_name] = round(val_rmse, 4)
+            test_scores[algo_name] = round(test_rmse, 4)
         else:
             # Classification
-            if algo_name == 'ANN' and task_type == 'classification':
-                preds = np.round(preds).astype(int)
-            acc = accuracy_score(y_test, preds) * 100
-            scores[algo_name] = round(acc, 2)
+            if algo_name == 'ANN':
+                val_preds = np.round(val_preds).astype(int)
+                test_preds = np.round(test_preds).astype(int)
+            val_acc = accuracy_score(y_val, val_preds) * 100
+            test_acc = accuracy_score(y_test, test_preds) * 100
+            val_scores[algo_name] = round(val_acc, 2)
+            test_scores[algo_name] = round(test_acc, 2)
 
-    return scores, fitted_models
+    return val_scores, test_scores, fitted_models
 
 
 def run_3x3_experiment_pipeline(df_processed: pd.DataFrame, ticker_symbol: str = "STOCK", save_dir: str = "models") -> pd.DataFrame:
@@ -113,7 +121,7 @@ def run_3x3_experiment_pipeline(df_processed: pd.DataFrame, ticker_symbol: str =
     # ----------------------------------------------------
     # Task 1: Y_Price (Regression)
     # ----------------------------------------------------
-    scores_price, fitted_price = evaluate_task_models(
+    val_p, test_p, fitted_price = evaluate_task_models(
         all_models['Y_Price'],
         X_train, train_df['Y_Price'],
         X_val, val_df['Y_Price'],
@@ -121,15 +129,15 @@ def run_3x3_experiment_pipeline(df_processed: pd.DataFrame, ticker_symbol: str =
         X_tr_scaled, X_v_scaled, X_ts_scaled,
         task_type='regression', task_name='Y_Price'
     )
-    matrix_results['Y_Price (RMSE ↓)'] = scores_price
-    # เลือกโมเดลที่ RMSE ต่ำสุด
-    best_algo_price = min(scores_price, key=scores_price.get)
+    matrix_results['Y_Price (Test RMSE ↓)'] = test_p
+    # คัดเลือกโมเดลผู้ชนะจากผลงานบน Validation Set (Val RMSE ต่ำสุด)
+    best_algo_price = min(val_p, key=val_p.get)
     best_models_dict['Y_Price'] = fitted_price[best_algo_price]
 
     # ----------------------------------------------------
     # Task 2: Y_Direction (Classification Up/Down)
     # ----------------------------------------------------
-    scores_dir, fitted_dir = evaluate_task_models(
+    val_d, test_d, fitted_dir = evaluate_task_models(
         all_models['Y_Direction'],
         X_train, train_df['Y_Direction'],
         X_val, val_df['Y_Direction'],
@@ -137,15 +145,15 @@ def run_3x3_experiment_pipeline(df_processed: pd.DataFrame, ticker_symbol: str =
         X_tr_scaled, X_v_scaled, X_ts_scaled,
         task_type='classification', task_name='Y_Direction'
     )
-    matrix_results['Y_Direction (Accuracy % ↑)'] = scores_dir
-    # เลือกโมเดลที่ Accuracy สูงสุด
-    best_algo_dir = max(scores_dir, key=scores_dir.get)
+    matrix_results['Y_Direction (Test Accuracy % ↑)'] = test_d
+    # คัดเลือกโมเดลผู้ชนะจากผลงานบน Validation Set (Val Accuracy สูงสุด)
+    best_algo_dir = max(val_d, key=val_d.get)
     best_models_dict['Y_Direction'] = fitted_dir[best_algo_dir]
 
     # ----------------------------------------------------
     # Task 3: Y_EvenOdd (Classification Even/Odd)
     # ----------------------------------------------------
-    scores_eo, fitted_eo = evaluate_task_models(
+    val_eo, test_eo, fitted_eo = evaluate_task_models(
         all_models['Y_EvenOdd'],
         X_train, train_df['Y_EvenOdd'],
         X_val, val_df['Y_EvenOdd'],
@@ -153,9 +161,9 @@ def run_3x3_experiment_pipeline(df_processed: pd.DataFrame, ticker_symbol: str =
         X_tr_scaled, X_v_scaled, X_ts_scaled,
         task_type='classification', task_name='Y_EvenOdd'
     )
-    matrix_results['Y_EvenOdd (Accuracy % ↑)'] = scores_eo
-    # เลือกโมเดลที่ Accuracy สูงสุด
-    best_algo_eo = max(scores_eo, key=scores_eo.get)
+    matrix_results['Y_EvenOdd (Test Accuracy % ↑)'] = test_eo
+    # คัดเลือกโมเดลผู้ชนะจากผลงานบน Validation Set (Val Accuracy สูงสุด)
+    best_algo_eo = max(val_eo, key=val_eo.get)
     best_models_dict['Y_EvenOdd'] = fitted_eo[best_algo_eo]
 
     # 4. Summary Matrix Table

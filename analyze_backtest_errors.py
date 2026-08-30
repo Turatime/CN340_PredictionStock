@@ -26,10 +26,10 @@ def determine_error_reason(row):
 
     # 1. วิเคราะห์ฝั่งราคา (Y_Price)
     abs_err = row['Abs_Price_Error']
-    if abs_err >= 50.0:
-        reasons.append("ราคาจริงสูงเกินขอบเขตชุดข้อมูล Train (Regime Shift / Scale Inflation)")
-    elif abs_err >= 20.0:
-        reasons.append("ราคาผันผวนสูงกว่าเฉลี่ย (Market Volatility Spike)")
+    if abs_err >= 5.0:
+        reasons.append("ราคาปิดผันผวนต่างจาก 16:00 น. มาก (ATC Closing Price Volatility)")
+    elif abs_err >= 2.0:
+        reasons.append("ราคาผันผวนปานกลางช่วงปิดตลาด")
 
     # 2. วิเคราะห์ฝั่งทิศทาง (Y_Direction)
     if row['Direction_Correct'] == 0:
@@ -82,11 +82,12 @@ def analyze_errors_for_ticker(ticker: str, test_csv_path: str, artifact_path: st
     X_test = processed_test_df[FEATURE_COLUMNS]
     X_test_scaled = scaler.transform(X_test.values)
 
-    # 3. Predict Y_Price
+    # 3. Predict Y_Price (reconstruct exact price from predicted return %)
     if best_price_algo == 'ANN':
-        pred_price = model_price.predict(X_test_scaled)
+        pred_price_ret = model_price.predict(X_test_scaled)
     else:
-        pred_price = model_price.predict(X_test)
+        pred_price_ret = model_price.predict(X_test)
+    pred_price = processed_test_df['Close_prev'] * (1.0 + pred_price_ret)
 
     # 4. Predict Y_Direction
     if best_dir_algo == 'ANN':

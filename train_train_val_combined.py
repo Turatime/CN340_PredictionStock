@@ -54,26 +54,30 @@ def train_combined_pipeline(ticker: str, train_csv: str, val_csv: str, test_csv:
     fitted_models = {}
 
     # ----------------------------------------------------
-    # Task 1: Y_Price (Regression)
+    # Task 1: Y_Price (Regression via Return % Prediction)
     # ----------------------------------------------------
-    print("\n--- Training Task 1: Y_Price (Regression) on Train+Val ---")
-    y_tv_p = df_combined['Y_Price']
+    print("\n--- Training Task 1: Y_Price (Regression via Return %) on Train+Val ---")
+    y_tv_p_ret = df_combined['Y_Price_Return']
     y_test_p = df_test['Y_Price']
+    close_prev_test = df_test['Close_prev']
 
     # ANN
     ann_p = all_models['Y_Price']['ANN']
-    ann_p.fit(X_train_val_scaled, y_tv_p)
-    rmse_ann = np.sqrt(mean_squared_error(y_test_p, ann_p.predict(X_test_scaled)))
+    ann_p.fit(X_train_val_scaled, y_tv_p_ret)
+    pred_ann_p = close_prev_test * (1.0 + ann_p.predict(X_test_scaled))
+    rmse_ann = np.sqrt(mean_squared_error(y_test_p, pred_ann_p))
 
     # XGBoost / HistGB
     xgb_p = all_models['Y_Price']['XGBoost']
-    xgb_p.fit(X_train_val, y_tv_p)
-    rmse_xgb = np.sqrt(mean_squared_error(y_test_p, xgb_p.predict(X_test)))
+    xgb_p.fit(X_train_val, y_tv_p_ret)
+    pred_xgb_p = close_prev_test * (1.0 + xgb_p.predict(X_test))
+    rmse_xgb = np.sqrt(mean_squared_error(y_test_p, pred_xgb_p))
 
     # Random Forest
     rf_p = all_models['Y_Price']['RandomForest']
-    rf_p.fit(X_train_val, y_tv_p)
-    rmse_rf = np.sqrt(mean_squared_error(y_test_p, rf_p.predict(X_test)))
+    rf_p.fit(X_train_val, y_tv_p_ret)
+    pred_rf_p = close_prev_test * (1.0 + rf_p.predict(X_test))
+    rmse_rf = np.sqrt(mean_squared_error(y_test_p, pred_rf_p))
 
     results_val_retrained['Y_Price (Test RMSE ↓)'] = {
         'ANN': round(rmse_ann, 4),

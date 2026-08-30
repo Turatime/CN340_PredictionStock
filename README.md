@@ -90,7 +90,7 @@ graph TD
 
 ```bash
 # 1. สร้าง Virtual Environment
-python3 -m venv .venv
+python -m venv .venv
 
 # 2. เปิดใช้งาน Virtual Environment
 # สำหรับ macOS / Linux:
@@ -124,21 +124,62 @@ python analyze_backtest_errors.py
 
 ---
 
+### ขั้นตอนที่ 4: สร้างภาพกราฟวิเคราะห์สำหรับนำเสนอ (Visualization Dashboard)
+
+เพื่อสร้างภาพกราฟแสดงผลราคาทำนาย, 10 อันดับ Feature Importance และตารางสรุป Win Rate % เก็บไว้ในโฟลเดอร์ `backtest/plots/`:
+
+```bash
+python generate_visualizations.py
+```
+
+---
+
+## 🛡️ 4.1 ขั้นตอนการปรับแก้โมเดลที่ถูกต้อง (Safe Iterative Tuning Loop)
+
+เพื่อป้องกันปัญหา **Test Set Overfitting** และ **Data Leakage** 100% การปรับจูนโมเดล (Hyperparameter Tuning) และการทดลอง Feature ใหม่ทั้งหมด ต้องปฏิบัติตามวนลูปขั้นตอนมาตรฐานดังนี้:
+
+```text
+[1. ตั้งสมมติฐานปรับแก้] ──► [2. แก้โค้ดใน src/models.py / features.py] ──► [3. วัดผลบน Validation Set (src/pipeline.py)]
+                                                                                        │
+                                  ┌─────────────────────────────────────────────────────┴─────────────────────────────────────────────────────┐
+                                  ▼                                                                                                           ▼
+                     ❌ ถ้า Validation Score "แย่ลง"                                                                       🟢 ถ้า Validation Score "ดีขึ้น"
+                        ➔ ถอยกลับ (Rollback)                                                                                  ➔ บันทึกพารามิเตอร์ผู้ชนะไว้
+                                                                                                                                        │
+                                                                                                                                        ▼
+                                                                                                                           [4. Re-fit ข้อมูล Train+Val]
+                                                                                                                           (train_train_val_combined.py)
+                                                                                                                                        │
+                                                                                                                                        ▼
+                                                                                                                           [5. Final Test Set Benchmark]
+                                                                                                                           (analyze_backtest_errors.py)
+```
+
+### 📌 กฎเหล็ก 3 ข้อของการปรับแก้โมเดล (Methodology Rules):
+1. **Validation Loop:** การทดลองปรับจูน Feature ใหม่ หรือเปลี่ยน Hyperparameter ต้องวัดผลเปรียบเทียบบน **Validation Set (ม.ค. – ต.ค. 2025)** เท่านั้น
+2. **No Test Peeking:** ห้ามนำผลการ Backtest บน Test Set กลับมาใช้ชี้นำการแก้โค้ดเด็ดขาด เพื่อรักษาความสะอาดบริสุทธิ์ของชุดทดสอบ
+3. **Deployment Retraining:** เมื่อได้โมเดลผู้ชนะที่ผ่าน Validation Set เรียบร้อยแล้ว ค่อยนำข้อมูล Train + Validation มารวมกัน Re-fit โมเดลผู้ชนะนั้นก่อนนำไปประเมินผลบน Test Set เป็นขั้นตอนสุดท้ายเพียงครั้งเดียว
+
+---
+
 ## 📁 5. โครงสร้างไฟล์ในโปรเจกต์ (Project Directory Structure)
 
 ```text
 Stock trading/
 ├── README.md                          # เอกสารอธิบายโปรเจกต์ คู่มือและ Flowchart
+├── EXECUTIVE_REPORT.md                # รายงานสรุปผลฉบับผู้บริหารและสรุปผลวิจัย
 ├── requirements.txt                   # รายชื่อ Python Packages สำคัญที่ต้องใช้
 ├── train_train_val_combined.py        # สคริปต์หลักสำหรับรวม Train+Val และฝึกโมเดล
 ├── analyze_backtest_errors.py         # สคริปต์หลักสำหรับ Backtest และ Error Analysis รายวัน
+├── generate_visualizations.py         # สคริปต์หลักสำหรับสร้างภาพกราฟนำเสนอ PNG
 ├── src/                               # ซอร์สโค้ดหลักของระบบ
 │   ├── features.py                    # โมดูลคำนวณ 25 Technical Indicators ณ เวลา 16:00 น.
 │   ├── models.py                      # โมดูลนิยาม ANN, XGBoost, Random Forest
 │   └── pipeline.py                    # โมดูลคุม Time Series Split และประเมินผล
-├── backtest/                          # โฟลเดอร์เก็บรายงานผล Backtest และวิเคราะห์ความผิดพลาดรายวัน
+├── backtest/                          # โฟลเดอร์เก็บรายงานผล Backtest และภาพกราฟนำเสนอ
 │   ├── error_analysis_ADVANC.csv      # รายงาน Backtest รายวัน + สาเหตุที่ผิด (ADVANC)
-│   └── error_analysis_KBANK.csv       # รายงาน Backtest รายวัน + สาเหตุที่ผิด (KBANK)
+│   ├── error_analysis_KBANK.csv       # รายงาน Backtest รายวัน + สาเหตุที่ผิด (KBANK)
+│   └── plots/                         # โฟลเดอร์เก็บภาพกราฟนำเสนอ (.png)
 ├── data/                              # โฟลเดอร์เก็บไฟล์ข้อมูล CSV
 │   ├── ADVANC_train_2021_2024.csv     # ข้อมูล Train ADVANC (2021-2024)
 │   ├── ADVANC_val_2025_Jan_Oct.csv    # ข้อมูล Validation ADVANC (2025 Jan-Oct)
