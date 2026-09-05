@@ -90,7 +90,7 @@ graph TD
 
 ```bash
 # 1. สร้าง Virtual Environment
-python -m venv .venv
+python3 -m venv .venv
 
 # 2. เปิดใช้งาน Virtual Environment
 # สำหรับ macOS / Linux:
@@ -162,24 +162,56 @@ python generate_visualizations.py
 
 ---
 
+## 📊 4.2 ตารางสรุปการเปรียบเทียบกับ Naive Dummy Baselines (CN340 Methodology - Update 3)
+
+เพื่อประเมินความสามารถที่แท้จริงของโมเดล Machine Learning ระบบได้ทำการผสาน **Advanced Microstructure Features** (Garman-Klass Volatility, Stochastic, CCI, Velocity), **CatBoost** และ **Stacking Ensemble Classifier** แล้วเปรียบเทียบผลลัพธ์กับ **Naive Dummy Baselines (การเดาแบบสุ่ม / การใช้ค่าอดีต)** ข้ามทั้ง 3 โจทย์บนชุดทดสอบจริง (Test Set 184 วันเทรด):
+
+### 🔹 หุ้น ADVANC (Test Set Benchmark - Update 3)
+
+| โจทย์การทำนาย (Target) | Naive Random Guess (50/50) | Naive Majority Class / No-Change | Machine Learning Winner | ผลการเอาชนะ Baseline |
+| :--- | :---: | :---: | :---: | :---: |
+| **`Y_Price` (Exact Price)** | - | RMSE: **4.5307 บาท** | **RandomForest (RMSE: 4.1173 บาท)** | 🟢 **ลดความผิดพลาดลง 0.41 บาท (MAE 2.97 บาท / 0.86%)** |
+| **`Y_Direction` (Up/Down)** | 50.00% | 55.98% *(Always DOWN)* | **RandomForest (67.39%) / CatBoost (66.30%)** 🏆 | 🟢 **ชนะ Majority Baseline +11.41% (เพิ่มขึ้นเด่นชัด)** |
+| **`Y_EvenOdd` (Even/Odd)** | 50.00% | 55.98% *(Always EVEN)* | **RandomForest (57.07%) / CatBoost (56.52%)** 🏆 | 🟢 **ชนะ Random Coin Flip 50/50 +7.07%** |
+
+### 🔹 หุ้น KBANK (Test Set Benchmark - Update 3)
+
+| โจทย์การทำนาย (Target) | Naive Random Guess (50/50) | Naive Majority Class / No-Change | Machine Learning Winner | ผลการเอาชนะ Baseline |
+| :--- | :---: | :---: | :---: | :---: |
+| **`Y_Price` (Exact Price)** | - | RMSE: **2.5911 บาท** | **CatBoost (RMSE: 2.3453 บาท)** 🏆 | 🟢 **ลดความผิดพลาดเหลือ 1.60 บาท (0.79%)** |
+| **`Y_Direction` (Up/Down)** | 50.00% | 54.35% *(Always DOWN)* | **RandomForest (70.11%) / CatBoost (65.76%)** 🏆 | 🟢 **ชนะ Majority Baseline +15.76% (พุ่งทะลุ 70%!)** |
+| **`Y_EvenOdd` (Even/Odd)** | 50.00% | 55.98% *(Always EVEN)* | **XGBoost (55.98%)** 🏆 | 🟢 **ชนะ Random Baseline +5.98%** |
+
+---
+
+## 🎯 4.3 จุดเด่นของการปรับแต่งระบบใน Update 3 (Advanced Features & CatBoost)
+
+1. **ADVANC (22 Selected Features):** เสริม `Stoch_K`, `Stoch_D`, `CCI_20`, `Price_Velocity` ดัน Accuracy ทายทิศทางเพิ่มขึ้นเป็น **67.39%**
+2. **KBANK (22 Selected Features):** เสริม `Garman_Klass_Vol`, `Parkinson_Vol`, `Shadow_Ratio`, `Price_Velocity` ดัน Accuracy ทายทิศทางพุ่งสูงถึง **70.11%** (ชนะ Baseline ขาดลอย +15.76%)
+3. **CatBoost & Stacking Ensemble:** สู้กับ Microstructure Noise ได้ดี ทายราคา `Y_Price` KBANK แม่นยำที่สุด (RMSE 2.3453 บาท)
+
+
+---
+
 ## 📁 5. โครงสร้างไฟล์ในโปรเจกต์ (Project Directory Structure)
 
 ```text
 Stock trading/
-├── README.md                          # เอกสารอธิบายโปรเจกต์ คู่มือและ Flowchart
+├── README.md                          # เอกสารอธิบายโปรเจกต์ คู่มือการรัน และ Flowchart
 ├── EXECUTIVE_REPORT.md                # รายงานสรุปผลฉบับผู้บริหารและสรุปผลวิจัย
+├── Update_SUMMARY.md                 # รายงานสรุปการพัฒนาและรายละเอียดการอัปเดต (Update 1 & 2)
 ├── requirements.txt                   # รายชื่อ Python Packages สำคัญที่ต้องใช้
-├── train_train_val_combined.py        # สคริปต์หลักสำหรับรวม Train+Val และฝึกโมเดล
+├── train_train_val_combined.py        # สคริปต์หลักสำหรับรวม Train+Val และฝึกโมเดล (Stock-Specific)
 ├── analyze_backtest_errors.py         # สคริปต์หลักสำหรับ Backtest และ Error Analysis รายวัน
 ├── generate_visualizations.py         # สคริปต์หลักสำหรับสร้างภาพกราฟนำเสนอ PNG
 ├── src/                               # ซอร์สโค้ดหลักของระบบ
-│   ├── features.py                    # โมดูลคำนวณ 25 Technical Indicators ณ เวลา 16:00 น.
-│   ├── models.py                      # โมดูลนิยาม ANN, XGBoost, Random Forest
+│   ├── features.py                    # โมดูลคำนวณ Technical Indicators & Stock-Specific Feature Lists
+│   ├── models.py                      # โมดูลนิยามโมเดลพร้อม Stock-Specific Hyperparameter Tuning
 │   └── pipeline.py                    # โมดูลคุม Time Series Split และประเมินผล
 ├── backtest/                          # โฟลเดอร์เก็บรายงานผล Backtest และภาพกราฟนำเสนอ
 │   ├── error_analysis_ADVANC.csv      # รายงาน Backtest รายวัน + สาเหตุที่ผิด (ADVANC)
 │   ├── error_analysis_KBANK.csv       # รายงาน Backtest รายวัน + สาเหตุที่ผิด (KBANK)
-│   └── plots/                         # โฟลเดอร์เก็บภาพกราฟนำเสนอ (.png)
+│   └── plots/                         # โฟลเดอร์เก็บภาพกราฟนำเสนอ 8 รูปภาพ (.png)
 ├── data/                              # โฟลเดอร์เก็บไฟล์ข้อมูล CSV
 │   ├── ADVANC_train_2021_2024.csv     # ข้อมูล Train ADVANC (2021-2024)
 │   ├── ADVANC_val_2025_Jan_Oct.csv    # ข้อมูล Validation ADVANC (2025 Jan-Oct)
@@ -187,5 +219,6 @@ Stock trading/
 │   ├── KBANK_train_2021_2024.csv      # ข้อมูล Train KBANK (2021-2024)
 │   ├── KBANK_val_2025_Jan_Oct.csv     # ข้อมูล Validation KBANK (2025 Jan-Oct)
 │   └── KBANK_test_2025_Nov_2026_Aug.csv # ข้อมูล Test KBANK (2025 Nov - 2026 Aug)
-└── models/                            # โฟลเดอร์เก็บโมเดลสำเร็จรูป (.pkl) สำหรับใช้วันพรีเซนต์
+└── models/                            # โฟลเดอร์เก็บโมเดลสำเร็จรูป และ artifacts (.pkl)
 ```
+

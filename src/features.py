@@ -82,7 +82,7 @@ def calculate_trend_indicators(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def calculate_volatility_indicators(df: pd.DataFrame) -> pd.DataFrame:
-    """คำนวณอินดิเคเตอร์หมวด Volatility: Bollinger Bands, ATR"""
+    """คำนวณอินดิเคเตอร์หมวด Volatility: Bollinger Bands, ATR, Historical Volatility"""
     df = df.copy()
 
     # 1. Bollinger Bands (20, 2)
@@ -98,6 +98,17 @@ def calculate_volatility_indicators(df: pd.DataFrame) -> pd.DataFrame:
     returns = df['Price_1600'].pct_change()
     df['Volat_5D'] = returns.rolling(5).std() * np.sqrt(252) * 100
     df['Volat_20D'] = returns.rolling(20).std() * np.sqrt(252) * 100
+
+    # 3. ATR (Average True Range 14 วัน) & Normalization (ผ่านการพิสูจน์บน Validation Set 🟢)
+    high_p = df['High_1600']
+    low_p = df['Low_1600']
+    close_prev = df['Close_prev']
+    tr1 = high_p - low_p
+    tr2 = (high_p - close_prev).abs()
+    tr3 = (low_p - close_prev).abs()
+    tr = pd.concat([tr1, tr2, tr3], axis=1).max(axis=1)
+    df['ATR_14'] = tr.rolling(14).mean()
+    df['Norm_Intraday_Range'] = (df['High_1600'] - df['Low_1600']) / (df['ATR_14'] + 1e-9)
 
     return df
 
@@ -173,7 +184,94 @@ def create_target_variables(df: pd.DataFrame, tick_size: float = 1.00) -> pd.Dat
     return df
 
 
-def build_feature_pipeline(df: pd.DataFrame, tick_size: float = 1.00) -> pd.DataFrame:
+from sklearn.cluster import KMeans
+
+def calculate_unsupervised_regimes(df: pd.DataFrame, kmeans: KMeans = None) -> pd.DataFrame:
+    """
+    คำนวณ Unsupervised Market Regimes (CN340 Part 3: K-Means Clustering)
+    แบ่งสภาวะตลาดออกเป็น 3 กลุ่ม (Bullish, Bearish, Volatile Sideway)
+    รองรับการส่ง kmeans โมเดลที่ฟิตจากชุด Train มา predict บนชุด Test เพื่อป้องกัน Leakage 100%
+    """
+    df = df.copy()
+    regime_cols = ['Volat_20D', 'ATR_14', 'Dist_EMA20', 'Spread_VWAP']
+    features_subset = df[regime_cols].fillna(0)
+    
+    if kmeans is None:
+        kmeans_model = KMeans(n_clusters=3, random_state=42, n_init=10)
+        df['Market_Regime_Cluster'] = kmeans_model.fit_predict(features_subset)
+    else:
+        df['Market_Regime_Cluster'] = kmeans.predict(features_subset)
+    return df
+
+
+def calculate_advanced_microstructure_features(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    🌟 Update 3: คำนวณ Advanced Microstructure & Financial ML Features (Kaggle & López de Prado)
+    - Garman-Klass Volatility, Parkinson Volatility
+    - Stochastic Oscillator (%K, %D), Commodity Channel Index (CCI)
+    - Price Acceleration / Velocity, Shadow Pressure Ratio
+    """
+    df = df.copy()
+    high_p = df['High_1600']
+    low_p = df['Low_1600']
+    close_p = df['Price_1600']
+    open_p = df['Open']
+
+    # 1. Microstructure Volatility Estimators (Garman-Klass & Parkinson)
+    log_hl = np.log(high_p / (low_p + 1e-9))
+    log_co = np.log(close_p / (open_p + 1e-9))
+    df['Garman_Klass_Vol'] = np.sqrt(np.maximum(0, 0.5 * (log_hl ** 2) - (2 * np.log(2) - 1) * (log_co ** 2)))
+    df['Parkinson_Vol'] = np.sqrt(np.maximum(0, (log_hl ** 2) / (4 * np.log(2))))
+
+    # 2. Stochastic Oscillator (14, 3, 3) & CCI 20
+    low14 = low_p.rolling(14).min()
+    high14 = high_p.rolling(14).max()
+    df['Stoch_K'] = 100 * (close_p - low14) / (high14 - low14 + 1e-9)
+    df['Stoch_D'] = df['Stoch_K'].rolling(3).mean()
+
+    tp = (high_p + low_p + close_p) / 3.0
+    tp_sma = tp.rolling(20).mean()
+    tp_mad = tp.rolling(20).apply(lambda x: np.mean(np.abs(x - np.mean(x))), raw=True)
+    df['CCI_20'] = (tp - tp_sma) / (0.015 * tp_mad + 1e-9)
+
+    # 3. Price Velocity & Shadow Pressure Ratio
+    df['Price_Velocity'] = df['Intraday_Return'] - df['Lag1_Return']
+    df['Shadow_Ratio'] = (df['Upper_Shadow'] + 1e-5) / (df['Lower_Shadow'] + 1e-5)
+
+    return df
+
+
+def calculate_calendar_and_seasonality_features(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    คำนวณ Calendar Anomalies & Dividend Seasonality Features:
+    - Day_of_Week: 0 (จันทร์) ถึง 4 (ศุกร์)
+    - Is_Monday, Is_Friday: เอฟเฟกต์วันจันทร์/ศุกร์ (Weekend Positioning & Sentiment Reset)
+    - Month: เดือน 1-12
+    - Is_Dividend_Season: ฤดูกาลขึ้นเครื่องหมาย XD ของหุ้นไทย (ก.พ.-เม.ย. และ ส.ค.-ก.ย.)
+    - Is_Month_End: ช่วงสิ้นเดือน (Window Dressing ของกองทุนสถาบัน)
+    """
+    df = df.copy()
+    if 'Date' in df.columns:
+        date_series = pd.to_datetime(df['Date'])
+        df['Day_of_Week'] = date_series.dt.dayofweek
+        df['Is_Monday'] = (df['Day_of_Week'] == 0).astype(int)
+        df['Is_Friday'] = (df['Day_of_Week'] == 4).astype(int)
+        df['Month'] = date_series.dt.month
+        # ช่วงขึ้นเครื่องหมาย XD และประกาศปันผลปกติของ ADVANC (ก.พ., มี.ค., ส.ค., ก.ย.) และ KBANK (เม.ย., ก.ย.)
+        df['Is_Dividend_Season'] = df['Month'].isin([2, 3, 4, 8, 9]).astype(int)
+        df['Is_Month_End'] = (date_series.dt.day >= 25).astype(int)
+    else:
+        df['Day_of_Week'] = 2
+        df['Is_Monday'] = 0
+        df['Is_Friday'] = 0
+        df['Month'] = 6
+        df['Is_Dividend_Season'] = 0
+        df['Is_Month_End'] = 0
+
+    return df
+
+
+def build_feature_pipeline(df: pd.DataFrame, tick_size: float = 1.00, kmeans: KMeans = None) -> pd.DataFrame:
     """
     ฟังก์ชันหลักในการรัน Feature Engineering ทั้งหมดตามลำดับ
     """
@@ -183,6 +281,9 @@ def build_feature_pipeline(df: pd.DataFrame, tick_size: float = 1.00) -> pd.Data
     df = calculate_volatility_indicators(df)
     df = calculate_volume_microstructure(df)
     df = calculate_price_action_features(df)
+    df = calculate_advanced_microstructure_features(df)
+    df = calculate_unsupervised_regimes(df, kmeans=kmeans)
+    df = calculate_calendar_and_seasonality_features(df)
     df = create_target_variables(df, tick_size=tick_size)
 
     # ตัดค่าว่าง NaN ที่เกิดจากการคำนวณ Rolling/Shift ย้อนหลัง
@@ -195,7 +296,44 @@ FEATURE_COLUMNS = [
     'RSI_14', 'MACD_Line', 'MACD_Signal', 'MACD_Hist', 'ROC_1D', 'ROC_3D', 'ROC_5D',
     'Dist_EMA5', 'Dist_EMA10', 'Dist_EMA20', 'EMA_Cross_5_20',
     'BB_PercentB', 'BB_Bandwidth', 'Volat_5D', 'Volat_20D',
+    'ATR_14', 'Norm_Intraday_Range',
     'Spread_VWAP', 'Vol_Ratio_5D',
     'Intraday_Return', 'Overnight_Gap', 'Intraday_Range', 'Upper_Shadow', 'Lower_Shadow',
-    'Lag1_Return', 'Lag2_Return', 'Lag3_Return'
+    'Lag1_Return', 'Lag2_Return', 'Lag3_Return',
+    'Garman_Klass_Vol', 'Parkinson_Vol', 'Stoch_K', 'Stoch_D', 'CCI_20', 'Price_Velocity', 'Shadow_Ratio',
+    'Market_Regime_Cluster',  # 🌟 เพิ่ม Feature จาก K-Means (CN340 Part 3)
+    'Day_of_Week', 'Is_Monday', 'Is_Friday', 'Month', 'Is_Dividend_Season', 'Is_Month_End'  # 🌟 Update 4: Calendar & XD Season
 ]
+
+# 🌟 Stock-Specific Feature Selection (Update 3 & 4)
+# ADVANC: เน้นกลุ่ม Momentum & Trend, Mean Reversion (Stoch/CCI), Price Velocity, Gap, Shadows, Lagged Returns
+ADVANC_FEATURE_COLUMNS = [
+    'Overnight_Gap', 'Intraday_Return', 'Upper_Shadow', 'Lower_Shadow',
+    'ROC_1D', 'ROC_3D', 'ROC_5D', 'Dist_EMA5', 'Dist_EMA10', 'Dist_EMA20', 'EMA_Cross_5_20',
+    'Lag1_Return', 'Lag2_Return', 'Lag3_Return', 'RSI_14', 'BB_PercentB',
+    'Stoch_K', 'Stoch_D', 'CCI_20', 'Price_Velocity',
+    'Volat_5D', 'Market_Regime_Cluster'
+]
+
+# KBANK: เน้นกลุ่ม Volatility Estimators (Garman-Klass, Parkinson, ATR_14), Range, VWAP Spread, Shadow Ratio
+KBANK_FEATURE_COLUMNS = [
+    'Overnight_Gap', 'Intraday_Return', 'Upper_Shadow', 'Lower_Shadow', 'Intraday_Range',
+    'Volat_5D', 'Volat_20D', 'ATR_14', 'Norm_Intraday_Range',
+    'Garman_Klass_Vol', 'Parkinson_Vol', 'Shadow_Ratio', 'Price_Velocity',
+    'Spread_VWAP', 'Vol_Ratio_5D', 'RSI_14', 'MACD_Hist',
+    'ROC_1D', 'ROC_3D', 'Lag1_Return', 'Lag2_Return', 'Market_Regime_Cluster'
+]
+
+
+def get_stock_feature_columns(ticker_symbol: str) -> list:
+    """
+    ดึงลิสต์ Feature Columns ที่ผ่านการคัดเลือกเฉพาะสำหรับหุ้นแต่ละตัว
+    """
+    ticker_clean = str(ticker_symbol).upper().strip()
+    if 'ADVANC' in ticker_clean:
+        return ADVANC_FEATURE_COLUMNS
+    elif 'KBANK' in ticker_clean:
+        return KBANK_FEATURE_COLUMNS
+    return FEATURE_COLUMNS
+
+

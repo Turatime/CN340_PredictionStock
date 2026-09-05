@@ -19,7 +19,7 @@ import pandas as pd
 import joblib
 from sklearn.metrics import mean_squared_error, mean_absolute_error, accuracy_score, f1_score
 
-from src.features import FEATURE_COLUMNS
+from src.features import FEATURE_COLUMNS, get_stock_feature_columns
 from src.models import get_model_instances, prepare_scaled_features
 
 
@@ -94,7 +94,7 @@ def evaluate_task_models(
 
 def run_3x3_experiment_pipeline(df_processed: pd.DataFrame, ticker_symbol: str = "STOCK", save_dir: str = "models") -> pd.DataFrame:
     """
-    รันกระบวนการรันการทดลอง 3x3 Matrix ทั้งหมดและบันทึกโมเดลผู้ชนะ
+    รันกระบวนการรันการทดลอง 3x3 Matrix ทั้งหมดและบันทึกโมเดลผู้ชนะ (Stock-Specific Tuning)
     """
     print(f"\n=======================================================")
     print(f"🚀 STARTING 3x3 EXPERIMENT PIPELINE FOR: {ticker_symbol}")
@@ -103,17 +103,20 @@ def run_3x3_experiment_pipeline(df_processed: pd.DataFrame, ticker_symbol: str =
     # 1. Split Data
     train_df, val_df, test_df = time_series_split(df_processed)
     print(f" Data Split Completed:")
-    print(f"  - Train Set (2023-2025) : {len(train_df)} rows")
-    print(f"  - Val Set   (2026 H1)   : {len(val_df)} rows")
-    print(f"  - Test Set  (2026 Jul-Aug): {len(test_df)} rows")
+    print(f"  - Train Set (2021-2024) : {len(train_df)} rows")
+    print(f"  - Val Set   (2025 Jan-Oct) : {len(val_df)} rows")
+    print(f"  - Test Set  (2025 Nov-2026 Aug): {len(test_df)} rows")
 
-    X_train, X_val, X_test = train_df[FEATURE_COLUMNS], val_df[FEATURE_COLUMNS], test_df[FEATURE_COLUMNS]
+    # 🌟 ใช้ Stock-Specific Feature Columns
+    feature_cols = get_stock_feature_columns(ticker_symbol)
+    X_train, X_val, X_test = train_df[feature_cols], val_df[feature_cols], test_df[feature_cols]
 
     # 2. Prepare Scaled Features (for ANN)
     X_tr_scaled, X_v_scaled, X_ts_scaled, scaler = prepare_scaled_features(X_train.values, X_val.values, X_test.values)
 
-    # 3. Load Models Configuration
-    all_models = get_model_instances()
+    # 3. Load Stock-Specific Models Configuration
+    all_models = get_model_instances(ticker=ticker_symbol)
+
 
     matrix_results = {}
     best_models_dict = {}

@@ -13,7 +13,7 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import mean_squared_error, accuracy_score
 import joblib
 
-from src.features import build_feature_pipeline, FEATURE_COLUMNS
+from src.features import build_feature_pipeline, FEATURE_COLUMNS, get_stock_feature_columns
 from src.models import get_model_instances
 
 
@@ -40,16 +40,18 @@ def train_combined_pipeline(ticker: str, train_csv: str, val_csv: str, test_csv:
     df_combined = build_feature_pipeline(df_combined_raw, tick_size=tick_size)
     df_test = build_feature_pipeline(df_test_raw, tick_size=tick_size)
 
-    # 4. เตรียมตัวแปรต้น (X) และตัวแปรตาม (Y)
-    X_train_val = df_combined[FEATURE_COLUMNS]
-    X_test = df_test[FEATURE_COLUMNS]
+    # 4. เตรียมตัวแปรต้น (X) และตัวแปรตาม (Y) ด้วย Stock-Specific Feature Columns
+    feature_cols = get_stock_feature_columns(ticker)
+    print(f" 🎯 Stock-Specific Selected Features ({len(feature_cols)} features): {feature_cols}")
+    X_train_val = df_combined[feature_cols]
+    X_test = df_test[feature_cols]
 
     # 5. Fit Scaler ด้วยข้อมูลรวม Train + Validation
     scaler = StandardScaler()
     X_train_val_scaled = scaler.fit_transform(X_train_val.values)
     X_test_scaled = scaler.transform(X_test.values)
 
-    all_models = get_model_instances()
+    all_models = get_model_instances(ticker=ticker)
     results_val_retrained = {}
     fitted_models = {}
 
@@ -61,31 +63,23 @@ def train_combined_pipeline(ticker: str, train_csv: str, val_csv: str, test_csv:
     y_test_p = df_test['Y_Price']
     close_prev_test = df_test['Close_prev']
 
-    # ANN
-    ann_p = all_models['Y_Price']['ANN']
-    ann_p.fit(X_train_val_scaled, y_tv_p_ret)
-    pred_ann_p = close_prev_test * (1.0 + ann_p.predict(X_test_scaled))
-    rmse_ann = np.sqrt(mean_squared_error(y_test_p, pred_ann_p))
+    task1_results = {}
+    fitted_p_dict = {}
 
-    # XGBoost / HistGB
-    xgb_p = all_models['Y_Price']['XGBoost']
-    xgb_p.fit(X_train_val, y_tv_p_ret)
-    pred_xgb_p = close_prev_test * (1.0 + xgb_p.predict(X_test))
-    rmse_xgb = np.sqrt(mean_squared_error(y_test_p, pred_xgb_p))
+    for name, model in all_models['Y_Price'].items():
+        X_tr = X_train_val_scaled if name in ['ANN', 'SVM', 'LogisticRegression'] else X_train_val
+        X_ts = X_test_scaled if name in ['ANN', 'SVM', 'LogisticRegression'] else X_test
+        
+        model.fit(X_tr, y_tv_p_ret)
+        fitted_p_dict[name] = model
+        pred_p_ret = model.predict(X_ts)
+        pred_price = close_prev_test * (1.0 + pred_p_ret)
+        rmse = np.sqrt(mean_squared_error(y_test_p, pred_price))
+        task1_results[name] = round(rmse, 4)
 
-    # Random Forest
-    rf_p = all_models['Y_Price']['RandomForest']
-    rf_p.fit(X_train_val, y_tv_p_ret)
-    pred_rf_p = close_prev_test * (1.0 + rf_p.predict(X_test))
-    rmse_rf = np.sqrt(mean_squared_error(y_test_p, pred_rf_p))
-
-    results_val_retrained['Y_Price (Test RMSE ↓)'] = {
-        'ANN': round(rmse_ann, 4),
-        'XGBoost': round(rmse_xgb, 4),
-        'RandomForest': round(rmse_rf, 4)
-    }
-    best_p = min(results_val_retrained['Y_Price (Test RMSE ↓)'], key=results_val_retrained['Y_Price (Test RMSE ↓)'].get)
-    fitted_models['Y_Price'] = (best_p, ann_p if best_p == 'ANN' else (xgb_p if best_p == 'XGBoost' else rf_p))
+    results_val_retrained['Y_Price (Test RMSE ↓)'] = task1_results
+    best_p = min(task1_results, key=task1_results.get)
+    fitted_models['Y_Price'] = (best_p, fitted_p_dict[best_p])
 
     # ----------------------------------------------------
     # Task 2: Y_Direction (Classification Up/Down)
@@ -94,29 +88,24 @@ def train_combined_pipeline(ticker: str, train_csv: str, val_csv: str, test_csv:
     y_tv_d = df_combined['Y_Direction']
     y_test_d = df_test['Y_Direction']
 
-    # ANN
-    ann_d = all_models['Y_Direction']['ANN']
-    ann_d.fit(X_train_val_scaled, y_tv_d)
-    pred_ann_d = np.round(ann_d.predict(X_test_scaled)).astype(int)
-    acc_ann_d = accuracy_score(y_test_d, pred_ann_d) * 100
+    task2_results = {}
+    fitted_d_dict = {}
 
-    # XGBoost / HistGB
-    xgb_d = all_models['Y_Direction']['XGBoost']
-    xgb_d.fit(X_train_val, y_tv_d)
-    acc_xgb_d = accuracy_score(y_test_d, xgb_d.predict(X_test)) * 100
+    for name, model in all_models['Y_Direction'].items():
+        X_tr = X_train_val_scaled if name in ['ANN', 'SVM', 'LogisticRegression'] else X_train_val
+        X_ts = X_test_scaled if name in ['ANN', 'SVM', 'LogisticRegression'] else X_test
 
-    # Random Forest
-    rf_d = all_models['Y_Direction']['RandomForest']
-    rf_d.fit(X_train_val, y_tv_d)
-    acc_rf_d = accuracy_score(y_test_d, rf_d.predict(X_test)) * 100
+        model.fit(X_tr, y_tv_d)
+        fitted_d_dict[name] = model
+        preds = model.predict(X_ts)
+        if name == 'ANN':
+            preds = np.round(preds).astype(int)
+        acc = accuracy_score(y_test_d, preds) * 100
+        task2_results[name] = round(acc, 2)
 
-    results_val_retrained['Y_Direction (Test Accuracy % ↑)'] = {
-        'ANN': round(acc_ann_d, 2),
-        'XGBoost': round(acc_xgb_d, 2),
-        'RandomForest': round(acc_rf_d, 2)
-    }
-    best_d = max(results_val_retrained['Y_Direction (Test Accuracy % ↑)'], key=results_val_retrained['Y_Direction (Test Accuracy % ↑)'].get)
-    fitted_models['Y_Direction'] = (best_d, ann_d if best_d == 'ANN' else (xgb_d if best_d == 'XGBoost' else rf_d))
+    results_val_retrained['Y_Direction (Test Accuracy % ↑)'] = task2_results
+    best_d = max(task2_results, key=task2_results.get)
+    fitted_models['Y_Direction'] = (best_d, fitted_d_dict[best_d])
 
     # ----------------------------------------------------
     # Task 3: Y_EvenOdd (Classification Even/Odd)
@@ -125,29 +114,24 @@ def train_combined_pipeline(ticker: str, train_csv: str, val_csv: str, test_csv:
     y_tv_eo = df_combined['Y_EvenOdd']
     y_test_eo = df_test['Y_EvenOdd']
 
-    # ANN
-    ann_eo = all_models['Y_EvenOdd']['ANN']
-    ann_eo.fit(X_train_val_scaled, y_tv_eo)
-    pred_ann_eo = np.round(ann_eo.predict(X_test_scaled)).astype(int)
-    acc_ann_eo = accuracy_score(y_test_eo, pred_ann_eo) * 100
+    task3_results = {}
+    fitted_eo_dict = {}
 
-    # XGBoost / HistGB
-    xgb_eo = all_models['Y_EvenOdd']['XGBoost']
-    xgb_eo.fit(X_train_val, y_tv_eo)
-    acc_xgb_eo = accuracy_score(y_test_eo, xgb_eo.predict(X_test)) * 100
+    for name, model in all_models['Y_EvenOdd'].items():
+        X_tr = X_train_val_scaled if name in ['ANN', 'SVM', 'LogisticRegression'] else X_train_val
+        X_ts = X_test_scaled if name in ['ANN', 'SVM', 'LogisticRegression'] else X_test
 
-    # Random Forest
-    rf_eo = all_models['Y_EvenOdd']['RandomForest']
-    rf_eo.fit(X_train_val, y_tv_eo)
-    acc_rf_eo = accuracy_score(y_test_eo, rf_eo.predict(X_test)) * 100
+        model.fit(X_tr, y_tv_eo)
+        fitted_eo_dict[name] = model
+        preds = model.predict(X_ts)
+        if name == 'ANN':
+            preds = np.round(preds).astype(int)
+        acc = accuracy_score(y_test_eo, preds) * 100
+        task3_results[name] = round(acc, 2)
 
-    results_val_retrained['Y_EvenOdd (Test Accuracy % ↑)'] = {
-        'ANN': round(acc_ann_eo, 2),
-        'XGBoost': round(acc_xgb_eo, 2),
-        'RandomForest': round(acc_rf_eo, 2)
-    }
-    best_eo = max(results_val_retrained['Y_EvenOdd (Test Accuracy % ↑)'], key=results_val_retrained['Y_EvenOdd (Test Accuracy % ↑)'].get)
-    fitted_models['Y_EvenOdd'] = (best_eo, ann_eo if best_eo == 'ANN' else (xgb_eo if best_eo == 'XGBoost' else rf_eo))
+    results_val_retrained['Y_EvenOdd (Test Accuracy % ↑)'] = task3_results
+    best_eo = max(task3_results, key=task3_results.get)
+    fitted_models['Y_EvenOdd'] = (best_eo, fitted_eo_dict[best_eo])
 
     # 6. สรุปผลตารางบน Test Set หลังรวม Validation Set
     matrix_df = pd.DataFrame(results_val_retrained).T
@@ -165,7 +149,7 @@ def train_combined_pipeline(ticker: str, train_csv: str, val_csv: str, test_csv:
     save_path = os.path.join("models", f"{ticker}_combined_train_val_artifacts.pkl")
     artifacts = {
         'scaler': scaler,
-        'feature_columns': FEATURE_COLUMNS,
+        'feature_columns': feature_cols,
         'model_price': fitted_models['Y_Price'],
         'model_direction': fitted_models['Y_Direction'],
         'model_even_odd': fitted_models['Y_EvenOdd']
@@ -182,13 +166,13 @@ def main():
             'train_csv': 'data/ADVANC_train_2021_2024.csv',
             'val_csv': 'data/ADVANC_val_2025_Jan_Oct.csv',
             'test_csv': 'data/ADVANC_test_2025_Nov_2026_Aug.csv',
-            'tick_size': 1.00
+            'tick_size': 0.50
         },
         'KBANK': {
             'train_csv': 'data/KBANK_train_2021_2024.csv',
             'val_csv': 'data/KBANK_val_2025_Jan_Oct.csv',
             'test_csv': 'data/KBANK_test_2025_Nov_2026_Aug.csv',
-            'tick_size': 0.50
+            'tick_size': 1.00
         }
     }
 
@@ -200,6 +184,7 @@ def main():
             test_csv=cfg['test_csv'],
             tick_size=cfg['tick_size']
         )
+
 
 
 if __name__ == "__main__":

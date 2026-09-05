@@ -44,6 +44,8 @@ FEATURE_NAME_MAP = {
     'BB_Bandwidth': 'Bollinger Band Bandwidth %',
     'Volat_5D': '5-Day Volatility % (Historical)',
     'Volat_20D': '20-Day Volatility % (Historical)',
+    'ATR_14': 'ATR 14 Days (Average True Range)',
+    'Norm_Intraday_Range': 'Normalized Intraday Range (Range / ATR)',
     'Spread_VWAP': 'VWAP Spread % (16:00 vs VWAP)',
     'Vol_Ratio_5D': 'Volume Ratio vs 5-Day Average',
     'Intraday_Range': 'Intraday Trading Range % (High vs Low)',
@@ -191,7 +193,8 @@ def generate_all_plots(ticker: str, test_csv: str, artifact_path: str, report_cs
 
     # 2. กราฟ Feature Importance 10 อันดับแรก (แปลชื่อตัวแปรให้อ่านง่าย)
     best_p_algo, best_p_model = artifacts['model_price']
-    plot_feature_importance(best_p_model, FEATURE_COLUMNS, ticker, "Y_Price Regression", os.path.join(output_dir, f"{ticker}_feature_importance_price.png"))
+    feat_cols = artifacts.get('feature_columns', FEATURE_COLUMNS)
+    plot_feature_importance(best_p_model, feat_cols, ticker, "Y_Price Regression", os.path.join(output_dir, f"{ticker}_feature_importance_price.png"))
 
     # 3. กราฟ Heatmap Confusion Matrix & Win Rate % สรุปละเอียด
     plot_confusion_matrix_with_winrate(df_report['Actual_Direction'], df_report['Pred_Direction'], ['Down (0)', 'Up (1)'], ticker, "Y_Direction (Up/Down)", os.path.join(output_dir, f"{ticker}_cm_direction.png"))

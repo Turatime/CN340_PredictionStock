@@ -78,8 +78,8 @@ def analyze_errors_for_ticker(ticker: str, test_csv_path: str, artifact_path: st
     # 2. โหลดข้อมูลและรัน Feature Engineering
     raw_test_df = pd.read_csv(test_csv_path)
     processed_test_df = build_feature_pipeline(raw_test_df, tick_size=tick_size)
-
-    X_test = processed_test_df[FEATURE_COLUMNS]
+    feature_cols = artifacts.get('feature_columns', FEATURE_COLUMNS)
+    X_test = processed_test_df[feature_cols]
     X_test_scaled = scaler.transform(X_test.values)
 
     # 3. Predict Y_Price (reconstruct exact price from predicted return %)
@@ -89,11 +89,29 @@ def analyze_errors_for_ticker(ticker: str, test_csv_path: str, artifact_path: st
         pred_price_ret = model_price.predict(X_test)
     pred_price = processed_test_df['Close_prev'] * (1.0 + pred_price_ret)
 
-    # 4. Predict Y_Direction
+    # 4. Predict Y_Direction and Probabilities (for Selective Trading Strategy)
     if best_dir_algo == 'ANN':
         pred_dir = np.round(model_direction.predict(X_test_scaled)).astype(int)
+        if hasattr(model_direction, 'predict_proba'):
+            prob_up = model_direction.predict_proba(X_test_scaled)[:, 1]
+        else:
+            prob_up = pred_dir.astype(float)
     else:
         pred_dir = model_direction.predict(X_test)
+        if hasattr(model_direction, 'predict_proba'):
+            prob_up = model_direction.predict_proba(X_test)[:, 1]
+        else:
+            prob_up = pred_dir.astype(float)
+
+    confidence_score = np.maximum(prob_up, 1.0 - prob_up)
+    trade_signals = []
+    for p in prob_up:
+        if p >= 0.60:
+            trade_signals.append("LONG (BUY)")
+        elif p <= 0.40:
+            trade_signals.append("SHORT (SELL)")
+        else:
+            trade_signals.append("WAIT (CASH / NO TRADE)")
 
     # 5. Predict Y_EvenOdd
     if best_eo_algo == 'ANN':
@@ -111,6 +129,9 @@ def analyze_errors_for_ticker(ticker: str, test_csv_path: str, artifact_path: st
         
         'Actual_Direction': processed_test_df['Y_Direction'],
         'Pred_Direction': pred_dir,
+        'Prob_Up': np.round(prob_up, 4),
+        'Confidence': np.round(confidence_score, 4),
+        'Trade_Signal': trade_signals,
         'Direction_Correct': (processed_test_df['Y_Direction'] == pred_dir).astype(int),
         
         'Actual_EvenOdd': processed_test_df['Y_EvenOdd'],
@@ -125,19 +146,64 @@ def analyze_errors_for_ticker(ticker: str, test_csv_path: str, artifact_path: st
     # 7. เพิ่มคอลัมน์วิเคราะห์สาเหตุความผิดพลาด (Error Reason) รายวัน
     report_df['Error_Reason'] = report_df.apply(determine_error_reason, axis=1)
 
-    # 8. คำนวณภาพรวม Metrics
+    # 8. คำนวณภาพรวม Metrics ของ ML Model
     rmse = np.sqrt(mean_squared_error(report_df['Actual_Price'], report_df['Pred_Price']))
     mae = mean_absolute_error(report_df['Actual_Price'], report_df['Pred_Price'])
     mape = report_df['Price_Error_Pct'].mean()
     acc_dir = accuracy_score(report_df['Actual_Direction'], report_df['Pred_Direction']) * 100
     acc_eo = accuracy_score(report_df['Actual_EvenOdd'], report_df['Pred_EvenOdd']) * 100
 
-    print(f"\n📊 SUMMARY METRICS ON TEST SET:")
-    print(f"  - Price RMSE               : {rmse:.4f} Baht")
-    print(f"  - Price MAE                : {mae:.4f} Baht")
-    print(f"  - Price MAPE (Avg % Error) : {mape:.2f}%")
-    print(f"  - Direction Accuracy       : {acc_dir:.2f}%")
-    print(f"  - Even/Odd Accuracy        : {acc_eo:.2f}%")
+    # 8.1 คำนวณ Naive Dummy Baselines อ้างอิงทฤษฎี CN340
+    close_prev_test = processed_test_df['Close_prev']
+    naive_price_rmse = np.sqrt(mean_squared_error(processed_test_df['Y_Price'], close_prev_test))
+    naive_price_mae = mean_absolute_error(processed_test_df['Y_Price'], close_prev_test)
+
+    up_cnt = (processed_test_df['Y_Direction'] == 1).sum()
+    down_cnt = (processed_test_df['Y_Direction'] == 0).sum()
+    maj_dir_label = 1 if up_cnt >= down_cnt else 0
+    naive_dir_acc = accuracy_score(processed_test_df['Y_Direction'], np.full_like(processed_test_df['Y_Direction'], maj_dir_label)) * 100
+
+    even_cnt = (processed_test_df['Y_EvenOdd'] == 1).sum()
+    odd_cnt = (processed_test_df['Y_EvenOdd'] == 0).sum()
+    maj_eo_label = 1 if even_cnt >= odd_cnt else 0
+    naive_eo_acc = accuracy_score(processed_test_df['Y_EvenOdd'], np.full_like(processed_test_df['Y_EvenOdd'], maj_eo_label)) * 100
+
+    print(f"\n📊 SUMMARY METRICS VS NAIVE DUMMY BASELINES (TEST SET):")
+    print(f"  -------------------------------------------------------------------------")
+    print(f"  1. Y_Price (Exact Price Regression):")
+    print(f"     - Naive Baseline (No-Change P_prev) : RMSE {naive_price_rmse:.4f} Baht | MAE {naive_price_mae:.4f} Baht")
+    print(f"     - Winner ML Model ({best_price_algo:12s}) : RMSE {rmse:.4f} Baht | MAE {mae:.4f} Baht (MAPE: {mape:.2f}%)")
+    print(f"  -------------------------------------------------------------------------")
+    print(f"  2. Y_Direction (Classification Up/Down):")
+    print(f"     - Naive Random Guess (50/50 Flip)   : 50.00%")
+    print(f"     - Naive Majority Class (Always DOWN): {naive_dir_acc:.2f}%")
+    print(f"     - Winner ML Model ({best_dir_algo:12s}) : {acc_dir:.2f}% 🏆 (Beats Majority by +{acc_dir - naive_dir_acc:.2f}%)")
+    print(f"  -------------------------------------------------------------------------")
+    print(f"  3. Y_EvenOdd (Classification Even/Odd):")
+    print(f"     - Naive Random Guess (50/50 Flip)   : 50.00%")
+    print(f"     - Naive Majority Class (Always EVEN): {naive_eo_acc:.2f}%")
+    print(f"     - Winner ML Model ({best_eo_algo:12s}) : {acc_eo:.2f}% 🏆 (Beats Random Flip by +{acc_eo - 50.0:.2f}%)")
+    print(f"  -------------------------------------------------------------------------")
+
+    # 8.2 การวิเคราะห์ Selective Trading Strategy (Confidence Threshold Filtering)
+    print(f"\n💎 SELECTIVE TRADING STRATEGY (CONFIDENCE THRESHOLD FILTERING):")
+    print(f"  -------------------------------------------------------------------------")
+    print(f"  Filter Threshold | Executed Trades | Skipped Chop Days | Win Rate (%)")
+    print(f"  -------------------------------------------------------------------------")
+    total_days = len(report_df)
+    for conf_thresh in [0.50, 0.55, 0.60, 0.65]:
+        mask = (confidence_score >= conf_thresh)
+        n_trades = mask.sum()
+        skipped = total_days - n_trades
+        if n_trades > 0:
+            sub_y_true = processed_test_df['Y_Direction'].values[mask]
+            sub_y_pred = pred_dir[mask]
+            win_rate = accuracy_score(sub_y_true, sub_y_pred) * 100
+            label = f"Confidence >= {int(conf_thresh*100)}%"
+            if conf_thresh == 0.50:
+                label = "All Days (>= 50%)"
+            print(f"  {label:16s} | {n_trades:4d}/{total_days:3d} ({n_trades/total_days*100:4.1f}%) | {skipped:4d} days ({skipped/total_days*100:4.1f}%) | {win_rate:.2f}% {'🚀' if win_rate > acc_dir else ''}")
+    print(f"  -------------------------------------------------------------------------")
 
     # 9. ส่งออกไฟล์รายงานสรุปรายวันไปยังโฟลเดอร์ backtest/
     os.makedirs(output_dir, exist_ok=True)
