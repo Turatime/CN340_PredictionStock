@@ -1,0 +1,159 @@
+"""
+task3_evenodd/features/task_features.py
+-------------------------------------------------------------------------
+Feature Engineering เฉพาะสำหรับ Task 3: Even/Odd Classification (Y_EvenOdd)
+เน้นตัวแปรกลุ่ม Microstructure (VWAP Spread, Volume Ratio), Orderflow Range และ High-frequency Volatility
+-------------------------------------------------------------------------
+"""
+
+import numpy as np
+import pandas as pd
+
+
+def prepare_dataframe(df: pd.DataFrame) -> pd.DataFrame:
+    """ปรับแต่งและ map คอลัมน์จากไฟล์ CSV จริงให้อยู่ในมาตรฐานเดียวกัน ป้องกัน Data Leakage"""
+    df = df.copy()
+    if 'Price_1600' not in df.columns and 'Close' in df.columns:
+        df['Price_1600'] = df['Close'].shift(1)
+    if 'High_1600' not in df.columns and 'High' in df.columns:
+        df['High_1600'] = df['High'].shift(1)
+    if 'Low_1600' not in df.columns and 'Low' in df.columns:
+        df['Low_1600'] = df['Low'].shift(1)
+    if 'Volume_1600' not in df.columns and 'Volume' in df.columns:
+        df['Volume_1600'] = df['Volume'].shift(1)
+    if 'Close_prev' not in df.columns and 'Close' in df.columns:
+        df['Close_prev'] = df['Close'].shift(1)
+    return df
+
+
+def calculate_microstructure_features(df: pd.DataFrame) -> pd.DataFrame:
+    """คำนวณ VWAP Spread และ Volume Ratio 16:00 น."""
+    df = df.copy()
+    close_p = df['Price_1600']
+
+    # 1. Price-VWAP Spread
+    cum_pv = (close_p * df['Volume_1600']).cumsum()
+    cum_v = df['Volume_1600'].cumsum()
+    df['VWAP_1600'] = cum_pv / (cum_v + 1e-9)
+    df['Spread_VWAP'] = (close_p - df['VWAP_1600']) / (df['VWAP_1600'] + 1e-9) * 100
+
+    # 2. Volume Ratio เทียบ 5 วัน
+    vol_5d_mean = df['Volume_1600'].rolling(5).mean()
+    df['Vol_Ratio_5D'] = df['Volume_1600'] / (vol_5d_mean + 1e-9)
+    return df
+
+
+def calculate_range_and_shadows(df: pd.DataFrame) -> pd.DataFrame:
+    """คำนวณ Range, Normalized Range และไส้เทียน"""
+    df = df.copy()
+    high_p = df['High_1600']
+    low_p = df['Low_1600']
+    open_p = df['Open']
+    close_prev = df['Close_prev']
+    close_p = df['Price_1600']
+
+    df['Intraday_Range'] = (high_p - low_p) / (open_p + 1e-9) * 100
+
+    # ATR & Norm Range
+    tr1 = high_p - low_p
+    tr2 = (high_p - close_prev).abs()
+    tr3 = (low_p - close_prev).abs()
+    tr = pd.concat([tr1, tr2, tr3], axis=1).max(axis=1)
+    df['ATR_14'] = tr.rolling(14).mean()
+    df['Norm_Intraday_Range'] = (high_p - low_p) / (df['ATR_14'] + 1e-9)
+
+    # Shadows
+    body_max = np.maximum(open_p, close_p)
+    body_min = np.minimum(open_p, close_p)
+    df['Upper_Shadow'] = (high_p - body_max) / (open_p + 1e-9) * 100
+    df['Lower_Shadow'] = (body_min - low_p) / (open_p + 1e-9) * 100
+    df['Shadow_Ratio'] = (df['Upper_Shadow'] + 1e-5) / (df['Lower_Shadow'] + 1e-5)
+    return df
+
+
+def calculate_volatility_and_dynamics(df: pd.DataFrame) -> pd.DataFrame:
+    """คำนวณ Garman-Klass, Parkinson, Bollinger Bandwidth, Historical Vol, Returns, Velocity, RSI"""
+    df = df.copy()
+    high_p = df['High_1600']
+    low_p = df['Low_1600']
+    open_p = df['Open']
+    close_p = df['Price_1600']
+    close_prev = df['Close_prev']
+
+    # Volatility Estimators
+    log_hl = np.log(high_p / (low_p + 1e-9))
+    log_co = np.log(close_p / (open_p + 1e-9))
+    df['Garman_Klass_Vol'] = np.sqrt(np.maximum(0, 0.5 * (log_hl ** 2) - (2 * np.log(2) - 1) * (log_co ** 2)))
+    df['Parkinson_Vol'] = np.sqrt(np.maximum(0, (log_hl ** 2) / (4 * np.log(2))))
+
+    # Historical Vol & BB Bandwidth
+    returns = close_p.pct_change()
+    df['Volat_5D'] = returns.rolling(5).std() * np.sqrt(252) * 100
+
+    sma20 = close_p.rolling(window=20).mean()
+    std20 = close_p.rolling(window=20).std()
+    upper_band = sma20 + (2 * std20)
+    lower_band = sma20 - (2 * std20)
+    df['BB_Bandwidth'] = (upper_band - lower_band) / (sma20 + 1e-9) * 100
+
+    # Price Dynamics
+    df['Intraday_Return'] = (close_p - open_p) / (open_p + 1e-9) * 100
+    df['Overnight_Gap'] = (open_p - close_prev) / (close_prev + 1e-9) * 100
+    df['Lag1_Return'] = df['Intraday_Return'].shift(1)
+    df['Price_Velocity'] = df['Intraday_Return'] - df['Lag1_Return']
+
+    # RSI
+    delta = close_p.diff()
+    gain = (delta.where(delta > 0, 0)).rolling(window=14).mean()
+    loss = (-delta.where(delta < 0, 0)).rolling(window=14).mean()
+    rs = gain / (loss + 1e-9)
+    df['RSI_14'] = 100 - (100 / (1 + rs))
+
+    return df
+
+
+def create_targets(df: pd.DataFrame, tick_size: float = 1.00) -> pd.DataFrame:
+    """สร้าง Target Y_EvenOdd โดยแปลงราคาปิดจริงตามระดับ Tick Size"""
+    df = df.copy()
+    if 'Target_Even_Odd' in df.columns:
+        df['Y_EvenOdd'] = df['Target_Even_Odd']
+    elif 'Close_actual' in df.columns:
+        scaled_price = np.round(df['Close_actual'] / tick_size).astype(int)
+        df['Y_EvenOdd'] = (scaled_price % 2 == 0).astype(int)
+    elif 'Close' in df.columns:
+        scaled_price = np.round(df['Close'] / tick_size).astype(int)
+        df['Y_EvenOdd'] = (scaled_price % 2 == 0).astype(int)
+    return df
+
+
+def build_features(df: pd.DataFrame, tick_size: float = 1.00) -> pd.DataFrame:
+    """รวมกระบวนการสร้าง Features ทั้งหมดสำหรับ Task 3"""
+    df = prepare_dataframe(df)
+    df = calculate_microstructure_features(df)
+    df = calculate_range_and_shadows(df)
+    df = calculate_volatility_and_dynamics(df)
+    df = create_targets(df, tick_size=tick_size)
+    return df.dropna().reset_index(drop=True)
+
+
+TASK3_ADVANC_FEATURES = [
+    'Spread_VWAP', 'Vol_Ratio_5D', 'Intraday_Range', 'Upper_Shadow', 'Lower_Shadow',
+    'Overnight_Gap', 'Intraday_Return', 'Price_Velocity', 'Volat_5D', 'ATR_14',
+    'BB_Bandwidth', 'RSI_14'
+]
+
+TASK3_KBANK_FEATURES = [
+    'Spread_VWAP', 'Vol_Ratio_5D', 'Shadow_Ratio', 'Intraday_Range',
+    'Norm_Intraday_Range', 'Garman_Klass_Vol', 'Parkinson_Vol', 'ATR_14',
+    'Upper_Shadow', 'Lower_Shadow', 'Overnight_Gap', 'Intraday_Return'
+]
+
+
+def get_feature_columns(ticker: str) -> list:
+    """คืนค่าลิสต์ Feature columns เฉพาะสำหรับแต่ละหุ้นใน Task 3"""
+    ticker_clean = str(ticker).upper().strip()
+    if 'ADVANC' in ticker_clean:
+        return TASK3_ADVANC_FEATURES
+    elif 'KBANK' in ticker_clean:
+        return TASK3_KBANK_FEATURES
+    return TASK3_ADVANC_FEATURES

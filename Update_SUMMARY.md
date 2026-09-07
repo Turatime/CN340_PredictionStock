@@ -236,3 +236,48 @@ Stock trading/
    * นำเสนอผลการวิเคราะห์ **Error Analysis & Selective Trading Strategy** ชี้ให้เห็นว่า ระบบไม่ได้ทำนายแบบสุ่มสี่สุ่มห้า แต่มีกลไก Confidence Filtering ที่ยกระดับ Win Rate สู่ **73% - 74%** ซึ่งพร้อมต่อยอดสู่ Production Trading จริง
 
 
+
+---
+
+## 🚀 8. Update 5: Modular 3-Task Architecture, CN340 Lecture Integration, Feature Selection Efficiency & F1-Score Visibility
+
+เพื่อปรับปรุงระบบให้สอดคล้องกับข้อกำหนดและเนื้อหาการบรรยายในห้องเรียนวิชา **CN340** อย่างสมบูรณ์แบบ ได้ดำเนินการปรับโครงสร้างและขยายขีดความสามารถครั้งสำคัญใน **Update 5** ดังนี้:
+
+### 🔹 8.1 การปรับโครงสร้างเป็น 3 โฟลเดอร์งานอิสระ (Dedicated 3-Task Architecture)
+แยกงานออกเป็น 3 โฟลเดอร์ชัดเจน แต่ละโฟลเดอร์มี Pipeline (`run.py`), Feature Selection (`run_feature_selection.py`), โมเดล (`models/`), ฟีเจอร์ (`features/`), ภาพกราฟ (`plots/`), และคู่มือ (`TASK_BREAKDOWN_GUIDE.md`):
+* [task1_price/](file:///Users/timemy/Desktop/CN340/Stock%20trading/task1_price/): โจทย์ทำนายราคาปิดจริง (Exact Price Regression)
+* [task2_direction/](file:///Users/timemy/Desktop/CN340/Stock%20trading/task2_direction/): โจทย์ทำนายทิศทางราคาขึ้น/ลง (Direction Binary Classification)
+* [task3_evenodd/](file:///Users/timemy/Desktop/CN340/Stock%20trading/task3_evenodd/): โจทย์ทำนายราคาปิดลงท้ายคู่/คี่ (Even/Odd Price Parity)
+
+### 🔹 8.2 การปรับปรุงชื่อไฟล์และประเภทโมเดลให้ถูกต้องตามหลักการ
+1. **เปลี่ยนชื่อไฟล์ฟีเจอร์:** เปลี่ยนจาก `engineering.py` เป็น `task_features.py` ในทุก Task เพื่อสื่อความหมายของฟีเจอร์ประจำงานได้อย่างชัดเจน
+2. **แก้ไขโมเดลใน Task 1:** เปลี่ยนจาก `LogisticRegression` เป็น **`Ridge Regression`** เนื่องจาก Task 1 เป็นโจทย์ประเภท Regression ไม่ใช่ Classification
+
+### 🔹 8.3 การคัดเลือกและรวมศูนย์โมเดลผู้ชนะ (Unified Winner Models)
+* **KBANK:** รวมศูนย์การใช้ **CatBoost** เป็นโมเดลหลักที่ชนะเลิศครบทั้ง 3 Tasks อย่างเป็นเอกภาพ 100%:
+  * Task 1: CatBoost (RMSE: 2.34 บาท, Error 0.80%)
+  * Task 2: CatBoost (Test Acc: 68.65%, Precision: 74.55%, F1: 58.57%)
+  * Task 3: CatBoost (Test Acc: 52.97%, F1: 65.61%)
+* **ADVANC:** ใช้โมเดลที่เหมาะสมที่สุดตามคุณลักษณะความผันผวนต่ำ:
+  * Task 1: RandomForest (RMSE: 3.97 บาท, Error 0.87%)
+  * Task 2: RandomForest (Test Acc: 65.95%, F1: 58.21%)
+  * Task 3: SVM (Test Acc: 57.84%, F1: 58.76%)
+
+### 🔹 8.4 การแสดงผลค่า F1-Score & Win Rate (%) อย่างชัดเจนในทุกจุด
+* **Task 1:** เพิ่มการคำนวณ **Directional F1 (%)** และ Direction Win Rate ในตารางผลลัพธ์และกล่องสรุปในกราฟราคา
+* **Task 2 & 3:** เพิ่มการ์ดสรุป **F1-Score (%)** และ Win Rate บนกราฟ Confusion Matrix และใส่ตัวเลขเปอร์เซ็นต์กำกับบนแท่ง F1 ในกราฟ `model_comparison.png`
+
+### 🔹 8.5 การจัดระเบียบเส้น Baseline ในกราฟเปรียบเทียบ
+* นำแท่ง `Naive (Random 50/50)` ที่ซ้ำซ้อนออกจากกราฟแท่ง แล้วแทนที่ด้วย **เส้นประแนวนอนสีแดง (`--- Random 50/50 Baseline`)** เพื่อให้เป็นมาตรฐานการเปรียบเทียบทางสถิติที่อ่านง่ายและไม่สับสน
+
+### 🔹 8.6 การพัฒนาระบบ Feature Selection: SFS, SBE และ Features Efficiency Curve
+พัฒนาสคริปต์ [run_feature_selection.py](file:///Users/timemy/Desktop/CN340/Stock%20trading/run_feature_selection.py) ทั้งที่โฟลเดอร์หลัก และในแต่ละโฟลเดอร์งานย่อย:
+1. **Sequential Forward Selection (SFS):** เริ่มจากศูนย์ เพิ่มทีละตัวจนกระทั่งคะแนนเริ่มนิ่ง (Plateau Peak)
+2. **Sequential Backward Elimination (SBE):** เริ่มจากฟีเจอร์ทั้งหมด คัดตัวที่แย่ที่สุดออกทีละตัว
+3. **Features Efficiency Curves:** สร้างกราฟแสดงความสัมพันธ์ระหว่างจำนวนตัวแปร ($k$) กับความแม่นยำ:
+   * พิสูจน์ว่า **KBANK ใช้ 10 Features ทำความแม่นยำได้สูงสุด 68.13%** แต่หากใส่ครบ 17 Features ความแม่นยำจะลดลงเหลือ **64.84%** เนื่องจาก Overfitting
+
+### 🔹 8.7 การเพิ่มเอกสารและไลบรารีอ้างอิง
+* สร้าง [CN340_PROJECT_REPORT.md](file:///Users/timemy/Desktop/CN340/Stock%20trading/CN340_PROJECT_REPORT.md) รวบรวมคำตอบและแนวทางตามสไลด์การบรรยาย
+* คัดลอก [TASK_BREAKDOWN_GUIDE.md](file:///Users/timemy/Desktop/CN340/Stock%20trading/TASK_BREAKDOWN_GUIDE.md) ไปไว้ในโฟลเดอร์ของทุก Task
+* อัปเดต `requirements.txt` ให้มี `catboost>=1.2.0`

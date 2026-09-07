@@ -1,16 +1,17 @@
 # CN340 Stock Trading Machine Learning Dependencies
-# Run: pip install -r requirements.txt
+# Install with: pip install -r requirements.txt
 
 # Data Manipulation & Numerical Computation
 pandas>=2.0.0
 numpy>=1.24.0
 
-# Machine Learning Algorithms & Tools
+# Machine Learning Algorithms & Ensembles
 scikit-learn>=1.3.0
 xgboost>=2.0.0
+catboost>=1.2.0
 joblib>=1.3.0
 
-# Visualization & Charts
+# Visualization & Reporting
 matplotlib>=3.7.0
 seaborn>=0.12.0
 
