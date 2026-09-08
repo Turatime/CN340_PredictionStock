@@ -1,0 +1,282 @@
+"""
+task1_price/analyze_backtest_errors.py
+-------------------------------------------------------------------------
+Task 1: Y_Price (Exact Closing Price Regression via Return %)
+Diagnostic Error Analysis & Advanced Quants Evaluation:
+1. Selective Trading (Return Hurdle / Conviction Filtering):
+   กรองวันไซด์เวย์ไร้ทิศทาง (Chop Days) โดยเข้าทำเมื่อโมเดลคาดการณ์ขนาดการเคลื่อนไหว
+   |ΔP%| >= Hurdle (เช่น 0.2%, 0.4%, 0.6%) เพื่อไม่ให้เสียค่าธรรมเนียมและสเปรด ATC
+2. Calendar Anomalies & Dividend Seasonality: วิเคราะห์เชิงลึก
+   - Dividend Season (XD) ก.พ.-เม.ย. และ ส.ค.-ก.ย.
+   - Monday Effect (Sentiment Reset หลังวันหยุด)
+   - Friday Risk-Off (Institutional Weekend Positioning)
+   - Month-End Window Dressing (วันที่ >= 25)
+3. Diagnostic Error Reason: จำแนกสาเหตุของความคลาดเคลื่อนราคาปิดรายวัน
+   - ATC Closing Price Volatility (ความผันผวนช่วงประมูลปิด ATC >= 5 บ. หรือ >= 2 บ.)
+   - Sideways Noise (ราคาแกว่งแคบมาก < 0.3%)
+   - Reversal Gap ช่วงปิดตลาด 16:00-16:30 น.
+   - Dividend Dilution Effect
+4. บันทึกผลลัพธ์เป็นไฟล์ CSV รายวันลง task1_price/backtest/
+-------------------------------------------------------------------------
+"""
+
+import os
+import sys
+import joblib
+import numpy as np
+import pandas as pd
+from sklearn.metrics import mean_squared_error, mean_absolute_error, accuracy_score
+
+CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
+PROJECT_ROOT = os.path.abspath(os.path.join(CURRENT_DIR, ".."))
+if CURRENT_DIR not in sys.path:
+    sys.path.insert(0, CURRENT_DIR)
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
+
+from features.task_features import build_features, get_feature_columns
+
+
+def classify_price_error_reason(row, large_err_thresh: float = 5.0, mod_err_thresh: float = 2.0) -> str:
+    """จำแนกสาเหตุของความผิดพลาดในการทำนายราคาปิดรายวันทาง Financial Machine Learning"""
+    abs_err = row['Abs_Price_Error']
+    reasons = []
+
+    # 1. ความผันผวนช่วงประมูลปิด ATC (16:00 - 16:30 น.)
+    if abs_err >= large_err_thresh:
+        reasons.append(f"ราคาปิดผันผวนต่างจาก 16:00 น. มาก (ATC Closing Volatility >= {large_err_thresh:.1f} บ.)")
+    elif abs_err >= mod_err_thresh:
+        reasons.append(f"ราคาผันผวนปานกลางช่วงปิดตลาด (Moderate ATC Volatility >= {mod_err_thresh:.1f} บ.)")
+
+    # 2. Sideways Noise: ราคาวิ่งแคบมากแต่โมเดลทายทิศผิด
+    if row['Direction_Match'] == 0 and abs(row['Intraday_Return_%']) < 0.30:
+        reasons.append("ราคาวิ่งแคบเกือบเท่าเดิม (Sideways Noise)")
+
+    # 3. Reversal Gap: ราคาช่วงประมูล ATC สวนทางกับ intraday return
+    close_val = row.get('Actual_Price', np.nan)
+    price_1600 = row.get('Price_1600', np.nan)
+    if pd.notna(close_val) and pd.notna(price_1600) and price_1600 > 0:
+        atc_return = (close_val - price_1600) / price_1600 * 100
+        if (atc_return * row['Intraday_Return_%']) < -0.05:
+            reasons.append("เกิดการกลับตัวกะทันหันช่วงปิดตลาด 16:00-16:30 น. (Reversal Gap)")
+
+    # 4. Dividend Dilution Anomaly
+    if row.get('Is_Dividend_Season', 0) == 1 and abs_err >= mod_err_thresh and row['Intraday_Return_%'] < -1.0:
+        reasons.append("แรงกระแทกจากรอบปันผล XD (Dividend Dilution Effect)")
+
+    if not reasons:
+        return "ทำนายราคาได้แม่นยำ (Normal Prediction)"
+    return " | ".join(reasons)
+
+
+def analyze_price_errors_for_ticker(ticker: str, test_csv: str, output_dir: str = None):
+    print(f"\n{'='*70}")
+    print(f"📈 [TASK 1: PRICE] DIAGNOSTIC ERROR & SELECTIVE TRADING: [{ticker}]")
+    print(f"{'='*70}")
+
+    if output_dir is None:
+        output_dir = os.path.join(CURRENT_DIR, "backtest")
+    os.makedirs(output_dir, exist_ok=True)
+
+    # 1. โหลดข้อมูล Test Set
+    df_raw = pd.read_csv(test_csv)
+    tick_size = 0.50 if ticker == "KBANK" else 1.00
+    df_test = build_features(df_raw, tick_size=tick_size)
+    total_days = len(df_test)
+    print(f" 📂 Out-of-Sample Test Set: {total_days} Trading Days ({df_test['Date'].iloc[0]} to {df_test['Date'].iloc[-1]})")
+
+    # 2. ค้นหาและโหลด Model Artifact
+    models_dir = os.path.join(PROJECT_ROOT, "models")
+    task_model_path = os.path.join(models_dir, f"{ticker}_task1_price_model.pkl")
+    combined_model_path = os.path.join(models_dir, f"{ticker}_combined_train_val_artifacts.pkl")
+
+    model = None
+    scaler = None
+    feature_cols = None
+    model_name = "Winner"
+
+    if os.path.exists(task_model_path):
+        art = joblib.load(task_model_path)
+        model = art['model']
+        scaler = art['scaler']
+        feature_cols = art['feature_columns']
+        model_name = art.get('model_name', 'Model')
+        print(f" 🤖 Loaded Task 1 Model Artifact: {model_name} (from {os.path.basename(task_model_path)})")
+    elif os.path.exists(combined_model_path):
+        art = joblib.load(combined_model_path)
+        model_name, model = art['model_price']
+        scaler = art['scaler']
+        feature_cols = art['feature_columns']
+        print(f" 🤖 Loaded Combined Model Artifact: {model_name} (from {os.path.basename(combined_model_path)})")
+    else:
+        print(f" ❌ Model artifact not found for {ticker}")
+        return None
+
+    # 3. เตรียม Features สำหรับ Predict
+    X_test = df_test[feature_cols]
+    y_test_price = df_test['Y_Price'].values
+    close_prev_test = df_test['Close_prev'].values
+
+    # Scaling สำหรับโมเดลที่จำเป็น
+    if model_name in ['ANN', 'SVM', 'Ridge', 'LinearRegression'] or 'MLP' in str(type(model)):
+        X_eval = scaler.transform(X_test.values)
+    else:
+        X_eval = X_test
+
+    # 4. Predict Return % และคำนวณราคาปิดย้อนกลับ (Reconstruct Price)
+    pred_ret = model.predict(X_eval)
+    pred_price = close_prev_test * (1.0 + pred_ret)
+
+    # คำนวณ Errors
+    abs_errors = np.abs(y_test_price - pred_price)
+    pct_errors = abs_errors / y_test_price * 100
+
+    # Directional analysis ของราคา (ทำนายราคาขึ้น/ลง เทียบราคาปิดเมื่อวาน)
+    actual_dir = (y_test_price > close_prev_test).astype(int)
+    pred_dir = (pred_price > close_prev_test).astype(int)
+    dir_match = (actual_dir == pred_dir).astype(int)
+
+    # 5. รวบรวมข้อมูลลง DataFrame
+    report_df = pd.DataFrame({
+        'Date': df_test['Date'],
+        'Actual_Price': np.round(y_test_price, 2),
+        'Pred_Price': np.round(pred_price, 2),
+        'Close_prev': np.round(close_prev_test, 2),
+        'Price_1600': np.round(df_test['Price_1600'], 2) if 'Price_1600' in df_test.columns else close_prev_test,
+        'Pred_Return_%': np.round(pred_ret * 100, 3),
+        'Abs_Price_Error': np.round(abs_errors, 2),
+        'Price_Error_%': np.round(pct_errors, 2),
+        'Actual_Direction': actual_dir,
+        'Pred_Direction': pred_dir,
+        'Direction_Match': dir_match,
+        'Intraday_Return_%': np.round(df_test['Intraday_Return'], 2),
+        'Volat_5D_%': np.round(df_test['Volat_5D'], 2) if 'Volat_5D' in df_test.columns else 0.0,
+        'Day_of_Week': df_test['Day_of_Week'],
+        'Is_Monday': df_test['Is_Monday'],
+        'Is_Friday': df_test['Is_Friday'],
+        'Month': df_test['Month'],
+        'Is_Dividend_Season': df_test['Is_Dividend_Season'],
+        'Is_Month_End': df_test['Is_Month_End']
+    })
+
+    # 6. วิเคราะห์สาเหตุความผิดพลาดรายวัน
+    large_thresh = 5.0 if ticker == "ADVANC" else 3.0
+    mod_thresh = 2.0 if ticker == "ADVANC" else 1.5
+    report_df['Error_Reason'] = report_df.apply(lambda r: classify_price_error_reason(r, large_thresh, mod_thresh), axis=1)
+
+    # 7. สรุปภาพรวม Metrics เทียบกับ Naive Baseline
+    rmse = np.sqrt(mean_squared_error(y_test_price, pred_price))
+    mae = mean_absolute_error(y_test_price, pred_price)
+    mape = np.mean(pct_errors)
+    dir_acc = accuracy_score(actual_dir, pred_dir) * 100
+
+    naive_rmse = np.sqrt(mean_squared_error(y_test_price, close_prev_test))
+    naive_mae = mean_absolute_error(y_test_price, close_prev_test)
+
+    print(f"\n📊 OVERALL TEST SET METRICS (ALL 185 DAYS):")
+    print(f"  - Model Winner         : {model_name}")
+    print(f"  - Model RMSE           : {rmse:.4f} บาท (Naive No-Change: {naive_rmse:.4f} บ. | ลดลง {naive_rmse - rmse:+.4f} บ.)")
+    print(f"  - Model MAE            : {mae:.4f} บาท (Naive No-Change: {naive_mae:.4f} บ. | MAPE: {mape:.2f}%)")
+    print(f"  - Direction Match Acc  : {dir_acc:.2f}% (ความแม่นยำทิศทางจากโมเดลราคา)")
+
+    # 8. สรุปสาเหตุความผิดพลาด (Diagnostic Error Breakdown)
+    significant_errors = report_df[report_df['Abs_Price_Error'] >= mod_thresh]
+    print(f"\n🔍 DIAGNOSTIC ERROR BREAKDOWN ({len(significant_errors)} DAYS WITH ERROR >= {mod_thresh:.1f} BAHT):")
+    print(f"  -------------------------------------------------------------------------")
+    reason_counts = {}
+    for reasons in significant_errors['Error_Reason']:
+        for r in reasons.split(" | "):
+            reason_counts[r] = reason_counts.get(r, 0) + 1
+    for r_name, cnt in sorted(reason_counts.items(), key=lambda x: x[1], reverse=True):
+        pct = cnt / len(report_df) * 100
+        print(f"  • {r_name:55s} : {cnt:2d} วัน ({pct:4.1f}% ของวันทั้งหมด)")
+    print(f"  -------------------------------------------------------------------------")
+
+    # 9. การวิเคราะห์ Selective Trading สำหรับโจทย์ Regression (Return Hurdle Filtering)
+    print(f"\n💎 SELECTIVE TRADING STRATEGY (EXPECTED RETURN HURDLE FILTERING):")
+    print(f"  (กลยุทธ์ Quant: กรองวัน Sideways Chop ทิ้ง เข้าทำเฉพาะวันที่โมเดลคาดว่าราคาจะขยับชัดเจน)")
+    print(f"  ---------------------------------------------------------------------------------------------")
+    print(f"  Return Hurdle | Executed Trades | Skipped Chop Days | Win Rate (%) | Price MAE (บ.) | MAPE (%)")
+    print(f"  ---------------------------------------------------------------------------------------------")
+    
+    for hurdle in [0.0, 0.2, 0.4, 0.6, 0.8]:
+        mask = (np.abs(report_df['Pred_Return_%']) >= hurdle)
+        n_trades = int(mask.sum())
+        skipped = total_days - n_trades
+        if n_trades > 0:
+            sub_act_dir = actual_dir[mask]
+            sub_pred_dir = pred_dir[mask]
+            sub_mae = mean_absolute_error(y_test_price[mask], pred_price[mask])
+            sub_mape = np.mean(pct_errors[mask])
+            win_rate = accuracy_score(sub_act_dir, sub_pred_dir) * 100
+            
+            label = f"|ΔP%| >= {hurdle:.1f}%"
+            if hurdle == 0.0:
+                label = "All Days (>= 0.0%)"
+            
+            rocket = " 🚀 [High Conviction]" if win_rate >= 70.0 else ""
+            print(f"  {label:18s} | {n_trades:4d}/{total_days:3d} ({n_trades/total_days*100:4.1f}%) | {skipped:4d} days ({skipped/total_days*100:4.1f}%) | {win_rate:6.2f}%   | {sub_mae:6.2f} บ.    | {sub_mape:5.2f}%{rocket}")
+    print(f"  ---------------------------------------------------------------------------------------------")
+
+    # 10. Calendar Anomalies & Dividend Effects Breakdown
+    print(f"\n📅 CALENDAR ANOMALIES & DIVIDEND EFFECTS ANALYSIS:")
+    print(f"  -------------------------------------------------------------------------")
+    
+    # 10.1 Dividend Season
+    div_mask = (report_df['Is_Dividend_Season'] == 1)
+    div_days = int(div_mask.sum())
+    non_div_days = total_days - div_days
+    div_mae = float(report_df.loc[div_mask, 'Abs_Price_Error'].mean()) if div_days > 0 else 0.0
+    non_div_mae = float(report_df.loc[~div_mask, 'Abs_Price_Error'].mean()) if non_div_days > 0 else 0.0
+    div_dir_acc = float(report_df.loc[div_mask, 'Direction_Match'].mean() * 100) if div_days > 0 else 0.0
+    non_div_dir_acc = float(report_df.loc[~div_mask, 'Direction_Match'].mean() * 100) if non_div_days > 0 else 0.0
+    print(f"  1. Dividend Season (ก.พ.-เม.ย., ส.ค.-ก.ย. ช่วงขึ้นเครื่องหมาย XD):")
+    print(f"     - XD Season   : {div_days:3d} วันเทรด | MAE = {div_mae:.2f} บ. | Direction Acc = {div_dir_acc:.2f}%")
+    print(f"     - Normal Days : {non_div_days:3d} วันเทรด | MAE = {non_div_mae:.2f} บ. | Direction Acc = {non_div_dir_acc:.2f}%")
+
+    # 10.2 Day of Week
+    mon_mask = (report_df['Is_Monday'] == 1)
+    fri_mask = (report_df['Is_Friday'] == 1)
+    mid_mask = (~mon_mask) & (~fri_mask)
+    mon_mae = float(report_df.loc[mon_mask, 'Abs_Price_Error'].mean()) if mon_mask.sum() > 0 else 0.0
+    fri_mae = float(report_df.loc[fri_mask, 'Abs_Price_Error'].mean()) if fri_mask.sum() > 0 else 0.0
+    mid_mae = float(report_df.loc[mid_mask, 'Abs_Price_Error'].mean()) if mid_mask.sum() > 0 else 0.0
+    mon_acc = float(report_df.loc[mon_mask, 'Direction_Match'].mean() * 100) if mon_mask.sum() > 0 else 0.0
+    fri_acc = float(report_df.loc[fri_mask, 'Direction_Match'].mean() * 100) if fri_mask.sum() > 0 else 0.0
+    mid_acc = float(report_df.loc[mid_mask, 'Direction_Match'].mean() * 100) if mid_mask.sum() > 0 else 0.0
+    print(f"  2. Day-of-the-Week Anomalies:")
+    print(f"     - Monday (Sentiment Reset หลังวันหยุด) : {int(mon_mask.sum()):2d} วัน | MAE = {mon_mae:.2f} บ. | Dir Acc = {mon_acc:.2f}%")
+    print(f"     - Friday (Weekend Positioning/Risk-off): {int(fri_mask.sum()):2d} วัน | MAE = {fri_mae:.2f} บ. | Dir Acc = {fri_acc:.2f}%")
+    print(f"     - Midweek (อังคาร - พฤหัสบดี)         : {int(mid_mask.sum()):2d} วัน | MAE = {mid_mae:.2f} บ. | Dir Acc = {mid_acc:.2f}%")
+
+    # 10.3 Month End Window Dressing
+    m_end_mask = (report_df['Is_Month_End'] == 1)
+    m_end_mae = float(report_df.loc[m_end_mask, 'Abs_Price_Error'].mean()) if m_end_mask.sum() > 0 else 0.0
+    norm_m_mae = float(report_df.loc[~m_end_mask, 'Abs_Price_Error'].mean()) if (~m_end_mask).sum() > 0 else 0.0
+    print(f"  3. Month-End Institutional Window Dressing (วันที่ >= 25):")
+    print(f"     - Month End   : {int(m_end_mask.sum()):2d} วันเทรด | MAE = {m_end_mae:.2f} บ.")
+    print(f"     - Normal Days : {int((~m_end_mask).sum()):2d} วันเทรด | MAE = {norm_m_mae:.2f} บ.")
+    print(f"  -------------------------------------------------------------------------")
+
+    # 11. บันทึกรายงานผลลัพธ์เป็นไฟล์ CSV
+    csv_filename = f"error_analysis_{ticker}.csv"
+    csv_path = os.path.join(output_dir, csv_filename)
+    report_df.to_csv(csv_path, index=False)
+    print(f"\n 💾 Saved diagnostic error analysis report to: {csv_path}\n")
+
+    return report_df
+
+
+def main():
+    data_dir = os.path.join(PROJECT_ROOT, "data")
+    tickers = {
+        'ADVANC': os.path.join(data_dir, 'ADVANC_test_2025_Nov_2026_Aug.csv'),
+        'KBANK': os.path.join(data_dir, 'KBANK_test_2025_Nov_2026_Aug.csv')
+    }
+
+    for ticker, test_csv in tickers.items():
+        analyze_price_errors_for_ticker(ticker=ticker, test_csv=test_csv)
+
+
+if __name__ == "__main__":
+    main()

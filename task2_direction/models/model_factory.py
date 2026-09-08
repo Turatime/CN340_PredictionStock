@@ -56,8 +56,8 @@ def get_task2_models(ticker: str = "STOCK", random_state: int = 42) -> Dict[str,
             random_state=random_state, n_jobs=-1
         )
         mlp_cls = MLPClassifier(
-            hidden_layer_sizes=(32, 16), alpha=0.01, learning_rate_init=0.001,
-            max_iter=1000, early_stopping=True, n_iter_no_change=20, random_state=random_state
+            hidden_layer_sizes=(16, 8), alpha=0.5, learning_rate_init=0.002,
+            max_iter=500, random_state=random_state
         )
     else:
         # KBANK: ความผันผวนสูง
@@ -79,8 +79,8 @@ def get_task2_models(ticker: str = "STOCK", random_state: int = 42) -> Dict[str,
             random_state=random_state, n_jobs=-1
         )
         mlp_cls = MLPClassifier(
-            hidden_layer_sizes=(64, 32), alpha=0.001, learning_rate_init=0.001,
-            max_iter=1000, early_stopping=True, n_iter_no_change=20, random_state=random_state
+            hidden_layer_sizes=(16, 8), alpha=0.5, learning_rate_init=0.002,
+            max_iter=500, random_state=random_state
         )
 
     # Stacking Ensemble

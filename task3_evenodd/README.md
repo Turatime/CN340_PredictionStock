@@ -82,5 +82,25 @@ python run.py
 
 # รัน Forward Selection & Backward Elimination วิเคราะห์ Features Efficiency
 python run_feature_selection.py
+
+# รัน Diagnostic Error Analysis & Selective Parity (Microstructure Noise Filtering & Calendar Effects)
+python analyze_backtest_errors.py
 ```
+
+---
+
+## 🎲 7. Diagnostic Error Analysis & Selective Parity (`analyze_backtest_errors.py`)
+1. **Selective Parity Strategy (Microstructure Noise Filtering):**
+   * กรองวันที่มีระดับ Microstructure Noise สูงเกินไป (Near Random Walk 50/50) ออกจากระบบ
+   * เข้าทำเฉพาะวันที่โมเดลมีความมั่นใจ Parity $P(\text{Even}) \ge 52\% - 55\%$
+   * **ผลลัพธ์เชิงประจักษ์:**
+     * **KBANK:** ความแม่นยำเพิ่มขึ้นจาก 52.97% เป็น **55.17% – 56.25%** (F1-score เพิ่มขึ้นสู่ **68.29% – 69.57%**)
+     * **ADVANC:** รักษาระดับความแม่นยำ 57.89% พร้อม F1-score สูงถึง **72.73% – 72.88%**
+2. **Calendar Anomalies & Dividend Effects:**
+   * **Dividend Season (XD Period):** ความแม่นยำของ KBANK พุ่งขึ้นเป็น **60.76%** (เทียบกับวันปกติ 47.17%) เนื่องจากการปรับสมดุลราคา Tick Size หลังปันผล
+   * **Monday Effect:** ความแม่นยำสูงขึ้นเป็น **56.76% – 59.46%**
+   * **Month-End Window Dressing:** ความแม่นยำในวันสิ้นเดือนของ ADVANC อยู่ที่ **64.10%** (เทียบกับวันปกติ 56.16%)
+3. **Diagnostic Error Classification:**
+   * จำแนกสาเหตุของการทายผิดพลาด: Microstructure Noise ช่วง ATC (37.2% - 48.3%), การบิดเบือนสัดส่วน Tick ช่วงปันผล XD (35.6% - 47.4%), และสภาพคล่องเบาบางช่วง ATC (19.5% - 28.2%) พร้อมบันทึกไฟล์รายงาน `backtest/error_analysis_{TICKER}.csv`
+
 

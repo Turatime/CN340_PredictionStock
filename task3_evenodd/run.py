@@ -199,6 +199,13 @@ def run_task3_full_pipeline(ticker: str, train_csv: str, val_csv: str, test_csv:
     }, save_path)
     print(f"\n 💾 Saved Artifact to: {save_path}\n")
 
+    # 10. เรียกใช้งาน Diagnostic Error Analysis & Selective Parity
+    try:
+        from analyze_backtest_errors import analyze_evenodd_errors_for_ticker
+        analyze_evenodd_errors_for_ticker(ticker=ticker, test_csv=test_csv)
+    except Exception as e:
+        print(f" ⚠️ Notice: {e}")
+
     return res_df
 
 

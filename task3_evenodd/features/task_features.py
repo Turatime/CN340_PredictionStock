@@ -126,25 +126,61 @@ def create_targets(df: pd.DataFrame, tick_size: float = 1.00) -> pd.DataFrame:
     return df
 
 
+def calculate_calendar_features(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    คำนวณ Calendar Anomalies & Dividend Seasonality Features:
+    - Day_of_Week: 0 (จันทร์) ถึง 4 (ศุกร์)
+    - Is_Monday: เอฟเฟกต์วันจันทร์ (Monday Effect / Sentiment Reset หลังวันหยุด)
+    - Is_Friday: เอฟเฟกต์วันศุกร์ (Friday Risk-Off / สถาบันลดความเสี่ยงก่อนวันหยุด)
+    - Month: เดือน 1-12
+    - Is_Dividend_Season: ฤดูกาลขึ้นเครื่องหมาย XD ของหุ้นไทย (ก.พ.-เม.ย. และ ส.ค.-ก.ย.)
+    - Is_Month_End: ช่วงสิ้นเดือน (Window Dressing ของกองทุนสถาบัน วันที่ >= 25)
+    """
+    df = df.copy()
+    if 'Date' in df.columns:
+        date_series = pd.to_datetime(df['Date'])
+        df['Day_of_Week'] = date_series.dt.dayofweek
+        df['Is_Monday'] = (df['Day_of_Week'] == 0).astype(int)
+        df['Is_Friday'] = (df['Day_of_Week'] == 4).astype(int)
+        df['Month'] = date_series.dt.month
+        df['Is_Dividend_Season'] = df['Month'].isin([2, 3, 4, 8, 9]).astype(int)
+        df['Is_Month_End'] = (date_series.dt.day >= 25).astype(int)
+    else:
+        df['Day_of_Week'] = 2
+        df['Is_Monday'] = 0
+        df['Is_Friday'] = 0
+        df['Month'] = 6
+        df['Is_Dividend_Season'] = 0
+        df['Is_Month_End'] = 0
+    return df
+
+
 def build_features(df: pd.DataFrame, tick_size: float = 1.00) -> pd.DataFrame:
     """รวมกระบวนการสร้าง Features ทั้งหมดสำหรับ Task 3"""
     df = prepare_dataframe(df)
     df = calculate_microstructure_features(df)
     df = calculate_range_and_shadows(df)
     df = calculate_volatility_and_dynamics(df)
+    df = calculate_calendar_features(df)
     df = create_targets(df, tick_size=tick_size)
     return df.dropna().reset_index(drop=True)
 
 
+TASK3_CALENDAR_FEATURES = [
+    'Day_of_Week', 'Is_Monday', 'Is_Friday', 'Month', 'Is_Dividend_Season', 'Is_Month_End'
+]
+
+
+# Feature Columns สำหรับแต่ละหุ้นใน Task 3 (Pruned: ตัด Noise และ Multicollinearity ออก)
 TASK3_ADVANC_FEATURES = [
-    'Spread_VWAP', 'Vol_Ratio_5D', 'Intraday_Range', 'Upper_Shadow', 'Lower_Shadow',
+    'Spread_VWAP', 'Vol_Ratio_5D', 'Upper_Shadow', 'Lower_Shadow',
     'Overnight_Gap', 'Intraday_Return', 'Price_Velocity', 'Volat_5D', 'ATR_14',
     'BB_Bandwidth', 'RSI_14'
 ]
 
 TASK3_KBANK_FEATURES = [
-    'Spread_VWAP', 'Vol_Ratio_5D', 'Shadow_Ratio', 'Intraday_Range',
-    'Norm_Intraday_Range', 'Garman_Klass_Vol', 'Parkinson_Vol', 'ATR_14',
+    'Spread_VWAP', 'Vol_Ratio_5D', 'Shadow_Ratio',
+    'Norm_Intraday_Range', 'Garman_Klass_Vol', 'ATR_14',
     'Upper_Shadow', 'Lower_Shadow', 'Overnight_Gap', 'Intraday_Return'
 ]
 

@@ -200,6 +200,13 @@ def run_task2_full_pipeline(ticker: str, train_csv: str, val_csv: str, test_csv:
     }, save_path)
     print(f"\n 💾 Saved Artifact to: {save_path}\n")
 
+    # 10. เรียกใช้งาน Diagnostic Error Analysis & Selective Trading
+    try:
+        from analyze_backtest_errors import analyze_direction_errors_for_ticker
+        analyze_direction_errors_for_ticker(ticker=ticker, test_csv=test_csv)
+    except Exception as e:
+        print(f" ⚠️ Notice: {e}")
+
     return res_df
 
 

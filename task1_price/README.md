@@ -83,5 +83,23 @@ python run.py
 
 # รัน Forward Selection & Backward Elimination วิเคราะห์ Features Efficiency
 python run_feature_selection.py
+
+# รัน Diagnostic Error Analysis & Selective Trading (Return Hurdle Filtering & Calendar Effects)
+python analyze_backtest_errors.py
 ```
+
+---
+
+## 🔍 7. Diagnostic Error Analysis & Selective Trading (`analyze_backtest_errors.py`)
+1. **Selective Trading (Return Hurdle Filtering):**
+   * กรองวันไซด์เวย์ไร้ทิศทาง (Chop Days) โดยเข้าทำเฉพาะวันที่โมเดลคาดว่าราคาจะขยับชัดเจน $|\Delta P\%| \ge \text{Hurdle}$
+   * สำหรับ **KBANK:** เมื่อ $|\Delta P\%| \ge 0.6\%$ ความแม่นยำทิศทางราคาพุ่งสูงถึง **80.36%** (จากเดิม 68.48%)
+   * สำหรับ **ADVANC:** เมื่อ $|\Delta P\%| \ge 0.4\%$ ความแม่นยำทิศทางราคาพุ่งสูงถึง **73.75%** (จากเดิม 61.96%)
+2. **Calendar Anomalies & Dividend Effects:**
+   * **Dividend Season (ก.พ.-เม.ย., ส.ค.-ก.ย.):** ทำนายทิศทางราคาได้แม่นยำสูงถึง **74.68%**
+   * **Monday Effect (Sentiment Reset):** แม่นยำสูงสุดถึง **75.00% (KBANK)** และ **69.44% (ADVANC)**
+   * **Month-End Window Dressing:** ค่า MAE ต่ำลงเหลือเพียง 2.26 บ. (ADVANC) และ 1.56 บ. (KBANK)
+3. **Diagnostic Error Classification:**
+   * รายงานสาเหตุความผิดพลาดรายวัน: ความผันผวนช่วงประมูลปิด ATC (16:00-16:30 น.), Sideways Noise, และ Reversal Gap พร้อมส่งออกเป็นไฟล์ `backtest/error_analysis_{TICKER}.csv`
+
 

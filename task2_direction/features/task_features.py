@@ -143,18 +143,54 @@ def create_targets(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+def calculate_calendar_features(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    คำนวณ Calendar Anomalies & Dividend Seasonality Features:
+    - Day_of_Week: 0 (จันทร์) ถึง 4 (ศุกร์)
+    - Is_Monday: เอฟเฟกต์วันจันทร์ (Monday Effect / Sentiment Reset หลังวันหยุด)
+    - Is_Friday: เอฟเฟกต์วันศุกร์ (Friday Risk-Off / สถาบันลดความเสี่ยงก่อนวันหยุด)
+    - Month: เดือน 1-12
+    - Is_Dividend_Season: ฤดูกาลขึ้นเครื่องหมาย XD ของหุ้นไทย (ก.พ.-เม.ย. และ ส.ค.-ก.ย.)
+    - Is_Month_End: ช่วงสิ้นเดือน (Window Dressing ของกองทุนสถาบัน วันที่ >= 25)
+    """
+    df = df.copy()
+    if 'Date' in df.columns:
+        date_series = pd.to_datetime(df['Date'])
+        df['Day_of_Week'] = date_series.dt.dayofweek
+        df['Is_Monday'] = (df['Day_of_Week'] == 0).astype(int)
+        df['Is_Friday'] = (df['Day_of_Week'] == 4).astype(int)
+        df['Month'] = date_series.dt.month
+        df['Is_Dividend_Season'] = df['Month'].isin([2, 3, 4, 8, 9]).astype(int)
+        df['Is_Month_End'] = (date_series.dt.day >= 25).astype(int)
+    else:
+        df['Day_of_Week'] = 2
+        df['Is_Monday'] = 0
+        df['Is_Friday'] = 0
+        df['Month'] = 6
+        df['Is_Dividend_Season'] = 0
+        df['Is_Month_End'] = 0
+    return df
+
+
 def build_features(df: pd.DataFrame, tick_size: float = 1.00) -> pd.DataFrame:
     """รวมกระบวนการสร้าง Features ทั้งหมดสำหรับ Task 2"""
     df = prepare_dataframe(df)
     df = calculate_momentum_oscillators(df)
     df = calculate_candlestick_and_action(df)
     df = calculate_volatility_and_microstructure(df)
+    df = calculate_calendar_features(df)
     df = create_targets(df)
     return df.dropna().reset_index(drop=True)
 
 
+TASK2_CALENDAR_FEATURES = [
+    'Day_of_Week', 'Is_Monday', 'Is_Friday', 'Month', 'Is_Dividend_Season', 'Is_Month_End'
+]
+
+
+# Feature Columns สำหรับแต่ละหุ้นใน Task 2 (Pruned: ตัด Noise และ Multicollinearity ออก)
 TASK2_ADVANC_FEATURES = [
-    'Stoch_K', 'Stoch_D', 'CCI_20', 'RSI_14', 'MACD_Hist', 'Price_Velocity',
+    'Stoch_K', 'RSI_14', 'MACD_Hist', 'Price_Velocity',
     'Upper_Shadow', 'Lower_Shadow', 'Overnight_Gap', 'Intraday_Return',
     'ROC_1D', 'ROC_3D', 'ROC_5D', 'Dist_EMA5', 'Dist_EMA10', 'Lag1_Return', 'BB_PercentB'
 ]
@@ -162,7 +198,7 @@ TASK2_ADVANC_FEATURES = [
 TASK2_KBANK_FEATURES = [
     'RSI_14', 'MACD_Hist', 'ROC_1D', 'ROC_3D', 'Price_Velocity',
     'Upper_Shadow', 'Lower_Shadow', 'Shadow_Ratio', 'Overnight_Gap',
-    'Intraday_Return', 'Intraday_Range', 'Norm_Intraday_Range',
+    'Intraday_Return', 'Norm_Intraday_Range',
     'Garman_Klass_Vol', 'Parkinson_Vol', 'Spread_VWAP', 'Vol_Ratio_5D', 'Lag1_Return'
 ]
 

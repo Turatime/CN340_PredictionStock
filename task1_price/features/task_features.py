@@ -121,6 +121,35 @@ def create_targets(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+def calculate_calendar_features(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    คำนวณ Calendar Anomalies & Dividend Seasonality Features:
+    - Day_of_Week: 0 (จันทร์) ถึง 4 (ศุกร์)
+    - Is_Monday: เอฟเฟกต์วันจันทร์ (Monday Effect / Sentiment Reset หลังวันหยุด)
+    - Is_Friday: เอฟเฟกต์วันศุกร์ (Friday Risk-Off / สถาบันลดความเสี่ยงก่อนวันหยุด)
+    - Month: เดือน 1-12
+    - Is_Dividend_Season: ฤดูกาลขึ้นเครื่องหมาย XD ของหุ้นไทย (ก.พ.-เม.ย. และ ส.ค.-ก.ย.)
+    - Is_Month_End: ช่วงสิ้นเดือน (Window Dressing ของกองทุนสถาบัน วันที่ >= 25)
+    """
+    df = df.copy()
+    if 'Date' in df.columns:
+        date_series = pd.to_datetime(df['Date'])
+        df['Day_of_Week'] = date_series.dt.dayofweek
+        df['Is_Monday'] = (df['Day_of_Week'] == 0).astype(int)
+        df['Is_Friday'] = (df['Day_of_Week'] == 4).astype(int)
+        df['Month'] = date_series.dt.month
+        df['Is_Dividend_Season'] = df['Month'].isin([2, 3, 4, 8, 9]).astype(int)
+        df['Is_Month_End'] = (date_series.dt.day >= 25).astype(int)
+    else:
+        df['Day_of_Week'] = 2
+        df['Is_Monday'] = 0
+        df['Is_Friday'] = 0
+        df['Month'] = 6
+        df['Is_Dividend_Season'] = 0
+        df['Is_Month_End'] = 0
+    return df
+
+
 def build_features(df: pd.DataFrame, tick_size: float = 1.00) -> pd.DataFrame:
     """รวมกระบวนการสร้าง Features ทั้งหมดสำหรับ Task 1"""
     df = prepare_dataframe(df)
@@ -128,22 +157,28 @@ def build_features(df: pd.DataFrame, tick_size: float = 1.00) -> pd.DataFrame:
     df = calculate_volatility_features(df)
     df = calculate_return_lag_features(df)
     df = calculate_microstructure_features(df)
+    df = calculate_calendar_features(df)
     df = create_targets(df)
     return df.dropna().reset_index(drop=True)
 
 
-# Feature Columns สำหรับแต่ละหุ้นใน Task 1
+TASK1_CALENDAR_FEATURES = [
+    'Day_of_Week', 'Is_Monday', 'Is_Friday', 'Month', 'Is_Dividend_Season', 'Is_Month_End'
+]
+
+
+# Feature Columns สำหรับแต่ละหุ้นใน Task 1 (Pruned: ตัด Noise และ Multicollinearity ออก)
 TASK1_ADVANC_FEATURES = [
     'Dist_EMA5', 'Dist_EMA10', 'Dist_EMA20', 'EMA_Cross_5_20',
-    'BB_PercentB', 'BB_Bandwidth', 'Volat_5D', 'Volat_20D', 'ATR_14',
+    'BB_PercentB', 'BB_Bandwidth', 'Volat_5D', 'Volat_20D',
     'Lag1_Return', 'Lag2_Return', 'Lag3_Return', 'ROC_1D', 'ROC_3D',
     'Overnight_Gap', 'Intraday_Return', 'Price_Velocity'
 ]
 
 TASK1_KBANK_FEATURES = [
-    'Dist_EMA5', 'Dist_EMA10', 'Dist_EMA20', 'ATR_14', 'Norm_Intraday_Range',
+    'Dist_EMA5', 'Dist_EMA10', 'Dist_EMA20', 'Norm_Intraday_Range',
     'Garman_Klass_Vol', 'Parkinson_Vol', 'Volat_5D', 'Volat_20D',
-    'Spread_VWAP', 'Vol_Ratio_5D', 'Lag1_Return', 'Lag2_Return',
+    'Spread_VWAP', 'Vol_Ratio_5D', 'Lag1_Return',
     'ROC_1D', 'ROC_3D', 'Overnight_Gap', 'Intraday_Return', 'Price_Velocity'
 ]
 

@@ -205,6 +205,38 @@ def analyze_errors_for_ticker(ticker: str, test_csv_path: str, artifact_path: st
             print(f"  {label:16s} | {n_trades:4d}/{total_days:3d} ({n_trades/total_days*100:4.1f}%) | {skipped:4d} days ({skipped/total_days*100:4.1f}%) | {win_rate:.2f}% {'🚀' if win_rate > acc_dir else ''}")
     print(f"  -------------------------------------------------------------------------")
 
+    # 8.3 การวิเคราะห์ Calendar Anomalies & Dividend Effects
+    if 'Is_Dividend_Season' in processed_test_df.columns:
+        print(f"\n📅 CALENDAR ANOMALIES & DIVIDEND EFFECTS (TEST SET):")
+        print(f"  -------------------------------------------------------------------------")
+        div_mask = (processed_test_df['Is_Dividend_Season'] == 1)
+        div_wr = report_df.loc[div_mask, 'Direction_Correct'].mean() * 100 if div_mask.sum() > 0 else 0
+        non_div_wr = report_df.loc[~div_mask, 'Direction_Correct'].mean() * 100 if (~div_mask).sum() > 0 else 0
+        print(f"  1. Dividend Season (XD Period ก.พ.-เม.ย., ส.ค.-ก.ย.):")
+        print(f"     - XD Season   : {div_mask.sum():2d} วัน | Direction Win Rate = {div_wr:.2f}%")
+        print(f"     - Normal Days : {(~div_mask).sum():2d} วัน | Direction Win Rate = {non_div_wr:.2f}%")
+
+        if 'Is_Monday' in processed_test_df.columns:
+            mon_mask = (processed_test_df['Is_Monday'] == 1)
+            fri_mask = (processed_test_df['Is_Friday'] == 1)
+            mid_mask = (~mon_mask) & (~fri_mask)
+            mon_wr = report_df.loc[mon_mask, 'Direction_Correct'].mean() * 100 if mon_mask.sum() > 0 else 0
+            fri_wr = report_df.loc[fri_mask, 'Direction_Correct'].mean() * 100 if fri_mask.sum() > 0 else 0
+            mid_wr = report_df.loc[mid_mask, 'Direction_Correct'].mean() * 100 if mid_mask.sum() > 0 else 0
+            print(f"  2. Day-of-the-Week Anomalies:")
+            print(f"     - Monday (Sentiment Reset หลังวันหยุด) : {mon_mask.sum():2d} วัน | Win Rate = {mon_wr:.2f}%")
+            print(f"     - Friday (Weekend Positioning/Risk-off): {fri_mask.sum():2d} วัน | Win Rate = {fri_wr:.2f}%")
+            print(f"     - Midweek (อังคาร - พฤหัสบดี)         : {mid_mask.sum():2d} วัน | Win Rate = {mid_wr:.2f}%")
+
+        if 'Is_Month_End' in processed_test_df.columns:
+            m_end_mask = (processed_test_df['Is_Month_End'] == 1)
+            m_end_wr = report_df.loc[m_end_mask, 'Direction_Correct'].mean() * 100 if m_end_mask.sum() > 0 else 0
+            norm_m_wr = report_df.loc[~m_end_mask, 'Direction_Correct'].mean() * 100 if (~m_end_mask).sum() > 0 else 0
+            print(f"  3. Month-End Institutional Window Dressing (วันที่ >= 25):")
+            print(f"     - Month End   : {m_end_mask.sum():2d} วัน | Win Rate = {m_end_wr:.2f}%")
+            print(f"     - Normal Days : {(~m_end_mask).sum():2d} วัน | Win Rate = {norm_m_wr:.2f}%")
+        print(f"  -------------------------------------------------------------------------")
+
     # 9. ส่งออกไฟล์รายงานสรุปรายวันไปยังโฟลเดอร์ backtest/
     os.makedirs(output_dir, exist_ok=True)
     output_path = os.path.join(output_dir, f"error_analysis_{ticker}.csv")

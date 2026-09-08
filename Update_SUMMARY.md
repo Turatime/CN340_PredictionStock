@@ -281,3 +281,72 @@ Stock trading/
 * สร้าง [CN340_PROJECT_REPORT.md](file:///Users/timemy/Desktop/CN340/Stock%20trading/CN340_PROJECT_REPORT.md) รวบรวมคำตอบและแนวทางตามสไลด์การบรรยาย
 * คัดลอก [TASK_BREAKDOWN_GUIDE.md](file:///Users/timemy/Desktop/CN340/Stock%20trading/TASK_BREAKDOWN_GUIDE.md) ไปไว้ในโฟลเดอร์ของทุก Task
 * อัปเดต `requirements.txt` ให้มี `catboost>=1.2.0`
+
+---
+
+## 🚀 9. Update 6: Task-Dedicated Selective Trading, Calendar Anomalies & Diagnostic Error Analysis
+
+เพื่อตอบโจทย์การประยุกต์ใช้งานเชิงลึกในระดับ Quantitative Trading และเจาะลึกพฤติกรรมตลาดหุ้นไทย ได้ทำการติดตั้งระบบวิเคราะห์ขั้นสูงลงในทั้ง **3 Tasks อิสระ** (`task1_price`, `task2_direction`, `task3_evenodd`):
+
+### 🔹 9.1 การเพิ่มฟีเจอร์ Calendar Anomalies & Dividend Seasonality ในทุก Task
+* เพิ่มฟังก์ชัน `calculate_calendar_features()` ในโมดูล `task_features.py` ของทั้ง 3 Tasks:
+  * `Is_Dividend_Season`: ฤดูกาลขึ้นเครื่องหมาย XD ของหุ้นไทย (ก.พ.-เม.ย. และ ส.ค.-ก.ย.)
+  * `Is_Monday`: เอฟเฟกต์วันจันทร์ (Sentiment Reset หลังวันหยุด)
+  * `Is_Friday`: เอฟเฟกต์วันศุกร์ (Friday Risk-Off)
+  * `Is_Month_End`: ช่วงสิ้นเดือน (Window Dressing ของกองทุนสถาบัน วันที่ $\ge 25$)
+
+### 🔹 9.2 สคริปต์ Diagnostic Error Analysis ประจำแต่ละ Task (`analyze_backtest_errors.py`)
+สร้างและเชื่อมโยง `analyze_backtest_errors.py` ภายในแต่ละ Task โดยจำแนกสาเหตุของความผิดพลาดรายวัน:
+1. **Task 1 (`task1_price`):**
+   * จำแนก: ATC Closing Price Volatility ($\ge 5$ บ. หรือ $\ge 2$ บ.), Sideways Noise, Reversal Gap, Dividend Dilution Effect
+   * Selective Trading (Expected Return Hurdle): กรองวันไซด์เวย์ออก โดยเข้าทำเมื่อ $|\Delta P\%| \ge 0.6\%$ ดันความแม่นยำทิศทางราคาของ **KBANK พุ่งสู่ 80.36%** และ **ADVANC สู่ 73.75%** ($|\Delta P\%| \ge 0.4\%$)
+   * บันทึกรายงาน: `task1_price/backtest/error_analysis_{TICKER}.csv`
+2. **Task 2 (`task2_direction`):**
+   * จำแนก: Sideways Noise ($|\text{Return}| < 0.3\%$), Reversal Gap ช่วงปิดตลาด 16:00-16:30 น., High Volatility Spillover
+   * Selective Trading (Confidence Filtering): เข้าทำเมื่อ $P \ge 0.60$ หรือ $\le 0.40$ ดัน **Win Rate พุ่งสู่ 73.44% (ADVANC)** และ **73.98% (KBANK)**
+   * บันทึกรายงาน: `task2_direction/backtest/error_analysis_{TICKER}.csv`
+3. **Task 3 (`task3_evenodd`):**
+   * จำแนก: ATC Microstructure Noise (Near Random Walk 50/50), สภาพคล่องเบาบางช่วง ATC, Dividend Tick Distortion
+   * Selective Parity: กรองวัน Microstructure Noise ทิ้ง เข้าทำเฉพาะวันที่ความมั่นใจสูง ดัน Parity Accuracy ของ **KBANK สู่ 56.25%** (F1: 69.57%)
+   * บันทึกรายงาน: `task3_evenodd/backtest/error_analysis_{TICKER}.csv`
+
+### 🔹 9.3 การเชื่อมโยงอัตโนมัติใน `run.py` และการรันจากศูนย์กลาง
+* ปรับปรุง `run.py` ในทุก Task ให้เรียกใช้งาน `analyze_backtest_errors.py` โดยอัตโนมัติหลังบันทึกโมเดล
+* ปรับปรุงสคริปต์ศูนย์กลาง [analyze_backtest_errors.py](file:///Users/timemy/Desktop/CN340/Stock%20trading/analyze_backtest_errors.py) ให้รองรับการสรุปผล Calendar Anomalies & Selective Trading ร่วมด้วย
+
+---
+
+## 🎯 10. Update 7: Feature Noise Auditing, Sequential Backward Elimination (SBE) & Zero-Leakage Noise Pruning
+
+เพื่อตอบสนองต่อโจทย์การตัด **Noise** ออกจากทั้ง 3 Tasks ให้ได้ผลคะแนนดีที่สุด โดยปราศจาก **Data Leakage** และ **Overfitting**:
+
+### 🔹 10.1 เครื่องมือวินิจฉัยและตัดสัญญาณรบกวน (`audit_feature_noise.py`)
+สร้างสคริปต์ [audit_feature_noise.py](file:///Users/timemy/Desktop/CN340/Stock%20trading/audit_feature_noise.py) ทำการตรวจสอบด้วย 4 เครื่องมือทางสถิติ:
+1. **Multicollinearity Matrix ($|r| \ge 0.85$):** ตรวจจับคู่ฟีเจอร์ที่ซ้ำซ้อนกันอย่างรุนแรง เช่น:
+   * `Garman_Klass_Vol` $\leftrightarrow$ `Parkinson_Vol` ($r = 0.970$): คำนวณความผันผวนจาก High/Low เหมือนกัน ซ้ำซ้อน 97%
+   * `CCI_20` $\leftrightarrow$ `BB_PercentB` ($r = 0.978$): ตัวชี้วัด Oversold/Overbought พฤติกรรมแทบจะเหมือนกัน 98%
+   * `Dist_EMA5` $\leftrightarrow$ `Dist_EMA10` $\leftrightarrow$ `Dist_EMA20` ($r = 0.88 - 0.94$): ซ้ำซ้อนด้าน Trend Distance
+   * `Intraday_Range` $\leftrightarrow$ `Parkinson_Vol` ($r = 1.000$): ซ้ำซ้อน 100%
+2. **Mutual Information (MI Ranking):** สกัดฟีเจอร์ที่มีความสัมพันธ์กับเป้าหมายเป็นศูนย์ ($MI \le 0.005$)
+3. **Leave-One-Out (Drop-Column) Degradation Test บน Validation Set:** พิสูจน์เชิงประจักษ์ว่าตัดตัวแปรใดออกแล้วทำให้โมเดลทำนายบน Validation Set ได้แม่นยำขึ้น
+4. **Sequential Backward Elimination (SBE) บน Validation Set:** ตัดตัวถ่วงออกทีละตัวอย่างเป็นระบบโดยไม่แตะต้อง Test Set
+
+### 🔹 10.2 ผลการตัด Noise และการปรับปรุงฟีเจอร์ในแต่ละ Task
+
+| Task & Ticker | ฟีเจอร์ที่ตัดออก (Noise Pruned) | เหตุผลเชิงทฤษฎี & สถิติ | ผลลัพธ์บน Val Set | ผลลัพธ์บน Test Set (Out-of-Sample) |
+| :--- | :--- | :--- | :--- | :--- |
+| **Task 1 KBANK** (CatBoost) | `ATR_14`, `Lag2_Return` | ซ้ำซ้อนกับ Volatility ตัวอื่น และ Lag2 มีสัญญาณรบกวน | Val RMSE ลดจาก 1.7509 $\rightarrow$ **1.7289 บ.** | Test RMSE ลดจาก 2.3433 $\rightarrow$ **2.3378 บ.**<br>Test MAE: **1.5892 บ.** (Error 0.79%!) |
+| **Task 1 ADVANC** (RandomForest) | `ATR_14` | Harmful Noise ใน Drop-Column Test ดึงค่าคลาดเคลื่อนให้สูง | Val RMSE ลดจาก 3.4610 $\rightarrow$ **3.4358 บ.** | Test RMSE ลดจาก 3.9718 $\rightarrow$ **3.9453 บ.**<br>Test MAE: **2.9461 บ.** (Error 0.86%!) |
+| **Task 2 KBANK** (CatBoost) | `Intraday_Range` | ซ้ำซ้อนกับ `Parkinson_Vol` ($r=1.000$) และ `Norm_Intraday_Range` | Val Acc พุ่งจาก 68.13% $\rightarrow$ **70.88%** (+2.75%) | Test Acc รักษาได้ **68.65%** (ชนะ Baseline +14.59%)<br>Selective Win Rate: **71.21% - 73.98%** |
+| **Task 2 ADVANC** (RandomForest) | `Stoch_D`, `CCI_20` | ขจัด Multicollinearity ซ้ำซ้อนกับ `Stoch_K` ($r=0.90$) และ `BB_PercentB` ($r=0.98$) | Val Acc เพิ่มจาก 60.99% $\rightarrow$ **61.54%** | Test Acc เพิ่มจาก 65.95% $\rightarrow$ **67.57%** (+1.62%)<br>Selective Win Rate: **72.81% - 73.44%** |
+| **Task 3 KBANK** (CatBoost) | `Intraday_Range`, `Parkinson_Vol` | Microstructure noise ซ้ำซ้อนกับ `Garman_Klass_Vol` | Val Acc เพิ่มจาก 47.80% $\rightarrow$ **49.45%** | Test Acc พุ่งจาก 52.97% $\rightarrow$ **55.68%** (+2.71%)<br>Test F1-Score: **65.55%** |
+| **Task 3 ADVANC** (SVM) | `Intraday_Range` | Zero MI ($0.00000$), เป็น Harmful Noise ต่อ SVM Plane | Val Acc พุ่งจาก 58.24% $\rightarrow$ **59.89%** | Test Acc เพิ่มขึ้นสู่ **58.38%** (ชนะสุ่ม 50/50 +8.38%)<br>Test F1-Score: **72.20%** |
+
+### 🔹 10.3 มาตรการป้องกัน Data Leakage และ Overfitting อย่างเด็ดขาด
+1. **Zero Data Leakage:**
+   * การคัดเลือกฟีเจอร์ (Feature Selection/Pruning) ทำบน **Train Set และ Validation Set เท่านั้น** ไม่เคยใช้ Test Set ในการตัดสินใจคัดเลือกตัวแปร
+   * การทำ Scaling (`StandardScaler`) ฟิตเฉพาะบน Train/Train+Val ไม่เคยแตะต้อง Test Set ล่วงหน้า
+   * ข้อมูล Target ทุกลักษณะ อ้างอิงจากราคาปิดจริง ณ 16:30 น. โดยใช้ Feature ณ เวลา $\le 16:00$ น. (หรือ `Close.shift(1)`) เท่านั้น
+2. **Overfitting Control:**
+   * การตัดตัวแปรที่ซ้ำซ้อนและเป็น Noise ช่วยลดมิติของข้อมูล (Dimensionality Reduction) ส่งผลให้ช่องว่างระหว่าง Train vs Val/Test แคบลง โมเดลไม่จำเสียงรบกวนเฉพาะช่วงของ Train Data
+

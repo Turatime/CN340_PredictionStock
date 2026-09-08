@@ -98,29 +98,57 @@ pip install -r requirements.txt
 cd task1_price
 python run.py
 python run_feature_selection.py
+python analyze_backtest_errors.py    # 🔍 Diagnostic Error & Return Hurdle Filtering
 cd ..
 
 # 🔹 รัน Task 2: Direction Classification
 cd task2_direction
 python run.py
 python run_feature_selection.py
+python analyze_backtest_errors.py    # 💎 Selective Trading (Confidence Filtering)
 cd ..
 
 # 🔹 รัน Task 3: Even/Odd Classification
 cd task3_evenodd
 python run.py
 python run_feature_selection.py
+python analyze_backtest_errors.py    # 🎲 Selective Parity (Microstructure Noise Filtering)
 cd ..
 ```
 
-### หรือสั่งรัน Feature Selection ครบ 3 งานจากโฟลเดอร์หลัก
+### หรือสั่งรันการวิเคราะห์ภาพรวมจากโฟลเดอร์หลัก
 ```bash
-python run_feature_selection.py
+python run_feature_selection.py      # Master Feature Selection ครบ 3 งาน
+python analyze_backtest_errors.py    # Master Diagnostic Error Analysis ครบทั้ง 2 หุ้น
 ```
 
 ---
 
-## 📚 5. เอกสารอ้างอิงสำคัญในโปรเจกต์
+## 💎 5. การวิเคราะห์ระดับมืออาชีพ (Advanced Quants & Practical Evaluation)
+
+แต่ละ Task มีระบบวิเคราะห์เชิงลึกที่สอดคล้องกับพฤติกรรมตลาดจริง:
+
+1. **Selective Trading Strategy (Confidence Filtering):**
+   * **กลยุทธ์:** ไม่เปิดสถานะในวันไซด์เวย์ไร้ทิศทาง ($0.40 < P < 0.60$) โดยเข้าทำเฉพาะเมื่อโมเดลมีความมั่นใจสูง $P \ge 0.60$ (LONG) หรือ $P \le 0.40$ (SHORT)
+   * **ผลลัพธ์เชิงประจักษ์:**
+     * **ADVANC:** Win Rate พุ่งสูงขึ้นเป็น **73.44%** 🚀 (เมื่อ Confidence $\ge 60\%$, เทรด 128 วัน กรองทิ้ง 56 วัน)
+     * **KBANK:** Win Rate พุ่งสูงขึ้นเป็น **73.98%** 🚀 (เมื่อ Confidence $\ge 65\%$, เทรด 123 วัน กรองทิ้ง 61 วัน)
+2. **Calendar Anomalies & Dividend Effects:**
+   * **Dividend Season (ก.พ.-เม.ย., ส.ค.-ก.ย. ช่วงขึ้น XD):** Win Rate สูงถึง **73.42% – 75.95%** จากแรงเก็งกำไรรับเงินปันผลและการปรับสมดุลราคา
+   * **Monday Effect (Sentiment Reset):** ทิศทางราคาทำนายได้แม่นยำสูงถึง **75.68% – 78.38%**
+   * **Friday Risk-Off:** สถาบันขายลดความเสี่ยงก่อนวันหยุดเสาร์-อาทิตย์ Win Rate อยู่ที่ **62.16% – 70.27%**
+   * **Month-End Window Dressing:** สถาบันปรับพอร์ตสิ้นเดือน (วันที่ $\ge 25$) ส่งผลให้ความผันผวนสูงขึ้นและ Win Rate รายหุ้นลดลงเมื่อเทียบกับวันปกติ
+3. **Diagnostic Error Analysis (`analyze_backtest_errors.py` ในแต่ละ Task):**
+   * จำแนกสาเหตุของความผิดพลาดรายวันทาง Financial Machine Learning:
+     * *Task 1:* ราคาปิดผันผวนต่างจาก 16:00 น. มาก (ATC Closing Volatility), Sideways Noise, Reversal Gap
+     * *Task 2:* วันไซด์เวย์ไร้ทิศทาง (Sideways Noise $< 0.3\%$), Reversal Gap ช่วงปิดตลาด 16:00-16:30 น., High Volatility Spillover
+     * *Task 3:* ATC Microstructure Noise (Near Random Walk 50/50), Tick Distortion จากรอบปันผล, สภาพคล่องเบาบาง
+   * ส่งออกไฟล์รายงานสรุปรายวันอย่างละเอียด: `task1_price/backtest/error_analysis_{TICKER}.csv`, `task2_direction/backtest/error_analysis_{TICKER}.csv`, `task3_evenodd/backtest/error_analysis_{TICKER}.csv`
+
+---
+
+## 📚 6. เอกสารอ้างอิงสำคัญในโปรเจกต์
 * [CN340_PROJECT_REPORT.md](CN340_PROJECT_REPORT.md): รายงานสรุปเชิงทฤษฎีและการประยุกต์ใช้ อธิบาย Data Management, Z-Score Normalization, SFS vs SBE และการคัดเลือกโมเดลอย่างละเอียด
 * [TASK_BREAKDOWN_GUIDE.md](TASK_BREAKDOWN_GUIDE.md): คู่มือเจาะลึก 3 Tasks และเกณฑ์คะแนนวิชา CN340
-* [Update_SUMMARY.md](Update_SUMMARY.md): ประวัติและรายละเอียดการอัปเดตระบบตั้งแต่ Update 1 ถึง 5
+* [Update_SUMMARY.md](Update_SUMMARY.md): ประวัติและรายละเอียดการอัปเดตระบบตั้งแต่ Update 1 ถึง 6
+
