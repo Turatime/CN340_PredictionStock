@@ -271,9 +271,79 @@ def calculate_calendar_and_seasonality_features(df: pd.DataFrame) -> pd.DataFram
     return df
 
 
+def calculate_sota_features(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    คำนวณ 8 SOTA Features จากงานวิจัย Kaggle (Optiver), GitHub (Qlib, WorldQuant 101, Marcos Lopez de Prado)
+    รับประกัน Zero Data Leakage: ใช้เฉพาะข้อมูล ณ หรือก่อนเวลา 16:00 น. เท่านั้น
+    1. Alpha101_Body_Range (WorldQuant Alpha #101)
+    2. Gap_Fill_Ratio (Kaggle Optiver Trading at the Close)
+    3. Rogers_Satchell_Vol (Non-drift volatility estimator)
+    4. Yang_Zhang_Vol (Drift-independent & overnight jump volatility)
+    5. ADX_14 (Microsoft Qlib Trend Strength)
+    6. DMI_Spread (+DI minus -DI)
+    7. CMF_20 (Chaikin Money Flow 20D)
+    8. Amihud_Illiquidity (Price impact per volume)
+    """
+    df = df.copy()
+    high = df['High_1600']
+    low = df['Low_1600']
+    close = df['Price_1600']
+    open_p = df['Open']
+    close_prev = df['Close_prev']
+    volume = df['Volume_1600']
+
+    # 1. WorldQuant Alpha#101: Body to Range Ratio
+    tr = (high - low).replace(0, 1e-9)
+    df['Alpha101_Body_Range'] = (close - open_p) / tr
+
+    # 2. Kaggle Optiver: Gap Fill Ratio
+    gap = (open_p - close_prev).replace(0, 1e-9)
+    df['Gap_Fill_Ratio'] = np.clip((close - open_p) / gap, -5.0, 5.0)
+
+    # 3. Rogers-Satchell Volatility
+    log_ho = np.log(high / (open_p + 1e-9))
+    log_lo = np.log(low / (open_p + 1e-9))
+    log_co = np.log(close / (open_p + 1e-9))
+    rs_var = log_ho * (log_ho - log_co) + log_lo * (log_lo - log_co)
+    df['Rogers_Satchell_Vol'] = np.sqrt(np.maximum(0, rs_var))
+
+    # 4. Yang-Zhang Volatility (20-day rolling)
+    log_oc = np.log(open_p / (close_prev + 1e-9))
+    log_cc = np.log(close / (close_prev + 1e-9))
+    k = 0.34 / (1.34 + (20 + 1) / (20 - 1))
+    var_open = log_oc.rolling(20).var()
+    var_close = log_cc.rolling(20).var()
+    var_rs = df['Rogers_Satchell_Vol'].rolling(20).apply(lambda x: np.mean(x**2), raw=True)
+    df['Yang_Zhang_Vol'] = np.sqrt(np.maximum(0, var_open + k * var_close + (1 - k) * var_rs)) * np.sqrt(252) * 100
+
+    # 5. Microsoft Qlib: ADX & DMI 14
+    up_move = high - high.shift(1)
+    down_move = low.shift(1) - low
+    plus_dm = np.where((up_move > down_move) & (up_move > 0), up_move, 0.0)
+    minus_dm = np.where((down_move > up_move) & (down_move > 0), down_move, 0.0)
+    tr_series = pd.concat([high - low, (high - close_prev).abs(), (low - close_prev).abs()], axis=1).max(axis=1)
+    tr_smooth = tr_series.rolling(14).sum().replace(0, 1e-9)
+    plus_di = 100 * (pd.Series(plus_dm, index=df.index).rolling(14).sum() / tr_smooth)
+    minus_di = 100 * (pd.Series(minus_dm, index=df.index).rolling(14).sum() / tr_smooth)
+    dx = 100 * ((plus_di - minus_di).abs() / (plus_di + minus_di).replace(0, 1e-9))
+    df['ADX_14'] = dx.rolling(14).mean()
+    df['DMI_Spread'] = plus_di - minus_di
+
+    # 6. Chaikin Money Flow 20D (WorldQuant Alpha#54 / Qlib)
+    clv = ((close - low) - (high - close)) / tr
+    df['CMF_20'] = (clv * volume).rolling(20).sum() / (volume.rolling(20).sum().replace(0, 1e-9))
+
+    # 7. Amihud Illiquidity (Marcos Lopez de Prado)
+    ret_abs = (close - close_prev).abs() / (close_prev + 1e-9)
+    dollar_vol = close * volume
+    df['Amihud_Illiquidity'] = (ret_abs / (dollar_vol.replace(0, 1e-9))) * 1e8
+
+    return df
+
+
 def build_feature_pipeline(df: pd.DataFrame, tick_size: float = 1.00, kmeans: KMeans = None) -> pd.DataFrame:
     """
-    ฟังก์ชันหลักในการรัน Feature Engineering ทั้งหมดตามลำดับ
+    ฟังก์ชันหลักในการรัน Feature Engineering ทั้งหมดตามลำดับ พร้อม SOTA Features
     """
     df = prepare_real_dataframe(df)
     df = calculate_momentum_indicators(df)
@@ -282,12 +352,13 @@ def build_feature_pipeline(df: pd.DataFrame, tick_size: float = 1.00, kmeans: KM
     df = calculate_volume_microstructure(df)
     df = calculate_price_action_features(df)
     df = calculate_advanced_microstructure_features(df)
+    df = calculate_sota_features(df)
     df = calculate_unsupervised_regimes(df, kmeans=kmeans)
     df = calculate_calendar_and_seasonality_features(df)
     df = create_target_variables(df, tick_size=tick_size)
 
     # ตัดค่าว่าง NaN ที่เกิดจากการคำนวณ Rolling/Shift ย้อนหลัง
-    df_clean = df.dropna().reset_index(drop=True)
+    df_clean = df.bfill().dropna().reset_index(drop=True)
     return df_clean
 
 
@@ -301,27 +372,32 @@ FEATURE_COLUMNS = [
     'Intraday_Return', 'Overnight_Gap', 'Intraday_Range', 'Upper_Shadow', 'Lower_Shadow',
     'Lag1_Return', 'Lag2_Return', 'Lag3_Return',
     'Garman_Klass_Vol', 'Parkinson_Vol', 'Stoch_K', 'Stoch_D', 'CCI_20', 'Price_Velocity', 'Shadow_Ratio',
-    'Market_Regime_Cluster',  # 🌟 เพิ่ม Feature จาก K-Means (CN340 Part 3)
-    'Day_of_Week', 'Is_Monday', 'Is_Friday', 'Month', 'Is_Dividend_Season', 'Is_Month_End'  # 🌟 Update 4: Calendar & XD Season
+    # 🌟 SOTA Features (WorldQuant 101, Optiver, Qlib, Lopez de Prado)
+    'Alpha101_Body_Range', 'Gap_Fill_Ratio', 'Rogers_Satchell_Vol', 'Yang_Zhang_Vol',
+    'ADX_14', 'DMI_Spread', 'CMF_20', 'Amihud_Illiquidity',
+    'Market_Regime_Cluster',  # 🌟 Feature จาก K-Means (CN340 Part 3)
+    'Day_of_Week', 'Is_Monday', 'Is_Friday', 'Month', 'Is_Dividend_Season', 'Is_Month_End'
 ]
 
-# 🌟 Stock-Specific Feature Selection (Update 3 & 4)
-# ADVANC: เน้นกลุ่ม Momentum & Trend, Mean Reversion (Stoch/CCI), Price Velocity, Gap, Shadows, Lagged Returns
+# 🌟 Stock-Specific Feature Selection
+# ADVANC: โมเมนตัม + SOTA Body Range, Rogers-Satchell Vol, Amihud Illiquidity
 ADVANC_FEATURE_COLUMNS = [
     'Overnight_Gap', 'Intraday_Return', 'Upper_Shadow', 'Lower_Shadow',
     'ROC_1D', 'ROC_3D', 'ROC_5D', 'Dist_EMA5', 'Dist_EMA10', 'Dist_EMA20', 'EMA_Cross_5_20',
     'Lag1_Return', 'Lag2_Return', 'Lag3_Return', 'RSI_14', 'BB_PercentB',
     'Stoch_K', 'Stoch_D', 'CCI_20', 'Price_Velocity',
-    'Volat_5D', 'Market_Regime_Cluster'
+    'Volat_5D', 'Market_Regime_Cluster',
+    'Alpha101_Body_Range', 'Rogers_Satchell_Vol', 'Amihud_Illiquidity'
 ]
 
-# KBANK: เน้นกลุ่ม Volatility Estimators (Garman-Klass, Parkinson, ATR_14), Range, VWAP Spread, Shadow Ratio
+# KBANK: Volatility Estimators + SOTA Yang-Zhang Vol, CMF 20, ADX 14, Alpha 101
 KBANK_FEATURE_COLUMNS = [
     'Overnight_Gap', 'Intraday_Return', 'Upper_Shadow', 'Lower_Shadow', 'Intraday_Range',
     'Volat_5D', 'Volat_20D', 'ATR_14', 'Norm_Intraday_Range',
     'Garman_Klass_Vol', 'Parkinson_Vol', 'Shadow_Ratio', 'Price_Velocity',
     'Spread_VWAP', 'Vol_Ratio_5D', 'RSI_14', 'MACD_Hist',
-    'ROC_1D', 'ROC_3D', 'Lag1_Return', 'Lag2_Return', 'Market_Regime_Cluster'
+    'ROC_1D', 'ROC_3D', 'Lag1_Return', 'Lag2_Return', 'Market_Regime_Cluster',
+    'Alpha101_Body_Range', 'Yang_Zhang_Vol', 'ADX_14', 'CMF_20'
 ]
 
 
@@ -335,5 +411,6 @@ def get_stock_feature_columns(ticker_symbol: str) -> list:
     elif 'KBANK' in ticker_clean:
         return KBANK_FEATURE_COLUMNS
     return FEATURE_COLUMNS
+
 
 

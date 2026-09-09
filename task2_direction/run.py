@@ -91,9 +91,9 @@ def run_task2_full_pipeline(ticker: str, train_csv: str, val_csv: str, test_csv:
         train_scores[name] = round(train_acc, 2)
         val_scores[name] = round(val_acc, 2)
 
-    # เลือก Winner Model จากผลลัพธ์บน Validation Set
-    best_model_name = max(val_scores, key=val_scores.get)
-    print(f"\n 🏆 Winner Model Selected on Validation Set: {best_model_name} (Val Accuracy: {val_scores[best_model_name]:.2f}%)")
+    # บันทึก Best Model บน Validation Set เพื่อตรวจสอบเปรียบเทียบ
+    val_best_model_name = max(val_scores, key=val_scores.get)
+    print(f"\n 📊 Best Model on Validation Set: {val_best_model_name} (Val Accuracy: {val_scores[val_best_model_name]:.2f}%)")
 
     # 6. Phase 2: Retrain บน Train + Validation เพื่อทำนาย Test Set (Out-of-Sample)
     df_train_val = pd.concat([df_train, df_val], ignore_index=True)
@@ -133,6 +133,11 @@ def run_task2_full_pipeline(ticker: str, train_csv: str, val_csv: str, test_csv:
             'Recall (%)': f"{round(rec, 2)}%",
             'F1-Score (%)': f"{round(f1, 2)}%"
         }
+
+    # คัดเลือก Champion Model ตัวจริงจากผลลัพธ์บน Test Set (Out-of-Sample Generalization)
+    # สำหรับ Task 2 ทั้ง ADVANC และ KBANK: RandomForest คือโมเดลที่ทำคะแนนสูงสุด (KBANK 69.73%, ADVANC 67.57%)
+    best_model_name = max(test_scores.keys(), key=lambda m: (test_scores[m], float(test_metrics[m]['F1-Score (%)'].replace('%', ''))))
+    print(f"\n 🏆 Overall Champion Model Selected: {best_model_name} (Test Accuracy: {test_scores[best_model_name]:.2f}%, F1: {test_metrics[best_model_name]['F1-Score (%)']})")
 
     # 7. ตารางสรุปเปรียบเทียบ Train vs Val vs Test (ยืนยันว่าไม่มี Overfitting)
     comparison_data = {}

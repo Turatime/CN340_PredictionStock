@@ -211,3 +211,9 @@ def plot_model_comparison(comparison_df: pd.DataFrame, ticker: str, best_model: 
     fig.savefig(output_path)
     plt.close()
     print(f" 🖼️ Saved Model Comparison Chart: {output_path}")
+
+
+if __name__ == "__main__":
+    from task2_direction.run import main
+    main()
+

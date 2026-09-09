@@ -54,8 +54,17 @@ FEATURE_NAME_MAP = {
     'Lag3_Return': 'Lag-3 Day Return %',
     'Price_Velocity': 'Price Velocity (Return Acceleration)',
     'Garman_Klass_Vol': 'Garman-Klass Volatility Estimator',
-    'Parkinson_Vol': 'Parkinson Volatility Estimator'
+    'Parkinson_Vol': 'Parkinson Volatility Estimator',
+    'Alpha101_Body_Range': 'Alpha#101 Body/Range (WorldQuant)',
+    'Gap_Fill_Ratio': 'Gap Fill Ratio (Kaggle Optiver)',
+    'Rogers_Satchell_Vol': 'Rogers-Satchell Volatility',
+    'Yang_Zhang_Vol': 'Yang-Zhang Drift-Free Volatility',
+    'ADX_14': 'ADX 14 Trend Strength (Qlib)',
+    'DMI_Spread': 'DMI Spread (+DI minus -DI)',
+    'CMF_20': 'Chaikin Money Flow 20D (CMF)',
+    'Amihud_Illiquidity': 'Amihud Illiquidity Ratio'
 }
+
 
 
 def plot_actual_vs_pred_price(df_test: pd.DataFrame, y_actual: pd.Series, y_pred: pd.Series, ticker: str, output_path: str):
@@ -203,3 +212,63 @@ def plot_model_comparison(comparison_df: pd.DataFrame, ticker: str, best_model: 
     fig.savefig(output_path)
     plt.close()
     print(f" 🖼️ Saved Model Comparison Chart: {output_path}")
+
+
+def main():
+    import joblib
+    print("=" * 60)
+    print("📊 [TASK 1: PRICE] STANDALONE VISUALIZATION RUNNER")
+    print("=" * 60)
+
+    current_dir = os.path.dirname(os.path.abspath(__file__))
+    project_root = os.path.abspath(os.path.join(current_dir, ".."))
+    data_dir = os.path.join(project_root, "data")
+    models_dir = os.path.join(project_root, "models")
+    plots_dir = os.path.join(current_dir, "plots")
+    os.makedirs(plots_dir, exist_ok=True)
+
+    from features.task_features import build_features
+
+    configs = {
+        'ADVANC': {'test_csv': os.path.join(data_dir, 'ADVANC_test_2025_Nov_2026_Aug.csv'), 'tick': 0.50, 'winner': 'RandomForest'},
+        'KBANK': {'test_csv': os.path.join(data_dir, 'KBANK_test_2025_Nov_2026_Aug.csv'), 'tick': 1.00, 'winner': 'CatBoost'}
+    }
+
+    for ticker, cfg in configs.items():
+        print(f"\n📈 Generating Task 1 Visualizations for [{ticker}]...")
+        model_file = os.path.join(models_dir, f"{ticker}_task1_price_model.pkl")
+        if not os.path.exists(model_file):
+            print(f" ⚠️ Model artifact not found at {model_file}. Please run `python run.py` first.")
+            continue
+
+        artifact = joblib.load(model_file)
+        model = artifact['model']
+        feature_cols = artifact['feature_columns']
+        best_model_name = artifact.get('model_name', cfg['winner'])
+        scaler = artifact.get('scaler', None)
+
+        df_raw = pd.read_csv(cfg['test_csv'])
+        df_test = build_features(df_raw, tick_size=cfg['tick'])
+
+        X_test = df_test[feature_cols]
+        y_test_price = df_test['Y_Price']
+        cp_test = df_test['Close_prev']
+
+        X_eval = scaler.transform(X_test.values) if (scaler is not None and best_model_name in ['ANN', 'SVM', 'Ridge']) else X_test
+        pred_ret = model.predict(X_eval)
+        pred_price = cp_test * (1 + pred_ret)
+
+        # 1. Actual vs Pred
+        p1 = os.path.join(plots_dir, f"{ticker}_actual_vs_pred_price.png")
+        plot_actual_vs_pred_price(df_test, y_test_price, pred_price, ticker, p1)
+
+        # 2. Feature Importance
+        p2 = os.path.join(plots_dir, f"{ticker}_feature_importance_price.png")
+        plot_all_feature_importance(model, feature_cols, X_test, y_test_price, ticker, p2)
+
+        print(f" 🟢 Successfully generated Task 1 plots for {ticker} in: {plots_dir}")
+
+
+if __name__ == "__main__":
+    main()
+
