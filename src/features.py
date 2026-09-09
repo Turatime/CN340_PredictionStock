@@ -358,7 +358,7 @@ def build_feature_pipeline(df: pd.DataFrame, tick_size: float = 1.00, kmeans: KM
     df = create_target_variables(df, tick_size=tick_size)
 
     # ตัดค่าว่าง NaN ที่เกิดจากการคำนวณ Rolling/Shift ย้อนหลัง
-    df_clean = df.bfill().dropna().reset_index(drop=True)
+    df_clean = df.dropna().reset_index(drop=True)
     return df_clean
 
 

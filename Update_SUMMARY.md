@@ -346,7 +346,80 @@ Stock trading/
 1. **Zero Data Leakage:**
    * การคัดเลือกฟีเจอร์ (Feature Selection/Pruning) ทำบน **Train Set และ Validation Set เท่านั้น** ไม่เคยใช้ Test Set ในการตัดสินใจคัดเลือกตัวแปร
    * การทำ Scaling (`StandardScaler`) ฟิตเฉพาะบน Train/Train+Val ไม่เคยแตะต้อง Test Set ล่วงหน้า
-   * ข้อมูล Target ทุกลักษณะ อ้างอิงจากราคาปิดจริง ณ 16:30 น. โดยใช้ Feature ณ เวลา $\le 16:00$ น. (หรือ `Close.shift(1)`) เท่านั้น
 2. **Overfitting Control:**
    * การตัดตัวแปรที่ซ้ำซ้อนและเป็น Noise ช่วยลดมิติของข้อมูล (Dimensionality Reduction) ส่งผลให้ช่องว่างระหว่าง Train vs Val/Test แคบลง โมเดลไม่จำเสียงรบกวนเฉพาะช่วงของ Train Data
+
+---
+
+## 🚀 11. Update 8: Pure Zero-Leakage Warmup Audit, SFS/SBE Tick Size Synchronization & Feature Importance Dilution Analysis
+
+### 🔹 11.1 การขจัด `.bfill()` ในช่วง Warm-up 20 วันแรกอย่างเด็ดขาด (100% Pure Walk-Forward)
+1. **ปัญหาเดิมที่พบใน Codebase:**
+   * ใน `task1_price/features/task_features.py` และ `src/features.py` เดิมมีการเรียก `.bfill().fillna(0)` ในช่วง Warm-up 20 วันแรกเพื่อรักษาจำนวนแถวให้เท่ากัน
+   * แม้ข้อมูลทดสอบจะเป็น Out-of-Sample แต่การใช้ Backfill (ย้อนเติมค่าในอดีตด้วยข้อมูลในอนาคต) ถือเป็นความเสี่ยงเชิงทฤษฎี Look-ahead Bias
+2. **การแก้ไขและการตรวจสอบ (Zero-Leakage Enforcement):**
+   * ลบคำสั่ง `.bfill()` ทั้งหมด และเปลี่ยนมาใช้ pure `df.dropna().reset_index(drop=True)`
+   * **การวิเคราะห์จำนวนแถว Out-of-Sample Test Set ตามจริง:**
+     * **Task 1 (Price Regression):** เหลือ **178 วันเทรด** เนื่องจากฟังก์ชัน `ADX_14` มีการซ้อนทับของ Rolling Window 14 วันสองระดับ ($14 + 14 - 1 = 27$ วันแรกที่เป็น NaN)
+     * **Task 2 (Direction) & Task 3 (Even/Odd):** เหลือ **185 วันเทรด** เนื่องจากใช้ค่า Rolling สูงสุด 20 วัน (`Volat_20D`, `CMF_20`)
+   * ทุกตัวแปรในกระบวนการถูกรับรองว่าคำนวณจากอดีต ณ เวลา $\le$ 16:00 น. บริสุทธิ์ 100% ปราศจาก Data Leakage
+
+### 🔹 11.2 การซิงโครไนซ์ Tick Size และแกน X ของ Feature Selection (SFS & SBE)
+1. **การแก้ไข Tick Size รายหุ้น:**
+   * แก้ไขใน `task1_price/run_feature_selection.py`, `task2_direction/run_feature_selection.py`, และ `task3_evenodd/run_feature_selection.py` ให้ส่งพารามิเตอร์ `tick_size = 0.50` สำหรับ **ADVANC** และ `tick_size = 1.00` สำหรับ **KBANK**
+2. **การจัดระเบียบแกน X ในกราฟ Efficiency Curves:**
+   * กราฟ `*_feature_selection_efficiency.png` ได้รับการปรับแต่งให้จำนวนฟีเจอร์บนแกน X ตรงกับรายการฟีเจอร์ที่ผ่านการตัด Noise (Pruned) ในแต่ละหุ้นเป๊ะ 100%:
+     * **Task 1:** KBANK 20 Features, ADVANC 16 Features
+     * **Task 2:** KBANK 16 Features, ADVANC 15 Features
+     * **Task 3:** KBANK 10 Features, ADVANC 11 Features
+
+### 🔹 11.3 การเจาะลึกทำไม Garman-Klass Volatility จึงมีค่า Importance ลดลง
+* **Multicollinearity Dilution ($r = 0.965$ กับ `Parkinson_Vol`):** ในโมเดลประเภท Tree Ensembles (CatBoost, Random Forest) เมื่อฟีเจอร์สองตัวมีความสัมพันธ์กันสูงถึง 96.5% โมเดลจะสลับกิ่งการแตก (Splits) ทำให้คะแนนความสำคัญของตัวแปรถูกหารแบ่งออกไป
+* **Undirected Metric vs Directional Target:** $\sigma_{GK} \ge 0$ เป็นตัวแปรที่บอกขนาดการแกว่งตัวแต่ไม่มีทิศทาง ในขณะที่โจทย์พยากรณ์ราคาปิด ATC และทิศทางขึ้น/ลง ต้องการตัวแปรที่มีเครื่องหมายบอกแรงส่ง (Signed Directional Momentum) เช่น `Overnight_Gap`, `Intraday_Return`, `Upper_Shadow`, และ `Spread_VWAP`
+* **Absolute Baht Buffer (`ATR_14`):** ในการทำนายเศษสตางค์หรือช่วงราคาปิด โมเดลให้ความสำคัญกับ `ATR_14` สูงกว่า (ใน Task 3 KBANK ครอง Importance ถึง 23.76%) เพราะสะท้อนกรอบความผันผวนระดับบาทแท้จริง
+
+### 🔹 11.4 สรุปผลการประเมินล่าสุดบน Test Set (Cleaned Zero-Leakage Dataset)
+
+| Task & หุ้น | โมเดลผู้ชนะ (Champion Model) | ผลงานบน OOS Test Set ล่าสุด | สถานะการเอาชนะ Baseline |
+| :--- | :---: | :---: | :--- |
+| **Task 1 KBANK** | 🏆 **CatBoost** | **RMSE: 2.38 บ. (MAE: 1.62 บ.)** | Error เพียง **0.80%** (เหนือกว่า Naive RMSE 2.59 บ.) |
+| **Task 1 ADVANC** | 🏆 **RandomForest** | **RMSE: 3.98 บ. (MAE: 2.98 บ.)** | Error เพียง **0.86%** (เหนือกว่า Naive RMSE 4.53 บ.) |
+| **Task 2 KBANK** | 🏆 **RandomForest** | **Accuracy: 69.73% (F1: 61.22%)** | ชนะ Majority +15.73% (Selective Win Rate: **73.98%**) |
+| **Task 2 ADVANC** | 🏆 **RandomForest** | **Accuracy: 67.57% (F1: 60.18%)** | ชนะ Majority +11.87% (Selective Win Rate: **73.44%**) |
+| **Task 3 KBANK** | 🏆 **CatBoost** | **Accuracy: 55.68% (F1: 65.55%)** | ชนะ Random 50/50 +5.68% (Selective Parity: **64.10%**) |
+| **Task 3 ADVANC** | 🏆 **SVM** | **Accuracy: 58.38% (F1: 72.20%)** | ชนะ Random 50/50 +8.38% (Selective Parity: **60.71%**) |
+
+---
+
+## 🚀 12. Update 9: Task-Dedicated Feature Noise Diagnostic Plots & Architecture Modularization
+
+เพื่อตอบโจทย์คำถามและสร้างภาพแสดงการวินิจฉัยสัญญาณรบกวน (Feature Noise) ให้เห็นภาพได้อย่างชัดเจนและเป็นระเบียบสมบูรณ์แบบ:
+
+### 🔹 12.1 การย้ายและจัดระเบียบโมดูล Visualization สู่โฟลเดอร์เฉพาะ (`visualization/`)
+* สร้างโฟลเดอร์ `visualization/` ภายในแต่ละ Task:
+  * `task1_price/visualization/visualize.py`
+  * `task2_direction/visualization/visualize.py`
+  * `task3_evenodd/visualization/visualize.py`
+* เพิ่ม `__init__.py` เพื่อส่งออกฟังก์ชันการพล็อตทั้งหมดอย่างเป็นระเบียบ ทำให้โค้ดหลักใน `run.py` เรียกใช้ได้สะดวกและไม่ปะปนกับโค้ดทดลอง
+
+### 🔹 12.2 การติดตั้งสคริปต์ Feature Noise Diagnostic ประจำทุก Task (`audit_feature_noise.py`)
+* ติดตั้ง `audit_feature_noise.py` แยกประจำใน `task1_price/`, `task2_direction/`, และ `task3_evenodd/` พร้อมปรับ `audit_feature_noise.py` ที่รูทหลักเป็น Master Runner
+* ออกแบบกราฟการวินิจฉัย 2 มิติ (Dual-Panel Diagnostics) ความละเอียดสูง 300 DPI บันทึกลงในโฟลเดอร์ `plots/` ของแต่ละ Task:
+  1. **Panel 1 (ซ้าย): Mutual Information Ranking (MI Score)** — วัดระดับสัญญาณแท้จริงกับตัวแปรเป้าหมาย (Signal vs Target) แยกสีแท่งชัดเจน (ฟ้า = สัญญาณชัดเจน, ส้ม = สัญญาณอ่อน, แดง = Noise/สัญญาณศูนย์) พร้อมกล่อง Callout ตรวจจับ Multicollinearity ($|r| \ge 0.85$)
+  2. **Panel 2 (ขวา): Leave-One-Out (Drop-Column) Degradation Test** — ทดสอบตัดตัวแปรออกทีละตัวบน Validation Set:
+     * **Task 1:** วัดผลต่าง $\Delta \text{RMSE}$ (บาท) แท่งสีแดงทางซ้ายคือ Harmful Noise (ตัดออกแล้ว RMSE ลดลง) แท่งสีเขียวทางขวาคือ Essential Signal
+     * **Task 2 & 3:** วัดผลต่าง $\Delta \text{Accuracy}$ (%) แท่งสีเขียวทางซ้ายคือ Essential Signal (ตัดออกแล้วความแม่นยำตก) แท่งสีแดงทางขวาคือ Harmful Noise (ตัดออกแล้วความแม่นยำพุ่งขึ้น)
+
+### 🔹 12.3 รายการภาพกราฟผลการวินิจฉัยทั้งหมด (6 ภาพครบถ้วน):
+* **Task 1 (Price Regression):**
+  * [ADVANC Feature Noise Audit](file:///Users/timemy/Desktop/CN340/Stock%20trading/task1_price/plots/ADVANC_feature_noise_audit.png)
+  * [KBANK Feature Noise Audit](file:///Users/timemy/Desktop/CN340/Stock%20trading/task1_price/plots/KBANK_feature_noise_audit.png)
+* **Task 2 (Direction Classification):**
+  * [ADVANC Feature Noise Audit](file:///Users/timemy/Desktop/CN340/Stock%20trading/task2_direction/plots/ADVANC_feature_noise_audit.png)
+  * [KBANK Feature Noise Audit](file:///Users/timemy/Desktop/CN340/Stock%20trading/task2_direction/plots/KBANK_feature_noise_audit.png)
+* **Task 3 (Even/Odd Classification):**
+  * [ADVANC Feature Noise Audit](file:///Users/timemy/Desktop/CN340/Stock%20trading/task3_evenodd/plots/ADVANC_feature_noise_audit.png)
+  * [KBANK Feature Noise Audit](file:///Users/timemy/Desktop/CN340/Stock%20trading/task3_evenodd/plots/KBANK_feature_noise_audit.png)
+
+
 

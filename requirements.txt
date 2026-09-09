@@ -1,5 +1,6 @@
 # CN340 Stock Trading Machine Learning Dependencies
 # Install with: pip install -r requirements.txt
+# Note for macOS users: run 'brew install libomp' if using native XGBoost
 
 # Data Manipulation & Numerical Computation
 pandas>=2.0.0

@@ -222,7 +222,7 @@ def build_features(df: pd.DataFrame, tick_size: float = 1.00) -> pd.DataFrame:
     df = calculate_sota_features(df)
     df = calculate_calendar_features(df)
     df = create_targets(df)
-    return df.bfill().dropna().reset_index(drop=True)
+    return df.dropna().reset_index(drop=True)
 
 
 TASK1_CALENDAR_FEATURES = [

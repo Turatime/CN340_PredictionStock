@@ -1,6 +1,6 @@
 # 📈 โครงงานพัฒนาโมเดล Machine Learning ทำนายราคาหุ้น (ADVANC & KBANK)
 > **วิชา CN340 Machine Learning Project**  
-> มหาวิทยาลัยธรรมศาสตร์ / สถาบันเทคโนโลยีนานาชาติสิรินธร
+> มหาวิทยาลัยธรรมศาสตร์
 
 ระบบปัญญาประดิษฐ์และ Machine Learning ขั้นสูงสำหรับการวิเคราะห์และทำนายพฤติกรรมราคาหุ้น **ADVANC** (กลุ่มสื่อสารโทรคมนาคม) และ **KBANK** (กลุ่มธนาคารพาณิชย์) ณ เวลา 16:00 น. ก่อนตลาดปิดทำการ โดยใช้ข้อมูลย้อนหลัง 5 ปี (ปี 2021 – 2026) อิงตามมาตรฐานสากล Financial Machine Learning และตรงตามเกณฑ์การประเมินวิชา CN340
 
@@ -15,29 +15,35 @@ Stock trading/
 ├── task1_price/                       # 🏆 TASK 1: Price Prediction (Regression)
 │   ├── run.py                         # ไปป์ไลน์หลัก Train -> Val -> Test
 │   ├── run_feature_selection.py       # การวิเคราะห์ SFS & SBE (วัดด้วย RMSE เป็นบาท)
-│   ├── visualize.py                   # ตัวสร้างกราฟ Actual vs Pred, Error Ribbon, Benchmarks
+│   ├── audit_feature_noise.py         # วินิจฉัยสัญญาณรบกวน (Multicollinearity, MI & Drop-column)
+│   ├── analyze_backtest_errors.py     # วินิจฉัยข้อผิดพลาดและกรอง Sideways Noise
 │   ├── features/task_features.py      # ตัวแปรเฉพาะ Trend, Volatility, Lags, Microstructure
 │   ├── models/model_factory.py        # ANN (MLP), CatBoost, RandomForest, Ridge, XGBoost
+│   ├── visualization/visualize.py     # ตัวสร้างกราฟ Actual vs Pred, Error Ribbon, Benchmarks
 │   ├── plots/                         # กราฟความละเอียดสูง 8 รูปภาพ (.png)
-│   └── TASK_BREAKDOWN_GUIDE.md        # คู่มือและเกณฑ์คะแนนประจำงาน
+│   └── README.md                      # รายละเอียดโจทย์ ฟีเจอร์ และ Benchmark ประจำ Task 1
 │
 ├── task2_direction/                   # 🏆 TASK 2: Direction Classification (Up/Down)
 │   ├── run.py                         # ไปป์ไลน์หลัก Train -> Val -> Test
 │   ├── run_feature_selection.py       # การวิเคราะห์ SFS & SBE (วัดด้วย Accuracy %)
-│   ├── visualize.py                   # ตัวสร้างกราฟ Confusion Matrix, Win Rate, Benchmarks
+│   ├── audit_feature_noise.py         # วินิจฉัยสัญญาณรบกวน (Multicollinearity, MI & Drop-column)
+│   ├── analyze_backtest_errors.py     # วินิจฉัยข้อผิดพลาดและ Selective Trading
 │   ├── features/task_features.py      # ตัวแปร Momentum, Price Action, RSI, MACD, Shadows
 │   ├── models/model_factory.py        # ANN (MLP), CatBoost, RandomForest, LogisticRegression
+│   ├── visualization/visualize.py     # ตัวสร้างกราฟ Confusion Matrix, Win Rate, Benchmarks
 │   ├── plots/                         # กราฟความละเอียดสูง 8 รูปภาพ (.png)
-│   └── TASK_BREAKDOWN_GUIDE.md        # คู่มือและเกณฑ์คะแนนประจำงาน
+│   └── README.md                      # รายละเอียดโจทย์ ฟีเจอร์ และ Benchmark ประจำ Task 2
 │
 ├── task3_evenodd/                     # 🏆 TASK 3: Even/Odd Price Classification
 │   ├── run.py                         # ไปป์ไลน์หลัก Train -> Val -> Test
 │   ├── run_feature_selection.py       # การวิเคราะห์ SFS & SBE (Microstructure Noise Testing)
-│   ├── visualize.py                   # ตัวสร้างกราฟ Parity Confusion Matrix, Benchmarks
+│   ├── audit_feature_noise.py         # วินิจฉัยสัญญาณรบกวน (Multicollinearity, MI & Drop-column)
+│   ├── analyze_backtest_errors.py     # วินิจฉัยข้อผิดพลาดและ Selective Parity
 │   ├── features/task_features.py      # ตัวแปร Microstructure, ATR, Spreads, Volume Ratio
 │   ├── models/model_factory.py        # ANN (MLP), CatBoost, SVM, RandomForest, Logistic
+│   ├── visualization/visualize.py     # ตัวสร้างกราฟ Parity Confusion Matrix, Benchmarks
 │   ├── plots/                         # กราฟความละเอียดสูง 8 รูปภาพ (.png)
-│   └── TASK_BREAKDOWN_GUIDE.md        # คู่มือและเกณฑ์คะแนนประจำงาน
+│   └── README.md                      # รายละเอียดโจทย์ ฟีเจอร์ และ Benchmark ประจำ Task 3
 │
 ├── data/                              # ชุดข้อมูลย้อนหลัง 5 ปี (Train, Val, Test)
 ├── models/                            # เก็บไฟล์โมเดลที่บันทึกสำเร็จรูป (.pkl)
@@ -45,8 +51,7 @@ Stock trading/
 ├── run_feature_selection.py           # Master Runner รัน Feature Selection ครบทั้ง 3 Tasks
 ├── requirements.txt                   # รายการไลบรารีที่จำเป็น (รวม CatBoost, Scikit-learn ฯลฯ)
 ├── CN340_PROJECT_REPORT.md            # รายงานสรุปเชิงทฤษฎีและการประยุกต์ใช้ตามสไลด์บรรยาย
-├── TASK_BREAKDOWN_GUIDE.md            # คู่มือเจาะลึก 3 Tasks ฉบับเต็ม
-└── Update_SUMMARY.md                 # บันทึกประวัติการปรับปรุงระบบทั้งหมด (Updates 1 - 5)
+└── Update_SUMMARY.md                 # บันทึกประวัติการปรับปรุงระบบทั้งหมด (Updates 1 - 8)
 ```
 
 ---
@@ -56,9 +61,10 @@ Stock trading/
 1. **การแบ่งชุดข้อมูลตามลำดับเวลา (Walk-Forward Chronological Split):**
    * **Train Set (2021-01-01 ถึง 2024-12-31):** 4 ปีเต็ม (~968 วัน) เรียนรู้โครงสร้างเศรษฐกิจ
    * **Validation Set (2025-01-01 ถึง 2025-10-31):** 10 เดือน (~202 วัน) คัดเลือก Features และจูนพารามิเตอร์
-   * **Test Set (2025-11-01 ถึง 2026-08-31):** 10 เดือน (~185 วัน) ข้อสอบ Out-of-Sample จริง
+   * **Test Set (2025-11-01 ถึง 2026-08-31):** 10 เดือน (178 วันใน Task 1 / 185 วันใน Task 2 & 3 หลังตัด Warm-up บริสุทธิ์ 100%) ข้อสอบ Out-of-Sample จริง
 2. **Zero Data Leakage:**
    * สัญญาณทุกตัวคำนวณจากข้อมูล ณ เวลา $\le$ 16:00 น. หรือราคาปิดวันก่อนหน้า (`Close.shift(1)`)
+   * ตัด `.bfill()` ออกจาก Pipeline ทุกตัวอย่างเด็ดขาด ใช้เฉพาะ pure `.dropna()` ป้องกัน Look-ahead Bias
    * `StandardScaler` ฟิตเฉพาะบนข้อมูลในอดีต (Train หรือ Train+Val) เท่านั้น ห้ามฟิตข้าม Test Set
 3. **ข้อกำหนดโมเดล (3 Algorithms + Mandatory ANN):**
    * แต่ละงานต้องมี **3 Algorithms** โดยบังคับให้มี **Artificial Neural Network (ANN / MLP)** อย่างน้อย 1 ตัว
@@ -68,16 +74,16 @@ Stock trading/
 
 ---
 
-## 📊 3. ตารางสรุปผลการทดสอบบนชุดข้อสอบจริง (Test Set 185 วันทำการ)
+## 📊 3. ตารางสรุปผลการทดสอบบนชุดข้อสอบจริง (Test Set Out-of-Sample Evaluation)
 
 | โจทย์ (Task) | หุ้น | Baseline เปรียบเทียบ | โมเดลชนะเลิศ (Winner) | ผลงานบน Test Set | การเอาชนะ Baseline |
 | :--- | :---: | :---: | :---: | :---: | :--- |
-| **Task 1: ทำนายราคาปิดจริง (Exact Price)** | **KBANK** | Naive RMSE: 2.59 บ. | 🏆 **CatBoost** | **RMSE: 2.34 บ. (MAE: 1.59 บ.)** | 🟢 **Error เพียง 0.80%** (ชนะ Baseline ขาดลอย) |
-| **Task 1: ทำนายราคาปิดจริง (Exact Price)** | **ADVANC** | Naive RMSE: 4.53 บ. | 🏆 **RandomForest** | **RMSE: 3.97 บ. (MAE: 2.96 บ.)** | 🟢 **Error เพียง 0.87%** (ลด Error ลง 0.56 บาท) |
-| **Task 2: ทิศทางราคา (Direction Up/Down)** | **KBANK** | Random 50% / Majority 54.0% | 🏆 **CatBoost** | **Acc: 68.65% (F1: 58.57%)** | 🟢 **ชนะ Majority +14.60% (Win Rate เกือบ 7 ใน 10 วัน)** |
-| **Task 2: ทิศทางราคา (Direction Up/Down)** | **ADVANC** | Random 50% / Majority 55.7% | 🏆 **RandomForest** | **Acc: 65.95% (F1: 58.21%)** | 🟢 **ชนะ Majority +10.25% (F1 สมดุลสูง)** |
-| **Task 3: ราคาลงท้าย คู่/คี่ (Even/Odd)** | **KBANK** | Random 50.00% | 🏆 **CatBoost** | **Acc: 52.97% (F1: 65.61%)** | 🟢 **ชนะ Random 50/50 Baseline** |
-| **Task 3: ราคาลงท้าย คู่/คี่ (Even/Odd)** | **ADVANC** | Random 50.00% | 🏆 **SVM** | **Acc: 57.84% (F1: 58.76%)** | 🟢 **ชนะ Random 50/50 Baseline +7.84%** |
+| **Task 1: ทำนายราคาปิดจริง (Exact Price)** | **KBANK** | Naive RMSE: 2.59 บ. | 🏆 **CatBoost** | **RMSE: 2.38 บ. (MAE: 1.62 บ.)** | 🟢 **Error เพียง 0.80%** (ชนะ Baseline ขาดลอย) |
+| **Task 1: ทำนายราคาปิดจริง (Exact Price)** | **ADVANC** | Naive RMSE: 4.53 บ. | 🏆 **RandomForest** | **RMSE: 3.98 บ. (MAE: 2.98 บ.)** | 🟢 **Error เพียง 0.86%** (ลด Error ลง 0.55 บาท) |
+| **Task 2: ทิศทางราคา (Direction Up/Down)** | **KBANK** | Random 50% / Majority 54.0% | 🏆 **RandomForest** | **Acc: 69.73% (F1: 61.22%)** | 🟢 **ชนะ Majority +15.73% (Selective Win Rate: 73.98%)** |
+| **Task 2: ทิศทางราคา (Direction Up/Down)** | **ADVANC** | Random 50% / Majority 55.7% | 🏆 **RandomForest** | **Acc: 67.57% (F1: 60.18%)** | 🟢 **ชนะ Majority +11.87% (Selective Win Rate: 73.44%)** |
+| **Task 3: ราคาลงท้าย คู่/คี่ (Even/Odd)** | **KBANK** | Random 50.00% | 🏆 **CatBoost** | **Acc: 55.68% (F1: 65.55%)** | 🟢 **ชนะ Random 50/50 Baseline +5.68%** |
+| **Task 3: ราคาลงท้าย คู่/คี่ (Even/Odd)** | **ADVANC** | Random 50.00% | 🏆 **SVM** | **Acc: 58.38% (F1: 72.20%)** | 🟢 **ชนะ Random 50/50 Baseline +8.38%** |
 
 ---
 
@@ -98,6 +104,7 @@ pip install -r requirements.txt
 cd task1_price
 python run.py
 python run_feature_selection.py
+python audit_feature_noise.py        # 🔍 วินิจฉัยสัญญาณรบกวน (Multicollinearity & Drop-column)
 python analyze_backtest_errors.py    # 🔍 Diagnostic Error & Return Hurdle Filtering
 cd ..
 
@@ -105,6 +112,7 @@ cd ..
 cd task2_direction
 python run.py
 python run_feature_selection.py
+python audit_feature_noise.py        # 🔍 วินิจฉัยสัญญาณรบกวน (Multicollinearity & Drop-column)
 python analyze_backtest_errors.py    # 💎 Selective Trading (Confidence Filtering)
 cd ..
 
@@ -112,6 +120,7 @@ cd ..
 cd task3_evenodd
 python run.py
 python run_feature_selection.py
+python audit_feature_noise.py        # 🔍 วินิจฉัยสัญญาณรบกวน (Multicollinearity & Drop-column)
 python analyze_backtest_errors.py    # 🎲 Selective Parity (Microstructure Noise Filtering)
 cd ..
 ```
@@ -119,6 +128,7 @@ cd ..
 ### หรือสั่งรันการวิเคราะห์ภาพรวมจากโฟลเดอร์หลัก
 ```bash
 python run_feature_selection.py      # Master Feature Selection ครบ 3 งาน
+python audit_feature_noise.py        # Master Feature Noise Audit ครบ 3 งาน
 python analyze_backtest_errors.py    # Master Diagnostic Error Analysis ครบทั้ง 2 หุ้น
 ```
 
@@ -149,6 +159,5 @@ python analyze_backtest_errors.py    # Master Diagnostic Error Analysis คร�
 
 ## 📚 6. เอกสารอ้างอิงสำคัญในโปรเจกต์
 * [CN340_PROJECT_REPORT.md](CN340_PROJECT_REPORT.md): รายงานสรุปเชิงทฤษฎีและการประยุกต์ใช้ อธิบาย Data Management, Z-Score Normalization, SFS vs SBE และการคัดเลือกโมเดลอย่างละเอียด
-* [TASK_BREAKDOWN_GUIDE.md](TASK_BREAKDOWN_GUIDE.md): คู่มือเจาะลึก 3 Tasks และเกณฑ์คะแนนวิชา CN340
-* [Update_SUMMARY.md](Update_SUMMARY.md): ประวัติและรายละเอียดการอัปเดตระบบตั้งแต่ Update 1 ถึง 6
+* [Update_SUMMARY.md](Update_SUMMARY.md): ประวัติและรายละเอียดการอัปเดตระบบตั้งแต่ Update 1 ถึง 8
 

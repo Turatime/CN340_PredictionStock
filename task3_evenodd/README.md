@@ -39,7 +39,7 @@
 ### 🔹 หุ้น ADVANC (Test Set: 185 วันเทรด)
 | โมเดล | Train Acc (%) | Val Acc (%) | Test Acc (%) | Precision (%) | Recall (%) | F1-Score (%) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| 🏆 **SVM** | 62.24% | 58.24% | **57.84%** | **57.06%** | **98.06%** | **72.14%** |
+| 🏆 **SVM** | 62.24% | 59.89% | **58.38%** | **57.43%** | **98.06%** | **72.20%** |
 | RandomForest | 67.41% | 55.49% | 56.22% | 56.11% | 98.06% | 71.38% |
 | CatBoost | 61.60% | 56.04% | 55.68% | 55.68% | 100.0% | 71.53% |
 | LogisticRegression | 55.27% | 55.49% | 55.68% | 55.87% | 97.09% | 70.92% |
@@ -49,7 +49,7 @@
 ### 🔹 หุ้น KBANK (Test Set: 185 วันเทรด)
 | โมเดล | Train Acc (%) | Val Acc (%) | Test Acc (%) | Precision (%) | Recall (%) | F1-Score (%) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| 🏆 **CatBoost** | 61.92% | 47.80% | **52.97%** | **55.33%** | **80.58%** | **65.61%** |
+| 🏆 **CatBoost** | 61.92% | 49.45% | **55.68%** | **57.14%** | **81.55%** | **65.55%** |
 | LogisticRegression | 54.96% | 46.70% | 55.68% | 56.00% | 95.15% | 70.50% |
 | RandomForest | 66.98% | 48.90% | 50.27% | 53.59% | 79.61% | 64.06% |
 | XGBoost / HistGB | 67.62% | 53.85% | 49.19% | 53.54% | 66.02% | 59.13% |
@@ -72,6 +72,9 @@
 * **Feature Selection Efficiency Curves (SFS vs SBE):**
   * [ADVANC Feature Selection Efficiency](file:///Users/timemy/Desktop/CN340/Stock%20trading/task3_evenodd/plots/ADVANC_feature_selection_efficiency.png)
   * [KBANK Feature Selection Efficiency](file:///Users/timemy/Desktop/CN340/Stock%20trading/task3_evenodd/plots/KBANK_feature_selection_efficiency.png)
+* **Feature Noise & Redundancy Audit (MI + Leave-One-Out Δ Val Acc %):**
+  * [ADVANC Feature Noise Audit](file:///Users/timemy/Desktop/CN340/Stock%20trading/task3_evenodd/plots/ADVANC_feature_noise_audit.png)
+  * [KBANK Feature Noise Audit](file:///Users/timemy/Desktop/CN340/Stock%20trading/task3_evenodd/plots/KBANK_feature_noise_audit.png)
 
 ---
 
@@ -82,6 +85,9 @@ python run.py
 
 # รัน Forward Selection & Backward Elimination วิเคราะห์ Features Efficiency
 python run_feature_selection.py
+
+# รัน Feature Noise Diagnostic & สร้างกราฟวินิจฉัย Mutual Information + Leave-One-Out Test
+python audit_feature_noise.py
 
 # รัน Diagnostic Error Analysis & Selective Parity (Microstructure Noise Filtering & Calendar Effects)
 python analyze_backtest_errors.py

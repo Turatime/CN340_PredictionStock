@@ -39,7 +39,7 @@
 ### 🔹 หุ้น ADVANC (Test Set: 185 วันเทรด)
 | โมเดล | Train Acc (%) | Val Acc (%) | Test Acc (%) | Precision (%) | Recall (%) | F1-Score (%) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| 🏆 **RandomForest** | 78.16% | 60.99% | **65.95%** | **64.62%** | **51.22%** | **57.14%** |
+| 🏆 **RandomForest** | 78.16% | 61.54% | **67.57%** | **65.33%** | **55.06%** | **60.18%** |
 | SVM | 72.47% | 57.69% | 65.95% | 73.17% | 36.59% | 48.78% |
 | StackingEnsemble | 79.11% | 60.44% | 65.41% | 65.00% | 47.56% | 54.93% |
 | XGBoost / HistGB | 77.43% | 59.34% | 64.86% | 63.08% | 50.00% | 55.78% |
@@ -51,8 +51,8 @@
 ### 🔹 หุ้น KBANK (Test Set: 185 วันเทรด)
 | โมเดล | Train Acc (%) | Val Acc (%) | Test Acc (%) | Precision (%) | Recall (%) | F1-Score (%) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| 🏆 **CatBoost** | 82.49% | 68.13% | **68.65%** | **74.55%** | **48.24%** | **58.57%** |
-| RandomForest | 88.29% | 67.03% | 68.65% | 73.68% | 49.41% | 59.15% |
+| 🏆 **RandomForest** | 88.29% | 68.13% | **69.73%** | **74.19%** | **54.12%** | **61.22%** |
+| CatBoost | 82.49% | 68.13% | 68.65% | 74.55% | 48.24% | 58.57% |
 | StackingEnsemble | 84.07% | 67.58% | 67.03% | 73.08% | 44.71% | 55.47% |
 | ANN (MLP) | 75.11% | 65.93% | 67.03% | 72.22% | 45.88% | 56.12% |
 | LogisticRegression | 72.89% | 64.84% | 66.49% | 72.55% | 43.53% | 54.41% |
@@ -74,6 +74,9 @@
 * **Feature Selection Efficiency Curves (SFS vs SBE):**
   * [ADVANC Feature Selection Efficiency](file:///Users/timemy/Desktop/CN340/Stock%20trading/task2_direction/plots/ADVANC_feature_selection_efficiency.png)
   * [KBANK Feature Selection Efficiency](file:///Users/timemy/Desktop/CN340/Stock%20trading/task2_direction/plots/KBANK_feature_selection_efficiency.png)
+* **Feature Noise & Redundancy Audit (MI + Leave-One-Out Δ Val Acc %):**
+  * [ADVANC Feature Noise Audit](file:///Users/timemy/Desktop/CN340/Stock%20trading/task2_direction/plots/ADVANC_feature_noise_audit.png)
+  * [KBANK Feature Noise Audit](file:///Users/timemy/Desktop/CN340/Stock%20trading/task2_direction/plots/KBANK_feature_noise_audit.png)
 
 ---
 
@@ -84,6 +87,9 @@ python run.py
 
 # รัน Forward Selection & Backward Elimination วิเคราะห์ Features Efficiency
 python run_feature_selection.py
+
+# รัน Feature Noise Diagnostic & สร้างกราฟวินิจฉัย Mutual Information + Leave-One-Out Test
+python audit_feature_noise.py
 
 # รัน Diagnostic Error Analysis & Selective Trading (Confidence Filtering & Calendar Effects)
 python analyze_backtest_errors.py

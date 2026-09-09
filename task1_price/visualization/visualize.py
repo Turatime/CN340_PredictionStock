@@ -220,11 +220,15 @@ def main():
     print("📊 [TASK 1: PRICE] STANDALONE VISUALIZATION RUNNER")
     print("=" * 60)
 
+    import sys
     current_dir = os.path.dirname(os.path.abspath(__file__))
-    project_root = os.path.abspath(os.path.join(current_dir, ".."))
+    task_dir = os.path.abspath(os.path.join(current_dir, ".."))
+    project_root = os.path.abspath(os.path.join(current_dir, "..", ".."))
+    if task_dir not in sys.path:
+        sys.path.insert(0, task_dir)
     data_dir = os.path.join(project_root, "data")
     models_dir = os.path.join(project_root, "models")
-    plots_dir = os.path.join(current_dir, "plots")
+    plots_dir = os.path.join(task_dir, "plots")
     os.makedirs(plots_dir, exist_ok=True)
 
     from features.task_features import build_features

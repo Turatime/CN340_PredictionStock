@@ -44,7 +44,7 @@ def run_feature_selection_task1(ticker: str = "KBANK"):
     df_train_raw = pd.read_csv(train_csv)
     df_val_raw = pd.read_csv(val_csv)
 
-    tick_size = 0.50 if ticker == "KBANK" else 1.00
+    tick_size = 0.50 if ticker == "ADVANC" else 1.00
     df_train = build_features(df_train_raw, tick_size=tick_size)
     df_val = build_features(df_val_raw, tick_size=tick_size)
 

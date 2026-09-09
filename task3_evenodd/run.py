@@ -27,7 +27,7 @@ PROJECT_ROOT = os.path.abspath(os.path.join(CURRENT_DIR, ".."))
 
 from features import build_features, get_feature_columns
 from models import get_task3_models
-from visualize import plot_confusion_matrix_with_winrate, plot_all_feature_importance, plot_model_comparison
+from visualization import plot_confusion_matrix_with_winrate, plot_all_feature_importance, plot_model_comparison
 
 
 def run_task3_full_pipeline(ticker: str, train_csv: str, val_csv: str, test_csv: str, tick_size: float):

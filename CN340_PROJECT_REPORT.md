@@ -107,7 +107,7 @@ Step 17: ใส่ครบทุกตัว (All Features)  --> Val Acc = 64.8
    $\rightarrow$ ให้โมเดลเรียนรู้โครงสร้างตลาด แนวโน้มเศรษฐกิจมหภาค และความผันผวนในระยะยาว
 2. **Validation Set (2025-01-01 ถึง 2025-10-31):** 10 เดือน (~200 วันทำการ)  
    $\rightarrow$ ใช้สำหรับคัดเลือก Features (Forward Selection / Plateau Analysis), จูน Hyperparameters, และตรวจจับอาการ Overfitting
-3. **Test Set (2025-11-01 ถึง 2026-08-31):** 10 เดือน (~185 วันทำการ)  
+3. **Test Set (2025-11-01 ถึง 2026-08-31):** 10 เดือน (178 วันใน Task 1 / 185 วันใน Task 2 & 3 หลังตัด Warm-up บริสุทธิ์ 100%)  
    $\rightarrow$ ข้อสอบชุดสุดท้ายที่จำลองโลกความเป็นจริง (Out-of-Sample Final Evaluation) โมเดลจะไม่เคยเห็นข้อมูลนี้มาก่อนจนกว่าจะวัดผลรอบสุดท้าย
 
 ---
@@ -126,8 +126,8 @@ Step 17: ใส่ครบทุกตัว (All Features)  --> Val Acc = 64.8
    * `task2_direction/plots/KBANK_model_comparison.png`
    * `task3_evenodd/plots/KBANK_model_comparison.png`
 3. **Confusion Matrix & Win Rate Reports (ระบุ Accuracy, Precision, Recall, F1-Score, และ Win Rate ชัดเจน):**
-   * `task2_direction/plots/KBANK_confusion_matrix_winrate.png`
-   * `task3_evenodd/plots/KBANK_confusion_matrix_winrate.png`
+   * `task2_direction/plots/KBANK_cm_direction.png`
+   * `task3_evenodd/plots/KBANK_cm_evenodd.png`
 4. **Actual vs Predicted Price with Error Ribbon:**
    * `task1_price/plots/KBANK_actual_vs_pred_price.png`
    * `task1_price/plots/ADVANC_actual_vs_pred_price.png`
@@ -141,8 +141,8 @@ Step 17: ใส่ครบทุกตัว (All Features)  --> Val Acc = 64.8
 #### 9.1 Selective Trading (Confidence Filtering) — "กรองวัน Sideways Noise"
 * **หลักการ:** ในตลาดจริงการเทรดทุกวันจะเสียค่าคอมมิชชันและเสี่ยงโดน Whipsaw ในวันไร้ทิศทาง ($0.40 < P < 0.60$) ระบบจึงเข้าทำเฉพาะเมื่อความมั่นใจ $P \ge 0.60$ (LONG) หรือ $P \le 0.40$ (SHORT)
 * **ผลลัพธ์บน Test Set 185 วันทำการ:**
-  * **ADVANC:** Win Rate เพิ่มขึ้นจาก 65.95% สู่ **73.44%** 🚀 (เมื่อ Confidence $\ge 60\%$)
-  * **KBANK:** Win Rate เพิ่มขึ้นจาก 68.65% สู่ **73.98%** 🚀 (เมื่อ Confidence $\ge 65\%$)
+  * **ADVANC:** Win Rate เพิ่มขึ้นจาก 67.57% สู่ **73.44%** 🚀 (เมื่อ Confidence $\ge 60\%$)
+  * **KBANK:** Win Rate เพิ่มขึ้นจาก 69.73% สู่ **73.98%** 🚀 (เมื่อ Confidence $\ge 65\%$)
 
 #### 9.2 Calendar Anomalies & Dividend Effects — "ฤดูกาลปันผลและรอบปฏิทินตลาดหุ้นไทย"
 * **Dividend Season (ก.พ.-เม.ย. และ ส.ค.-ก.ย.):** ช่วงขึ้นเครื่องหมาย XD มีแรงเก็งกำไรรับปันผลล่วงหน้าและการ Dilute ของราคาอย่างเป็นระบบ โมเดลทำนายทิศทางได้แม่นยำสูงถึง **73.42% – 75.95%**
@@ -171,16 +171,34 @@ Step 17: ใส่ครบทุกตัว (All Features)  --> Val Acc = 64.8
    * ตัวแปรที่เมื่อตัดออกแล้วทำให้ Validation Error ลดลงอย่างชัดเจน (Harmful Noise) เช่น `ATR_14` ใน Task 1 และ `Intraday_Range` ใน Task 2 & 3 ถูกตัดออกอย่างเป็นระบบ
 3. **การประเมินเชิงเปรียบเทียบก่อนและหลังตัด Noise (Out-of-Sample Test Set):**
    * **Task 1 (Price Regression):**
-     * **KBANK:** ตัด `ATR_14`, `Lag2_Return` $\rightarrow$ Test RMSE ลดลงเหลือ **2.3378 บาท** (MAE **1.5892 บาท**, MAPE **0.79%**)
-     * **ADVANC:** ตัด `ATR_14` $\rightarrow$ Test RMSE ลดลงเหลือ **3.9453 บาท** (MAE **2.9461 บาท**, MAPE **0.86%**)
+     * **KBANK:** ตัด `ATR_14`, `Lag2_Return` $\rightarrow$ Test RMSE **2.38 บาท** (MAE **1.62 บาท**, MAPE **0.80%**)
+     * **ADVANC:** ตัด `ATR_14` $\rightarrow$ Test RMSE **3.98 บาท** (MAE **2.98 บาท**, MAPE **0.86%**)
    * **Task 2 (Direction Classification):**
-     * **KBANK:** ตัด `Intraday_Range` $\rightarrow$ Val Acc พุ่งสู่ **70.88%**, Test Acc ยืนหยัดที่ **68.65%** (Selective Trading Win Rate: **71.21% – 73.98%**)
-     * **ADVANC:** ตัด `Stoch_D`, `CCI_20` $\rightarrow$ Val Acc **61.54%**, Test Acc เพิ่มขึ้นสู่ **67.57%** (F1: **58.90%**, Selective Trading: **72.81% – 73.44%**)
-   * **Task 3 (Even/Odd Parity Classification):**
-     * **KBANK:** ตัด `Intraday_Range`, `Parkinson_Vol` $\rightarrow$ Test Acc เพิ่มขึ้นจาก 52.97% สู่ **55.68%** (F1: **65.55%**)
-     * **ADVANC:** ตัด `Intraday_Range` $\rightarrow$ Test Acc เพิ่มขึ้นจาก 57.84% สู่ **58.38%** (F1: **72.20%**)
+     * **KBANK:** 🏆 **RandomForest** Test Acc ยืนหยัดที่ **69.73%** (F1: **61.22%**, Selective Trading Win Rate: **73.98%**)
+     * **ADVANC:** 🏆 **RandomForest** Test Acc เพิ่มขึ้นสู่ **67.57%** (F1: **60.18%**, Selective Trading: **73.44%**)
+    * **Task 3 (Even/Odd Parity Classification):**
+      * **KBANK:** 🏆 **CatBoost** Test Acc เพิ่มขึ้นจาก 52.97% สู่ **55.68%** (F1: **65.55%**)
+      * **ADVANC:** 🏆 **SVM** Test Acc เพิ่มขึ้นจาก 57.84% สู่ **58.38%** (F1: **72.20%**)
+4. **ภาพรายงานการวินิจฉัย Feature Noise & Redundancy (Visual Diagnostic Reports):**
+   * **Task 1 (Price Regression):** [ADVANC Feature Noise Audit](file:///Users/timemy/Desktop/CN340/Stock%20trading/task1_price/plots/ADVANC_feature_noise_audit.png) | [KBANK Feature Noise Audit](file:///Users/timemy/Desktop/CN340/Stock%20trading/task1_price/plots/KBANK_feature_noise_audit.png)
+   * **Task 2 (Direction Classification):** [ADVANC Feature Noise Audit](file:///Users/timemy/Desktop/CN340/Stock%20trading/task2_direction/plots/ADVANC_feature_noise_audit.png) | [KBANK Feature Noise Audit](file:///Users/timemy/Desktop/CN340/Stock%20trading/task2_direction/plots/KBANK_feature_noise_audit.png)
+   * **Task 3 (Even/Odd Parity Classification):** [ADVANC Feature Noise Audit](file:///Users/timemy/Desktop/CN340/Stock%20trading/task3_evenodd/plots/ADVANC_feature_noise_audit.png) | [KBANK Feature Noise Audit](file:///Users/timemy/Desktop/CN340/Stock%20trading/task3_evenodd/plots/KBANK_feature_noise_audit.png)
 
 #### 10.2 การพิสูจน์ Zero Data Leakage และ Non-Overfitting
 * **Zero Leakage:** การตัดสินใจคัดกรอง Noise ทุกขั้นตอนกระทำบน Train Set (2021-2024) และ Validation Set (ม.ค. - ต.ค. 2025) เท่านั้น ไม่มีการใช้ข้อมูลหรือสถิติของ Test Set (พ.ย. 2025 - ส.ค. 2026) ในกระบวนการ Scaling หรือ Feature Selection แม้แต่น้อย
 * **Non-Overfitting:** การตัดตัวแปร Noise ลดความซับซ้อนของโมเดล (Ockham's Razor) ส่งผลให้ช่องว่างผลการทดสอบระหว่าง Train และ Test แคบลงอย่างชัดเจน และทำให้ประสิทธิภาพบนข้อสอบชุดทดสอบจริงสูงสุดอย่างแท้จริง
+
+---
+
+### 11. มาตรการ Zero Data Leakage บริสุทธิ์ 100% & การวิเคราะห์เชิงปริมาณล่าสุด
+
+1. **การขจัด `.bfill()` สู่ Pure Chronological Dropna:**
+   * ลบการใช้ `.bfill()` ใน 20 วันแรกของชุดทดสอบออกทั้งหมด โดยใช้ pure `df.dropna().reset_index(drop=True)` สอดคล้องกับข้อกำหนดในหมวดที่ 2 บรรทัดที่ 25 อย่างเคร่งครัด
+   * ป้องกันปัญหา Look-ahead Bias จากการย้อนเติมค่าในอดีต ทำให้โมเดลประเมินบนข้อมูลที่เป็นธรรมชาติและโปร่งใสที่สุด
+2. **การซิงโครไนซ์ Tick Size ในขั้นตอน SFS & SBE:**
+   * ปรับพารามิเตอร์จำลองราคาให้ตรงตามกฎตลาดหลักทรัพย์ (SET): **ADVANC = 0.50 บาท** และ **KBANK = 1.00 บาท**
+   * กราฟ Features Efficiency Curves มีแกน X และลำดับการคัดเลือกสอดคล้องกับชุดฟีเจอร์ไฟนอล 100%
+3. **การวิเคราะห์การกระจายความสำคัญของ Volatility Estimators:**
+   * ฟีเจอร์ประเภท Undirected ($\ge 0$) เช่น `Garman_Klass_Vol` ลดทอนคะแนน Importance ลงเนื่องจากความซ้ำซ้อนกับ `Parkinson_Vol` ($r=0.965$) และการที่โมเดลเทน้ำหนักไปที่ฟีเจอร์ Directional Momentum (`Overnight_Gap`, `Intraday_Return`, `Upper_Shadow`) และ Absolute Price Level Buffer (`ATR_14`) แทน เพื่อให้ตอบโจทย์การทำนายทิศทางและราคาปิดแท้จริงได้อย่างแม่นยำสูงสุด
+
 

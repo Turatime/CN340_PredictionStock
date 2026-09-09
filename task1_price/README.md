@@ -37,23 +37,23 @@ $$\hat{P}_{\text{today}} = P_{\text{yesterday}} \times (1 + \hat{\Delta P\%})$$
 
 ## 📊 4. ผลการทดสอบโมเดล (Benchmark Results)
 
-### 🔹 หุ้น ADVANC (Test Set: 184 วันเทรด)
+### 🔹 หุ้น ADVANC (Test Set: 178 วันเทรด หลังตัด Warm-up บริสุทธิ์ 100%)
 | โมเดล | Train RMSE | Val RMSE | Test RMSE | Test MAE (บาท) | Error (%) | Dir F1 (%) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| 🏆 **RandomForest** | 1.59 | 3.46 | **3.97** | **2.96** | **0.87%** | **58.33%** |
+| 🏆 **RandomForest** | 1.59 | 3.44 | **3.98** | **2.98** | **0.86%** | **58.33%** |
 | CatBoost | 1.63 | 3.30 | 4.15 | 3.10 | 0.91% | 56.79% |
 | Ridge | 1.85 | 3.22 | 4.27 | 3.15 | 0.92% | 56.41% |
 | XGBoost / HistGB | 1.65 | 3.37 | 4.25 | 3.16 | 0.92% | 52.83% |
 | ANN (MLP) | 1.56 | 5.54 | 5.68 | 4.40 | 1.29% | 53.66% |
 | *Naive (No-Change Baseline)* | *-* | *-* | *4.53* | *3.24* | *0.95%* | *0.00%* |
 
-### 🔹 หุ้น KBANK (Test Set: 184 วันเทรด)
+### 🔹 หุ้น KBANK (Test Set: 178 วันเทรด หลังตัด Warm-up บริสุทธิ์ 100%)
 | โมเดล | Train RMSE | Val RMSE | Test RMSE | Test MAE (บาท) | Error (%) | Dir F1 (%) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| 🏆 **CatBoost** | 1.11 | 1.75 | **2.34** | **1.59** | **0.80%** | **66.67%** |
-| RandomForest | 1.03 | 1.73 | 2.34 | 1.58 | 0.79% | 68.06% |
-| Ridge | 1.24 | 1.70 | 2.36 | 1.62 | 0.81% | 67.28% |
-| XGBoost / HistGB | 0.93 | 1.80 | 2.46 | 1.72 | 0.86% | 55.95% |
+| 🏆 **CatBoost** | 1.11 | 1.73 | **2.38** | **1.62** | **0.80%** | **66.29%** |
+| RandomForest | 1.03 | 1.73 | 2.38 | 1.62 | 0.80% | 66.29% |
+| Ridge | 1.24 | 1.70 | 2.40 | 1.64 | 0.81% | 65.52% |
+| XGBoost / HistGB | 0.93 | 1.80 | 2.48 | 1.74 | 0.86% | 55.95% |
 | ANN (MLP) | 1.30 | 4.87 | 14.72 | 10.01 | 5.01% | 60.44% |
 | *Naive (No-Change Baseline)* | *-* | *-* | *2.59* | *1.79* | *0.90%* | *0.00%* |
 
@@ -73,6 +73,9 @@ $$\hat{P}_{\text{today}} = P_{\text{yesterday}} \times (1 + \hat{\Delta P\%})$$
 * **Feature Selection Efficiency Curves (SFS vs SBE):**
   * [ADVANC Feature Selection Efficiency](file:///Users/timemy/Desktop/CN340/Stock%20trading/task1_price/plots/ADVANC_feature_selection_efficiency.png)
   * [KBANK Feature Selection Efficiency](file:///Users/timemy/Desktop/CN340/Stock%20trading/task1_price/plots/KBANK_feature_selection_efficiency.png)
+* **Feature Noise & Redundancy Audit (MI + Leave-One-Out Δ RMSE):**
+  * [ADVANC Feature Noise Audit](file:///Users/timemy/Desktop/CN340/Stock%20trading/task1_price/plots/ADVANC_feature_noise_audit.png)
+  * [KBANK Feature Noise Audit](file:///Users/timemy/Desktop/CN340/Stock%20trading/task1_price/plots/KBANK_feature_noise_audit.png)
 
 ---
 
@@ -83,6 +86,9 @@ python run.py
 
 # รัน Forward Selection & Backward Elimination วิเคราะห์ Features Efficiency
 python run_feature_selection.py
+
+# รัน Feature Noise Diagnostic & สร้างกราฟวินิจฉัย Mutual Information + Leave-One-Out Test
+python audit_feature_noise.py
 
 # รัน Diagnostic Error Analysis & Selective Trading (Return Hurdle Filtering & Calendar Effects)
 python analyze_backtest_errors.py

@@ -31,7 +31,7 @@ PROJECT_ROOT = os.path.abspath(os.path.join(CURRENT_DIR, ".."))
 
 from features import build_features, get_feature_columns
 from models import get_task1_models
-from visualize import plot_actual_vs_pred_price, plot_all_feature_importance, plot_model_comparison
+from visualization import plot_actual_vs_pred_price, plot_all_feature_importance, plot_model_comparison
 
 
 def run_task1_full_pipeline(ticker: str, train_csv: str, val_csv: str, test_csv: str, tick_size: float):
