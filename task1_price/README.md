@@ -31,7 +31,7 @@ $$\hat{P}_{\text{today}} = P_{\text{yesterday}} \times (1 + \hat{\Delta P\%})$$
 * **Trend:** `Dist_EMA5`, `Dist_EMA10`, `Dist_EMA20`, `EMA_Cross_5_20`
 * **Volatility:** `BB_PercentB`, `BB_Bandwidth`, `Volat_5D`, `Volat_20D`, `ATR_14`, `Norm_Intraday_Range`
 * **Momentum & Lags:** `Lag1_Return`, `Lag2_Return`, `Lag3_Return`, `ROC_1D`, `ROC_3D`
-* **Microstructure:** `Overnight_Gap`, `Intraday_Return`, `Price_Velocity`, `Spread_VWAP`, `Vol_Ratio_5D`
+* **Microstructure & Kaggle Optiver Dynamics:** `Overnight_Gap`, `Intraday_Return`, `Price_Velocity`, `Spread_VWAP`, `Vol_Ratio_5D`, `Market_Urgency`, `Vol_Regime_Ratio`, `Price_Acceleration`, `VWAP_Slope`
 
 ---
 
@@ -40,22 +40,24 @@ $$\hat{P}_{\text{today}} = P_{\text{yesterday}} \times (1 + \hat{\Delta P\%})$$
 ### 🔹 หุ้น ADVANC (Test Set: 178 วันเทรด หลังตัด Warm-up บริสุทธิ์ 100%)
 | โมเดล | Train RMSE | Val RMSE | Test RMSE | Test MAE (บาท) | Error (%) | Dir F1 (%) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| 🏆 **RandomForest** | 1.59 | 3.44 | **3.98** | **2.98** | **0.86%** | **58.33%** |
-| CatBoost | 1.63 | 3.30 | 4.15 | 3.10 | 0.91% | 56.79% |
-| Ridge | 1.85 | 3.22 | 4.27 | 3.15 | 0.92% | 56.41% |
-| XGBoost / HistGB | 1.65 | 3.37 | 4.25 | 3.16 | 0.92% | 52.83% |
-| ANN (MLP) | 1.56 | 5.54 | 5.68 | 4.40 | 1.29% | 53.66% |
-| *Naive (No-Change Baseline)* | *-* | *-* | *4.53* | *3.24* | *0.95%* | *0.00%* |
+| 🏆 **RandomForest (Optiver Enhanced)** | 1.58 | 3.43 | **3.97** | **2.94** | **0.85%** | **59.39%** |
+| XGBoost / HistGB | 1.65 | 3.34 | 4.15 | 3.10 | 0.90% | 58.43% |
+| CatBoost | 1.62 | 3.31 | 4.18 | 3.15 | 0.91% | 57.80% |
+| Ridge | 1.85 | 3.28 | 4.20 | 3.16 | 0.92% | 56.99% |
+| SVM | 1.38 | 3.97 | 4.89 | 3.61 | 1.05% | 53.89% |
+| ANN (MLP) | 2.31 | 3.92 | 5.15 | 3.77 | 1.10% | 61.17% |
+| *Naive (No-Change Baseline)* | *-* | *-* | *4.58* | *3.29* | *0.96%* | *0.00%* |
 
 ### 🔹 หุ้น KBANK (Test Set: 178 วันเทรด หลังตัด Warm-up บริสุทธิ์ 100%)
 | โมเดล | Train RMSE | Val RMSE | Test RMSE | Test MAE (บาท) | Error (%) | Dir F1 (%) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| 🏆 **CatBoost** | 1.11 | 1.73 | **2.38** | **1.62** | **0.80%** | **66.29%** |
-| RandomForest | 1.03 | 1.73 | 2.38 | 1.62 | 0.80% | 66.29% |
-| Ridge | 1.24 | 1.70 | 2.40 | 1.64 | 0.81% | 65.52% |
-| XGBoost / HistGB | 0.93 | 1.80 | 2.48 | 1.74 | 0.86% | 55.95% |
-| ANN (MLP) | 1.30 | 4.87 | 14.72 | 10.01 | 5.01% | 60.44% |
-| *Naive (No-Change Baseline)* | *-* | *-* | *2.59* | *1.79* | *0.90%* | *0.00%* |
+| 🏆 **CatBoost (Huber Loss)** | 1.10 | 1.71 | **2.36** | **1.61** | **0.80%** | **66.27%** |
+| RandomForest | 1.01 | 1.72 | 2.41 | 1.64 | 0.82% | 65.03% |
+| Ridge | 1.22 | 1.71 | 2.44 | 1.68 | 0.84% | 63.47% |
+| XGBoost / HistGB | 0.94 | 1.78 | 2.46 | 1.71 | 0.85% | 60.82% |
+| ANN (MLP) | 1.57 | 2.21 | 2.69 | 2.02 | 1.01% | 60.36% |
+| SVM | 0.86 | 2.09 | 2.97 | 2.25 | 1.12% | 47.80% |
+| *Naive (No-Change Baseline)* | *-* | *-* | *2.63* | *1.84* | *0.92%* | *0.00%* |
 
 ---
 

@@ -75,7 +75,7 @@ def get_task2_models(ticker: str = "STOCK", random_state: int = 42) -> Dict[str,
         ) if HAS_CATBOOST else xgb_cls
 
         rf_cls = RandomForestClassifier(
-            n_estimators=250, max_depth=7, min_samples_split=4,
+            n_estimators=250, max_depth=7, min_samples_split=2, min_samples_leaf=1,
             random_state=random_state, n_jobs=-1
         )
         mlp_cls = MLPClassifier(

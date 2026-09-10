@@ -23,6 +23,8 @@ def prepare_dataframe(df: pd.DataFrame) -> pd.DataFrame:
         df['Volume_1600'] = df['Volume'].shift(1)
     if 'Close_prev' not in df.columns and 'Close' in df.columns:
         df['Close_prev'] = df['Close'].shift(1)
+    if 'Adj_Close_prev' not in df.columns and 'Adj Close' in df.columns:
+        df['Adj_Close_prev'] = df['Adj Close'].shift(1)
     return df
 
 
@@ -96,11 +98,20 @@ def calculate_volatility_and_dynamics(df: pd.DataFrame) -> pd.DataFrame:
     lower_band = sma20 - (2 * std20)
     df['BB_Bandwidth'] = (upper_band - lower_band) / (sma20 + 1e-9) * 100
 
-    # Price Dynamics
+    # Price Dynamics & Overnight Gap (Neutralizing Dividend Dilution via Adj Close)
     df['Intraday_Return'] = (close_p - open_p) / (open_p + 1e-9) * 100
     df['Overnight_Gap'] = (open_p - close_prev) / (close_prev + 1e-9) * 100
+    if 'Adj_Close_prev' in df.columns and 'Adj Close' in df.columns:
+        div_factor = df['Close_prev'] / (df['Adj_Close_prev'] + 1e-9)
+        df['Adj_Overnight_Gap'] = (open_p * div_factor - close_prev) / (close_prev + 1e-9) * 100
+    else:
+        df['Adj_Overnight_Gap'] = df['Overnight_Gap']
+
     df['Lag1_Return'] = df['Intraday_Return'].shift(1)
     df['Price_Velocity'] = df['Intraday_Return'] - df['Lag1_Return']
+
+    # ATC Reversal Pressure (Optiver style: Interaction between VWAP spread & Candlestick Shadows)
+    df['Reversal_Pressure'] = df['Spread_VWAP'] * (df['Upper_Shadow'] - df['Lower_Shadow'])
 
     # RSI
     delta = close_p.diff()
@@ -171,17 +182,18 @@ TASK3_CALENDAR_FEATURES = [
 ]
 
 
-# Feature Columns สำหรับแต่ละหุ้นใน Task 3 (Pruned: ตัด Noise และ Multicollinearity ออก)
+# Feature Columns สำหรับแต่ละหุ้นใน Task 3 (Pruned: พร้อมฟีเจอร์แก้ Sideways, ATC Reversal และ Dividend Dilution)
 TASK3_ADVANC_FEATURES = [
     'Spread_VWAP', 'Vol_Ratio_5D', 'Upper_Shadow', 'Lower_Shadow',
-    'Overnight_Gap', 'Intraday_Return', 'Price_Velocity', 'Volat_5D', 'ATR_14',
-    'BB_Bandwidth', 'RSI_14'
+    'Adj_Overnight_Gap', 'Intraday_Return', 'Price_Velocity', 'Volat_5D', 'ATR_14',
+    'BB_Bandwidth', 'RSI_14', 'Reversal_Pressure', 'Is_Dividend_Season', 'Is_Month_End'
 ]
 
 TASK3_KBANK_FEATURES = [
     'Spread_VWAP', 'Vol_Ratio_5D', 'Shadow_Ratio',
     'Norm_Intraday_Range', 'Garman_Klass_Vol', 'ATR_14',
-    'Upper_Shadow', 'Lower_Shadow', 'Overnight_Gap', 'Intraday_Return'
+    'Upper_Shadow', 'Lower_Shadow', 'Adj_Overnight_Gap', 'Intraday_Return',
+    'Reversal_Pressure', 'Is_Dividend_Season', 'Is_Month_End'
 ]
 
 
@@ -193,3 +205,15 @@ def get_feature_columns(ticker: str) -> list:
     elif 'KBANK' in ticker_clean:
         return TASK3_KBANK_FEATURES
     return TASK3_ADVANC_FEATURES
+
+
+def compute_sample_weights(df: pd.DataFrame, tick_size: float = 1.00) -> np.ndarray:
+    """
+    คำนวณ Return-Attributed Sample Weights (López de Prado) เพื่อลดทอน Sideways Noise:
+    - วันที่ราคาขยับ <= 1 ช่อง ได้น้ำหนัก 0.3 - 0.5 เพื่อไม่ให้ Gradient Overfit กับ Random Noise
+    - วันที่ราคามีเทรนด์หรือขยับชัดเจน ได้น้ำหนักเต็ม 1.0
+    """
+    move = (df['Price_1600'] - df['Open']).abs()
+    ticks_moved = move / tick_size
+    weights = np.clip(0.3 + 0.35 * ticks_moved, 0.3, 1.0)
+    return weights.values

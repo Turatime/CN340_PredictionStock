@@ -68,8 +68,8 @@ def get_task3_models(ticker: str = "STOCK", random_state: int = 42) -> Dict[str,
         'XGBoost': xgb_cls,
         'CatBoost': cat_cls,
         'RandomForest': rf_cls,
-        'SVM': SVC(kernel='rbf', C=0.5, random_state=random_state),
-        'LogisticRegression': LogisticRegression(C=0.1, max_iter=1000, random_state=random_state)
+        'SVM': SVC(kernel='rbf', C=1.0, random_state=random_state),
+        'LogisticRegression': LogisticRegression(C=0.01, max_iter=1000, random_state=random_state)
     }
 
     return models

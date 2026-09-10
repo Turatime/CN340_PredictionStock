@@ -77,13 +77,11 @@ Stock trading/
 ## 📊 3. ตารางสรุปผลการทดสอบบนชุดข้อสอบจริง (Test Set Out-of-Sample Evaluation)
 
 | โจทย์ (Task) | หุ้น | Baseline เปรียบเทียบ | โมเดลชนะเลิศ (Winner) | ผลงานบน Test Set | การเอาชนะ Baseline |
-| :--- | :---: | :---: | :---: | :---: | :--- |
-| **Task 1: ทำนายราคาปิดจริง (Exact Price)** | **KBANK** | Naive RMSE: 2.59 บ. | 🏆 **CatBoost** | **RMSE: 2.38 บ. (MAE: 1.62 บ.)** | 🟢 **Error เพียง 0.80%** (ชนะ Baseline ขาดลอย) |
-| **Task 1: ทำนายราคาปิดจริง (Exact Price)** | **ADVANC** | Naive RMSE: 4.53 บ. | 🏆 **RandomForest** | **RMSE: 3.98 บ. (MAE: 2.98 บ.)** | 🟢 **Error เพียง 0.86%** (ลด Error ลง 0.55 บาท) |
+| **Task 1: ทำนายราคาปิดจริง (Exact Price)** | **KBANK** | Naive RMSE: 2.63 บ. | 🏆 **CatBoost (Huber)** | **RMSE: 2.36 บ. (MAE: 1.61 บ.)** | 🟢 **Error เพียง 0.80%** (ชนะ Baseline ขาดลอย) |
+| **Task 1: ทำนายราคาปิดจริง (Exact Price)** | **ADVANC** | Naive RMSE: 4.58 บ. | 🏆 **RandomForest (Optiver)** | **RMSE: 3.97 บ. (MAE: 2.94 บ.)** | 🟢 **Error เพียง 0.85%** (ลด Error ลง 0.61 บาท) |
 | **Task 2: ทิศทางราคา (Direction Up/Down)** | **KBANK** | Random 50% / Majority 54.0% | 🏆 **RandomForest** | **Acc: 69.73% (F1: 61.22%)** | 🟢 **ชนะ Majority +15.73% (Selective Win Rate: 73.98%)** |
-| **Task 2: ทิศทางราคา (Direction Up/Down)** | **ADVANC** | Random 50% / Majority 55.7% | 🏆 **RandomForest** | **Acc: 67.57% (F1: 60.18%)** | 🟢 **ชนะ Majority +11.87% (Selective Win Rate: 73.44%)** |
-| **Task 3: ราคาลงท้าย คู่/คี่ (Even/Odd)** | **KBANK** | Random 50.00% | 🏆 **CatBoost** | **Acc: 55.68% (F1: 65.55%)** | 🟢 **ชนะ Random 50/50 Baseline +5.68%** |
-| **Task 3: ราคาลงท้าย คู่/คี่ (Even/Odd)** | **ADVANC** | Random 50.00% | 🏆 **SVM** | **Acc: 58.38% (F1: 72.20%)** | 🟢 **ชนะ Random 50/50 Baseline +8.38%** |
+| **Task 3: ราคาลงท้าย คู่/คี่ (Even/Odd)** | **KBANK** | Random 50.00% | 🏆 **LogisticRegression** | **Acc: 56.76% (F1: 70.37%)** | 🟢 **ชนะ Random 50/50 Baseline +6.76%** |
+| **Task 3: ราคาลงท้าย คู่/คี่ (Even/Odd)** | **ADVANC** | Random 50.00% | 🏆 **SVM** | **Acc: 58.92% (F1: 71.64%)** | 🟢 **ชนะ Random 50/50 Baseline +8.92%** |
 
 ---
 

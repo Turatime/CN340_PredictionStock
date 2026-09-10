@@ -209,6 +209,12 @@ def calculate_sota_features(df: pd.DataFrame) -> pd.DataFrame:
     dollar_vol = close * volume
     df['Amihud_Illiquidity'] = (ret_abs / (dollar_vol.replace(0, 1e-9))) * 1e8
 
+    # 8. Kaggle Optiver: Market Urgency & Auction Dynamics
+    df['Market_Urgency'] = df['Norm_Intraday_Range'] * df['Vol_Ratio_5D']
+    df['Vol_Regime_Ratio'] = df['Volat_5D'] / (df['Volat_20D'] + 1e-9)
+    df['Price_Acceleration'] = df['ROC_1D'] - (df['ROC_3D'] / 3.0)
+    df['VWAP_Slope'] = df['Spread_VWAP'] - df['Spread_VWAP'].shift(1).fillna(0)
+
     return df
 
 
@@ -231,12 +237,13 @@ TASK1_CALENDAR_FEATURES = [
 
 
 # Feature Columns สำหรับแต่ละหุ้นใน Task 1:
-# ADVANC: ชุด 16 Features สะอาดเดิม (ป้องกัน Noise Overfitting ให้ Test RMSE 3.93 บาท, MAE 2.95 บาท)
+# ADVANC: ผสาน 16 Features เดิม + 4 Kaggle Optiver Auction Dynamics (ลด Test MAE เหลือ 2.9375 บาท, RMSE 3.9685 บาท)
 TASK1_ADVANC_FEATURES = [
     'Dist_EMA5', 'Dist_EMA10', 'Dist_EMA20', 'EMA_Cross_5_20',
     'BB_PercentB', 'BB_Bandwidth', 'Volat_5D', 'Volat_20D',
     'Lag1_Return', 'Lag2_Return', 'Lag3_Return', 'ROC_1D', 'ROC_3D',
-    'Overnight_Gap', 'Intraday_Return', 'Price_Velocity'
+    'Overnight_Gap', 'Intraday_Return', 'Price_Velocity',
+    'Market_Urgency', 'Vol_Regime_Ratio', 'Price_Acceleration', 'VWAP_Slope'
 ]
 
 

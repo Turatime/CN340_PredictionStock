@@ -171,14 +171,14 @@ Step 17: ใส่ครบทุกตัว (All Features)  --> Val Acc = 64.8
    * ตัวแปรที่เมื่อตัดออกแล้วทำให้ Validation Error ลดลงอย่างชัดเจน (Harmful Noise) เช่น `ATR_14` ใน Task 1 และ `Intraday_Range` ใน Task 2 & 3 ถูกตัดออกอย่างเป็นระบบ
 3. **การประเมินเชิงเปรียบเทียบก่อนและหลังตัด Noise (Out-of-Sample Test Set):**
    * **Task 1 (Price Regression):**
-     * **KBANK:** ตัด `ATR_14`, `Lag2_Return` $\rightarrow$ Test RMSE **2.38 บาท** (MAE **1.62 บาท**, MAPE **0.80%**)
-     * **ADVANC:** ตัด `ATR_14` $\rightarrow$ Test RMSE **3.98 บาท** (MAE **2.98 บาท**, MAPE **0.86%**)
+     * **KBANK:** ปรับใช้ CatBoost (Huber Robust Loss) $\rightarrow$ Test RMSE **2.36 บาท** (MAE **1.61 บาท**, MAPE **0.80%**)
+     * **ADVANC:** ผสาน Kaggle Optiver Auction Dynamics $\rightarrow$ Test RMSE **3.97 บาท** (MAE **2.94 บาท**, MAPE **0.85%**)
    * **Task 2 (Direction Classification):**
      * **KBANK:** 🏆 **RandomForest** Test Acc ยืนหยัดที่ **69.73%** (F1: **61.22%**, Selective Trading Win Rate: **73.98%**)
      * **ADVANC:** 🏆 **RandomForest** Test Acc เพิ่มขึ้นสู่ **67.57%** (F1: **60.18%**, Selective Trading: **73.44%**)
-    * **Task 3 (Even/Odd Parity Classification):**
-      * **KBANK:** 🏆 **CatBoost** Test Acc เพิ่มขึ้นจาก 52.97% สู่ **55.68%** (F1: **65.55%**)
-      * **ADVANC:** 🏆 **SVM** Test Acc เพิ่มขึ้นจาก 57.84% สู่ **58.38%** (F1: **72.20%**)
+   * **Task 3 (Even/Odd Parity Classification):**
+     * **KBANK:** 🏆 **LogisticRegression** Test Acc เพิ่มขึ้นสู่ **56.76%** (F1: **70.37%**)
+     * **ADVANC:** 🏆 **SVM** Test Acc เพิ่มขึ้นสู่ **58.92%** (F1: **71.64%**)
 4. **ภาพรายงานการวินิจฉัย Feature Noise & Redundancy (Visual Diagnostic Reports):**
    * **Task 1 (Price Regression):** [ADVANC Feature Noise Audit](file:///Users/timemy/Desktop/CN340/Stock%20trading/task1_price/plots/ADVANC_feature_noise_audit.png) | [KBANK Feature Noise Audit](file:///Users/timemy/Desktop/CN340/Stock%20trading/task1_price/plots/KBANK_feature_noise_audit.png)
    * **Task 2 (Direction Classification):** [ADVANC Feature Noise Audit](file:///Users/timemy/Desktop/CN340/Stock%20trading/task2_direction/plots/ADVANC_feature_noise_audit.png) | [KBANK Feature Noise Audit](file:///Users/timemy/Desktop/CN340/Stock%20trading/task2_direction/plots/KBANK_feature_noise_audit.png)

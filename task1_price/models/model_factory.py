@@ -68,7 +68,7 @@ def get_task1_models(ticker: str = "STOCK", random_state: int = 42) -> Dict[str,
         )
 
         cat_reg = CatBoostRegressor(
-            iterations=250, depth=4, learning_rate=0.03,
+            iterations=250, depth=4, learning_rate=0.03, loss_function='Huber:delta=1.0',
             verbose=0, allow_writing_files=False, random_state=random_state
         ) if HAS_CATBOOST else xgb_reg
 

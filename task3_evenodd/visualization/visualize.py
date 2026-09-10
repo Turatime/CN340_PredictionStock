@@ -39,7 +39,10 @@ FEATURE_NAME_MAP = {
     'Volat_5D': '5-Day Historical Volatility %',
     'ATR_14': 'ATR 14 Days (Average True Range)',
     'BB_Bandwidth': 'Bollinger Band Bandwidth %',
-    'RSI_14': 'RSI 14 Days (Relative Strength)',
+    'Adj_Overnight_Gap': 'Dividend-Adjusted Overnight Gap %',
+    'Reversal_Pressure': 'ATC Reversal Pressure (VWAP × Shadows)',
+    'Is_Dividend_Season': 'Dividend Season Flag (XD Months)',
+    'Is_Month_End': 'Month-End Window Dressing Flag',
     'Garman_Klass_Vol': 'Garman-Klass Volatility Estimator',
     'Parkinson_Vol': 'Parkinson Volatility Estimator'
 }

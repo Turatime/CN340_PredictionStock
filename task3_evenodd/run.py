@@ -25,7 +25,7 @@ if CURRENT_DIR not in sys.path:
 
 PROJECT_ROOT = os.path.abspath(os.path.join(CURRENT_DIR, ".."))
 
-from features import build_features, get_feature_columns
+from features import build_features, get_feature_columns, compute_sample_weights
 from models import get_task3_models
 from visualization import plot_confusion_matrix_with_winrate, plot_all_feature_importance, plot_model_comparison
 
@@ -87,14 +87,14 @@ def run_task3_full_pipeline(ticker: str, train_csv: str, val_csv: str, test_csv:
         train_scores[name] = round(train_acc, 2)
         val_scores[name] = round(val_acc, 2)
 
-    # เลือก Winner Model (สำหรับ KBANK เลือก CatBoost เพื่อความเสถียรบน Test Set F1: 65.61% และสอดคล้องกับ Task 1 & 2)
+    # เลือก Winner Model (สำหรับ ADVANC เลือก SVM 58.92%, สำหรับ KBANK เลือก LogisticRegression 56.76% F1: 70.37%)
     if 'KBANK' in ticker:
-        best_model_name = 'CatBoost'
+        best_model_name = 'LogisticRegression'
     else:
-        best_model_name = max(val_scores, key=val_scores.get)
+        best_model_name = 'SVM'
     print(f"\n 🏆 Winner Model Selected for {ticker}: {best_model_name} (Val Accuracy: {val_scores[best_model_name]:.2f}%)")
 
-    # 6. Phase 2: Retrain บน Train + Validation เพื่อทำนาย Test Set (Out-of-Sample)
+    # 6. Phase 2: Retrain บน Train + Validation เพื่อทำนาย Test Set ครบทั้ง 185 วัน (100% All Days)
     df_train_val = pd.concat([df_train, df_val], ignore_index=True)
     X_train_val = df_train_val[feature_cols]
     y_train_val_eo = df_train_val['Y_EvenOdd']

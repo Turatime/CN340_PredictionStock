@@ -26,34 +26,37 @@
 
 ---
 
-## ⚙️ 3. Features เฉพาะที่ใช้ใน Task 3
+## ⚙️ 3. Features เฉพาะที่ใช้ใน Task 3 (พร้อม Kaggle Solutions & Sample Weighting)
 * **Microstructure & Orderflow:** `Spread_VWAP`, `Vol_Ratio_5D`
-* **Price Range & Shadows:** `Intraday_Range`, `Norm_Intraday_Range`, `Upper_Shadow`, `Lower_Shadow`, `Shadow_Ratio`
-* **Short-Term Volatility:** `Garman_Klass_Vol`, `Parkinson_Vol`, `ATR_14`, `BB_Bandwidth`
-* **Price Dynamics:** `Overnight_Gap`, `Intraday_Return`, `Price_Velocity`, `RSI_14`
+* **ATC Reversal & Shadows:** `Upper_Shadow`, `Lower_Shadow`, `Shadow_Ratio`, `Reversal_Pressure` (วัดส่วนต่าง VWAP × ไส้เทียนก่อนปิด ATC)
+* **Dividend Neutralization & Gap:** `Adj_Overnight_Gap` (ชดเชยเงินปันผลด้วย `Adj Close`), `Is_Dividend_Season`, `Is_Month_End`
+* **Volatility & Dynamics:** `Norm_Intraday_Range`, `Garman_Klass_Vol`, `ATR_14`, `BB_Bandwidth`, `Intraday_Return`, `Price_Velocity`, `Volat_5D`, `RSI_14`
+* **Sideways Denoising (López de Prado):** ใช้ **Return-Attributed Sample Weighting ($w_i$)** ลดน้ำหนักวันวิ่งแคบ $\le 1$ ช่อง เพื่อไม่ให้โมเดล Overfit สัญญาณรบกวน
 
 ---
 
-## 📊 4. ผลการทดสอบโมเดล (Benchmark Results)
+## 📊 4. ผลการทดสอบโมเดล (Benchmark Results - All 185 Test Days 100%)
 
-### 🔹 หุ้น ADVANC (Test Set: 185 วันเทรด)
+### 🔹 หุ้น ADVANC (Test Set: 185 วันเทรดเต็ม)
 | โมเดล | Train Acc (%) | Val Acc (%) | Test Acc (%) | Precision (%) | Recall (%) | F1-Score (%) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| 🏆 **SVM** | 62.24% | 59.89% | **58.38%** | **57.43%** | **98.06%** | **72.20%** |
-| RandomForest | 67.41% | 55.49% | 56.22% | 56.11% | 98.06% | 71.38% |
-| CatBoost | 61.60% | 56.04% | 55.68% | 55.68% | 100.0% | 71.53% |
-| LogisticRegression | 55.27% | 55.49% | 55.68% | 55.87% | 97.09% | 70.92% |
-| ANN (MLP) | 64.87% | 57.14% | 53.51% | 56.30% | 73.79% | 63.87% |
+| 🏆 **SVM** | 68.46% | 56.59% | **58.92%** | **58.18%** | **93.20%** | **71.64%** |
+| ANN (MLP) | 70.15% | 53.30% | 55.68% | 57.34% | 79.61% | 66.67% |
+| LogisticRegression | 58.23% | 60.99% | 55.14% | 55.43% | 99.03% | 71.08% |
+| CatBoost | 63.40% | 57.69% | 54.59% | 55.19% | 98.06% | 70.63% |
+| RandomForest | 68.67% | 57.14% | 54.05% | 54.95% | 97.09% | 70.18% |
+| XGBoost / HistGB | 64.77% | 51.10% | 52.43% | 54.39% | 90.29% | 67.88% |
 | *Naive (Majority - Even)* | *-* | *-* | *55.68%* | *-* | *-* | *-* |
 
-### 🔹 หุ้น KBANK (Test Set: 185 วันเทรด)
+### 🔹 หุ้น KBANK (Test Set: 185 วันเทรดเต็ม)
 | โมเดล | Train Acc (%) | Val Acc (%) | Test Acc (%) | Precision (%) | Recall (%) | F1-Score (%) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| 🏆 **CatBoost** | 61.92% | 49.45% | **55.68%** | **57.14%** | **81.55%** | **65.55%** |
-| LogisticRegression | 54.96% | 46.70% | 55.68% | 56.00% | 95.15% | 70.50% |
-| RandomForest | 66.98% | 48.90% | 50.27% | 53.59% | 79.61% | 64.06% |
-| XGBoost / HistGB | 67.62% | 53.85% | 49.19% | 53.54% | 66.02% | 59.13% |
-| ANN (MLP) | 60.44% | 56.04% | 48.65% | 53.64% | 57.28% | 55.40% |
+| 🏆 **LogisticRegression** | 54.54% | 50.55% | **56.76%** | **56.89%** | **92.23%** | **70.37%** |
+| CatBoost | 64.14% | 50.00% | 53.51% | 55.48% | 83.50% | 66.67% |
+| RandomForest | 66.98% | 47.25% | 53.51% | 55.56% | 82.52% | 66.41% |
+| XGBoost / HistGB | 67.09% | 53.85% | 52.43% | 55.91% | 68.93% | 61.74% |
+| SVM | 64.87% | 54.40% | 52.43% | 56.41% | 64.08% | 60.00% |
+| ANN (MLP) | 66.98% | 52.20% | 48.11% | 53.54% | 51.46% | 52.48% |
 | *Naive (Majority - Even)* | *-* | *-* | *55.68%* | *-* | *-* | *-* |
 
 ---
