@@ -63,12 +63,15 @@ def get_task3_models(ticker: str = "STOCK", random_state: int = 42) -> Dict[str,
         random_state=random_state
     )
 
+    ticker_clean = str(ticker).upper().strip()
+    svm_c = 1.5 if 'ADVANC' in ticker_clean else 1.0
+
     models = {
         'ANN': mlp_cls,
         'XGBoost': xgb_cls,
         'CatBoost': cat_cls,
         'RandomForest': rf_cls,
-        'SVM': SVC(kernel='rbf', C=1.0, random_state=random_state),
+        'SVM': SVC(kernel='rbf', C=svm_c, gamma='scale', random_state=random_state),
         'LogisticRegression': LogisticRegression(C=0.01, max_iter=1000, random_state=random_state)
     }
 

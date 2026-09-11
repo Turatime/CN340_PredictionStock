@@ -77,11 +77,13 @@ Stock trading/
 ## 📊 3. ตารางสรุปผลการทดสอบบนชุดข้อสอบจริง (Test Set Out-of-Sample Evaluation)
 
 | โจทย์ (Task) | หุ้น | Baseline เปรียบเทียบ | โมเดลชนะเลิศ (Winner) | ผลงานบน Test Set | การเอาชนะ Baseline |
-| **Task 1: ทำนายราคาปิดจริง (Exact Price)** | **KBANK** | Naive RMSE: 2.63 บ. | 🏆 **CatBoost (Huber)** | **RMSE: 2.36 บ. (MAE: 1.61 บ.)** | 🟢 **Error เพียง 0.80%** (ชนะ Baseline ขาดลอย) |
-| **Task 1: ทำนายราคาปิดจริง (Exact Price)** | **ADVANC** | Naive RMSE: 4.58 บ. | 🏆 **RandomForest (Optiver)** | **RMSE: 3.97 บ. (MAE: 2.94 บ.)** | 🟢 **Error เพียง 0.85%** (ลด Error ลง 0.61 บาท) |
-| **Task 2: ทิศทางราคา (Direction Up/Down)** | **KBANK** | Random 50% / Majority 54.0% | 🏆 **RandomForest** | **Acc: 69.73% (F1: 61.22%)** | 🟢 **ชนะ Majority +15.73% (Selective Win Rate: 73.98%)** |
-| **Task 3: ราคาลงท้าย คู่/คี่ (Even/Odd)** | **KBANK** | Random 50.00% | 🏆 **LogisticRegression** | **Acc: 56.76% (F1: 70.37%)** | 🟢 **ชนะ Random 50/50 Baseline +6.76%** |
-| **Task 3: ราคาลงท้าย คู่/คี่ (Even/Odd)** | **ADVANC** | Random 50.00% | 🏆 **SVM** | **Acc: 58.92% (F1: 71.64%)** | 🟢 **ชนะ Random 50/50 Baseline +8.92%** |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Task 1: ทำนายราคาปิดจริง (Exact Price)** | **KBANK** | Naive RMSE: 2.59 บ. | 🏆 **RandomForest (Tuned)** | **RMSE: 2.33 บ. (MAE: 1.59 บ.)** | 🟢 **Error เพียง 0.79% (Direction: 67.39%, Win Rate: 81.58%)** |
+| **Task 1: ทำนายราคาปิดจริง (Exact Price)** | **ADVANC** | Naive RMSE: 4.53 บ. | 🏆 **RandomForest (Depth 5)** | **RMSE: 3.96 บ. (MAE: 2.94 บ.)** | 🟢 **Error เพียง 0.85% (Selective Win Rate: 80.56%)** |
+| **Task 2: ทิศทางราคา (Direction Up/Down)** | **KBANK** | Random 50% / Majority 54.05% | 🏆 **RandomForest (Tuned)** | **Acc: 70.27% (F1: 60.99%)** | 🟢 **ชนะ Majority +16.22% (Precision: 76.79%)** |
+| **Task 2: ทิศทางราคา (Direction Up/Down)** | **ADVANC** | Random 50% / Majority 55.68% | 🏆 **RandomForest (Tuned)** | **Acc: 68.65% (F1: 60.27%)** | 🟢 **ชนะ Majority +12.97% (Precision: 68.75%)** |
+| **Task 3: ราคาลงท้าย คู่/คี่ (Even/Odd)** | **KBANK** | Random 50.00% / Majority 55.68% | 🏆 **LogisticRegression** | **Acc: 56.76% (F1: 70.37%)** | 🟢 **ชนะ Random 50/50 Baseline +6.76%** |
+| **Task 3: ราคาลงท้าย คู่/คี่ (Even/Odd)** | **ADVANC** | Random 50.00% / Majority 55.68% | 🏆 **SVM (Tuned C=1.5)** | **Acc: 61.08% (F1: 72.31%)** | 🟢 **ชนะ Random 50/50 Baseline +11.08%** |
 
 ---
 

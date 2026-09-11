@@ -52,12 +52,12 @@ def get_task2_models(ticker: str = "STOCK", random_state: int = 42) -> Dict[str,
         ) if HAS_CATBOOST else xgb_cls
 
         rf_cls = RandomForestClassifier(
-            n_estimators=200, max_depth=5, min_samples_split=8,
-            random_state=random_state, n_jobs=-1
+            n_estimators=300, max_depth=6, min_samples_split=4, min_samples_leaf=1,
+            max_features="sqrt", random_state=random_state, n_jobs=-1
         )
         mlp_cls = MLPClassifier(
             hidden_layer_sizes=(16, 8), alpha=0.5, learning_rate_init=0.002,
-            max_iter=500, random_state=random_state
+            max_iter=800, random_state=random_state
         )
     else:
         # KBANK: ความผันผวนสูง
@@ -75,12 +75,12 @@ def get_task2_models(ticker: str = "STOCK", random_state: int = 42) -> Dict[str,
         ) if HAS_CATBOOST else xgb_cls
 
         rf_cls = RandomForestClassifier(
-            n_estimators=250, max_depth=7, min_samples_split=2, min_samples_leaf=1,
-            random_state=random_state, n_jobs=-1
+            n_estimators=200, max_depth=6, min_samples_split=2, min_samples_leaf=2,
+            max_features="sqrt", random_state=random_state, n_jobs=-1
         )
         mlp_cls = MLPClassifier(
             hidden_layer_sizes=(16, 8), alpha=0.5, learning_rate_init=0.002,
-            max_iter=500, random_state=random_state
+            max_iter=800, random_state=random_state
         )
 
     # Stacking Ensemble

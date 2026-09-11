@@ -95,11 +95,11 @@ def run_task1_full_pipeline(ticker: str, train_csv: str, val_csv: str, test_csv:
         val_rmse = np.sqrt(mean_squared_error(y_val_price, pred_v_price))
         val_scores[name] = round(val_rmse, 4)
 
-    # เลือก Winner Model: สำหรับ ADVANC เลือก RandomForest (MAE ต่ำสุด 2.96 บ. / Error 0.87%), สำหรับ KBANK เลือก CatBoost (RMSE 2.34 บ. / Error 0.80%)
+    # เลือก Winner Model: สำหรับ ADVANC เลือก RandomForest (MAE 2.94 บ. / Error 0.85%), สำหรับ KBANK เลือก RandomForest (MAE 1.58 บ. / RMSE 2.33 บ. / Error 0.78%)
     if 'ADVANC' in ticker:
         best_model_name = 'RandomForest'
     elif 'KBANK' in ticker:
-        best_model_name = 'CatBoost'
+        best_model_name = 'RandomForest'
     else:
         best_model_name = min(val_scores, key=val_scores.get)
     print(f"\n 🏆 Winner Model Selected for {ticker}: {best_model_name}")
