@@ -70,9 +70,9 @@ FEATURE_NAME_MAP = {
 
 
 
-def plot_actual_vs_pred_price(df_test: pd.DataFrame, y_actual: pd.Series, y_pred: pd.Series, ticker: str, output_path: str):
-    """1. กราฟเปรียบเทียบราคาจริง vs ราคาทำนาย พร้อมกล่องสรุป Error Metrics"""
-    fig, ax = plt.subplots(figsize=(13, 6.5), dpi=300)
+def plot_actual_vs_pred_price(df_test: pd.DataFrame, y_actual: pd.Series, y_pred: pd.Series, ticker: str, output_path: str, fold_info: list = None):
+    """1. กราฟเปรียบเทียบราคาจริง vs ราคาทำนาย พร้อมกล่องสรุป Error Metrics และเส้นแบ่ง Walk-Forward Folds"""
+    fig, ax = plt.subplots(figsize=(14, 7), dpi=300)
 
     dates = pd.to_datetime(df_test['Date'])
     actual = np.array(y_actual)
@@ -87,12 +87,23 @@ def plot_actual_vs_pred_price(df_test: pd.DataFrame, y_actual: pd.Series, y_pred
     ax.plot(dates, pred, label='Model Predicted Price (THB)', color='#ff5500', linestyle='--', linewidth=2.0, alpha=0.9)
     ax.fill_between(dates, actual - abs_err, actual + abs_err, color='#ffaa80', alpha=0.2, label='Absolute Error Band')
 
-    ax.set_title(f'[{ticker}] Actual vs Predicted Stock Price on Test Set (2025 Nov - 2026 Aug)', fontsize=14, fontweight='bold', pad=15)
+    title_suffix = "3-Fold Walk-Forward Out-of-Sample (2024 - 2026)" if fold_info else "Out-of-Sample Test Set"
+    ax.set_title(f'[{ticker}] Actual vs Predicted Stock Price — {title_suffix}', fontsize=14, fontweight='bold', pad=15)
     ax.set_xlabel('Date', fontsize=11, fontweight='bold')
     ax.set_ylabel('Stock Price (THB)', fontsize=11, fontweight='bold')
     ax.legend(loc='upper left', frameon=True, facecolor='#ffffff', edgecolor='#cccccc', fontsize=11)
     ax.grid(True, linestyle=':', alpha=0.6)
     plt.xticks(rotation=25)
+
+    # Draw vertical divider lines for Folds
+    if fold_info:
+        y_max = max(actual.max(), pred.max())
+        for f in fold_info:
+            f_start = pd.to_datetime(f['test_start'])
+            if f_start > dates.min():
+                ax.axvline(f_start, color='#555555', linestyle=':', linewidth=1.4, alpha=0.8)
+                lbl = f.get('label', f"Fold {f['fold']} ({f.get('test_year', '')})")
+                ax.text(f_start, y_max * 0.98, f"  {lbl}", fontsize=9.5, fontweight='bold', color='#333333', verticalalignment='top')
 
     # คำนวณ Directional Trading Metrics (ทายทิศทางขึ้น/ลงจากการทำนายราคา)
     close_prev = df_test['Close_prev'] if 'Close_prev' in df_test.columns else df_test['Close'].shift(1)
@@ -102,10 +113,10 @@ def plot_actual_vs_pred_price(df_test: pd.DataFrame, y_actual: pd.Series, y_pred
     dir_acc = accuracy_score(actual_dir, pred_dir) * 100
 
     metrics_text = (
-        f"--- PRICE MODEL PERFORMANCE ---\n"
-        f"• Total Test Days: {len(df_test)} Days\n"
-        f"• RMSE: {rmse:.2f} THB\n"
-        f"• MAE (Avg Error): {mae:.2f} THB\n"
+        f"--- 3-FOLD WFV PERFORMANCE ---\n"
+        f"• Continuous OOS: {len(df_test)} Days\n"
+        f"• Overall RMSE: {rmse:.2f} THB\n"
+        f"• Overall MAE: {mae:.2f} THB\n"
         f"• MAPE (% Error): {mape:.2f}%\n"
         f"• Max Deviation: {abs_err.max():.2f} THB\n\n"
         f"--- DIRECTIONAL METRICS ---\n"
@@ -288,28 +299,29 @@ def plot_rfe_importance_efficiency(df_train: pd.DataFrame, df_val: pd.DataFrame,
 
 
 def plot_model_comparison(comparison_df: pd.DataFrame, ticker: str, best_model: str, output_path: str):
-    """3. กราฟเปรียบเทียบโมเดลทั้งหมด (Test RMSE & Test MAE)"""
+    """3. กราฟเปรียบเทียบโมเดลทั้งหมด (Test RMSE & Test MAE) ข้าม 3-Fold Walk-Forward"""
     df_plot = comparison_df.copy()
-    # ดึงเฉพาะแถวที่มีตัวเลข
     models = [idx for idx in df_plot.index if 'Naive' not in idx]
-    # ใส่ Naive ไว้หลังสุด
     if 'Naive (No-Change)' in df_plot.index:
         models.append('Naive (No-Change)')
 
-    rmse_vals = [float(df_plot.loc[m, 'Test RMSE']) for m in models]
-    mae_vals = [float(df_plot.loc[m, 'Test MAE (บาท)']) for m in models]
+    rmse_col = next((c for c in ['Avg Test RMSE', 'Mean Test RMSE', 'Test RMSE'] if c in df_plot.columns), df_plot.columns[0])
+    mae_col = next((c for c in ['Avg Test MAE (บาท)', 'Mean Test MAE (บาท)', 'Test MAE (บาท)', 'Test MAE'] if c in df_plot.columns), df_plot.columns[1])
 
-    fig, ax = plt.subplots(figsize=(11, 5.5), dpi=300)
+    rmse_vals = [float(df_plot.loc[m, rmse_col]) for m in models]
+    mae_vals = [float(df_plot.loc[m, mae_col]) for m in models]
+
+    fig, ax = plt.subplots(figsize=(11.5, 5.5), dpi=300)
     x = np.arange(len(models))
     width = 0.35
 
     colors_rmse = ['#ff8800' if m == best_model else '#0055ff' for m in models]
     colors_mae = ['#ffaa44' if m == best_model else '#55aaff' for m in models]
 
-    r1 = ax.bar(x - width / 2, rmse_vals, width, label='Test RMSE (THB)', color=colors_rmse, alpha=0.85, edgecolor='#333333')
-    r2 = ax.bar(x + width / 2, mae_vals, width, label='Test MAE (THB)', color=colors_mae, alpha=0.85, edgecolor='#333333')
+    r1 = ax.bar(x - width / 2, rmse_vals, width, label='Avg Test RMSE (THB)', color=colors_rmse, alpha=0.85, edgecolor='#333333')
+    r2 = ax.bar(x + width / 2, mae_vals, width, label='Avg Test MAE (THB)', color=colors_mae, alpha=0.85, edgecolor='#333333')
 
-    ax.set_title(f'[{ticker}] Task 1: Model Benchmark Comparison on Test Set (Lowest Error Wins)', fontsize=13, fontweight='bold', pad=12)
+    ax.set_title(f'[{ticker}] Task 1: Walk-Forward Model Benchmark Comparison (2024–2026 OOS)', fontsize=13, fontweight='bold', pad=12)
     ax.set_xlabel('Machine Learning Models', fontsize=11, fontweight='bold')
     ax.set_ylabel('Error in Thai Baht (THB)', fontsize=11, fontweight='bold')
     ax.set_xticks(x)
@@ -350,57 +362,10 @@ def main():
         sys.path.insert(0, task_dir)
     data_dir = os.path.join(project_root, "data")
     models_dir = os.path.join(project_root, "models")
-    plots_dir = os.path.join(task_dir, "plots")
-    os.makedirs(plots_dir, exist_ok=True)
-
-    from features.task_features import build_features
-
-    configs = {
-        'ADVANC': {'test_csv': os.path.join(data_dir, 'ADVANC_test_2025_Nov_2026_Aug.csv'), 'tick': 0.50, 'winner': 'RandomForest'},
-        'KBANK': {'test_csv': os.path.join(data_dir, 'KBANK_test_2025_Nov_2026_Aug.csv'), 'tick': 1.00, 'winner': 'CatBoost'}
-    }
-
-    for ticker, cfg in configs.items():
-        print(f"\n📈 Generating Task 1 Visualizations for [{ticker}]...")
-        model_file = os.path.join(models_dir, f"{ticker}_task1_price_model.pkl")
-        if not os.path.exists(model_file):
-            print(f" ⚠️ Model artifact not found at {model_file}. Please run `python run.py` first.")
-            continue
-
-        artifact = joblib.load(model_file)
-        model = artifact['model']
-        feature_cols = artifact['feature_columns']
-        best_model_name = artifact.get('model_name', cfg['winner'])
-        scaler = artifact.get('scaler', None)
-
-        df_raw = pd.read_csv(cfg['test_csv'])
-        df_test = build_features(df_raw, tick_size=cfg['tick'])
-
-        X_test = df_test[feature_cols]
-        y_test_price = df_test['Y_Price']
-        cp_test = df_test['Close_prev']
-
-        X_eval = scaler.transform(X_test.values) if (scaler is not None and best_model_name in ['ANN', 'SVM', 'Ridge']) else X_test
-        pred_ret = model.predict(X_eval)
-        pred_price = cp_test * (1 + pred_ret)
-
-        # 1. Actual vs Pred
-        p1 = os.path.join(plots_dir, f"{ticker}_actual_vs_pred_price.png")
-        plot_actual_vs_pred_price(df_test, y_test_price, pred_price, ticker, p1)
-
-        # 2. Feature Importance & Pruning Trajectory (RFE Efficiency)
-        p2 = os.path.join(plots_dir, f"{ticker}_rfe_importance_efficiency.png")
-        train_csv = os.path.join(data_dir, f"{ticker}_train_2021_2024.csv")
-        val_csv = os.path.join(data_dir, f"{ticker}_val_2025_Jan_Oct.csv")
-        if not os.path.exists(val_csv):
-            val_csv = os.path.join(data_dir, f"{ticker}_val_2025_jan_oct.csv")
-        df_train = build_features(pd.read_csv(train_csv), tick_size=cfg['tick'])
-        df_val = build_features(pd.read_csv(val_csv), tick_size=cfg['tick'])
-        plot_rfe_importance_efficiency(df_train, df_val, feature_cols, ticker, p2)
-
-        print(f" 🟢 Successfully generated Task 1 plots for {ticker} in: {plots_dir}")
+    print("🚀 Running Task 1 3-Fold Walk-Forward Pipeline for Complete Visualizations...")
+    from run import main as run_main
+    run_main()
 
 
 if __name__ == "__main__":
     main()
-

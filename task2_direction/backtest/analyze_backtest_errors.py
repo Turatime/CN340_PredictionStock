@@ -42,7 +42,8 @@ from features.task_features import build_features, get_feature_columns
 
 def classify_direction_error_reason(row, vol_threshold_75: float = 15.0) -> str:
     """จำแนกสาเหตุของการทำนายทิศทางผิดพลาดรายวันทาง Financial Machine Learning"""
-    if row['Direction_Correct'] == 1:
+    is_correct = row.get('Direction_Correct', row.get('Direction_Match', 0))
+    if is_correct == 1:
         return "ทำนายทิศทางถูกต้อง (Accurate Trend Prediction)"
 
     reasons = []
@@ -72,7 +73,7 @@ def classify_direction_error_reason(row, vol_threshold_75: float = 15.0) -> str:
     return " | ".join(reasons)
 
 
-def analyze_direction_errors_for_ticker(ticker: str, test_csv: str, output_dir: str = None, tick_size: float = None):
+def analyze_direction_errors_for_ticker(ticker: str, test_csv: str = None, oos_df: pd.DataFrame = None, output_dir: str = None, tick_size: float = None):
     print(f"\n{'='*70}")
     print(f"🎯 [TASK 2: DIRECTION] DIAGNOSTIC ERROR & SELECTIVE TRADING: [{ticker}]")
     print(f"{'='*70}")
@@ -81,96 +82,115 @@ def analyze_direction_errors_for_ticker(ticker: str, test_csv: str, output_dir: 
         output_dir = CURRENT_DIR
     os.makedirs(output_dir, exist_ok=True)
 
-    # 1. โหลดข้อมูล Test Set
-    df_raw = pd.read_csv(test_csv)
     if tick_size is None:
         tick_size = 0.50 if ticker == "ADVANC" else 1.00
-    df_test = build_features(df_raw, tick_size=tick_size)
-    total_days = len(df_test)
-    print(f" 📂 Out-of-Sample Test Set: {total_days} Trading Days ({df_test['Date'].iloc[0]} to {df_test['Date'].iloc[-1]})")
 
-    # 2. ค้นหาและโหลด Model Artifact
-    models_dir = os.path.join(PROJECT_ROOT, "models")
-    task_model_path = os.path.join(models_dir, f"{ticker}_task2_direction_model.pkl")
-    combined_model_path = os.path.join(models_dir, f"{ticker}_combined_train_val_artifacts.pkl")
-
-    model = None
-    scaler = None
-    feature_cols = None
-    model_name = "Winner"
-
-    if os.path.exists(task_model_path):
-        art = joblib.load(task_model_path)
-        model = art['model']
-        scaler = art['scaler']
-        feature_cols = art['feature_columns']
-        model_name = art.get('model_name', 'Model')
-        print(f" 🤖 Loaded Task 2 Model Artifact: {model_name} (from {os.path.basename(task_model_path)})")
-    elif os.path.exists(combined_model_path):
-        art = joblib.load(combined_model_path)
-        model_name, model = art['model_direction']
-        scaler = art['scaler']
-        feature_cols = art['feature_columns']
-        print(f" 🤖 Loaded Combined Model Artifact: {model_name} (from {os.path.basename(combined_model_path)})")
-    else:
-        print(f" ❌ Model artifact not found for {ticker}")
-        return None
-
-    # 3. เตรียม Features สำหรับ Predict
-    X_test = df_test[feature_cols]
-    y_test_dir = df_test['Y_Direction'].values
-
-    # ตรวจสอบประเภทโมเดลที่ต้องการ Scaling
-    if model_name in ['ANN', 'SVM', 'LogisticRegression'] or 'MLP' in str(type(model)):
-        X_eval = scaler.transform(X_test.values)
-    else:
-        X_eval = X_test
-
-    # 4. Predict ทิศทางและ Probability
-    if hasattr(model, 'predict_proba'):
-        prob_up = model.predict_proba(X_eval)[:, 1]
-    else:
-        raw_pred = model.predict(X_eval)
-        prob_up = np.clip(raw_pred.astype(float), 0.0, 1.0)
-
-    pred_dir = (prob_up >= 0.50).astype(int)
-    confidence_score = np.maximum(prob_up, 1.0 - prob_up)
-
-    # กำหนด Trade Signal ตามกลยุทธ์ Selective Trading (Confidence Filtering)
-    trade_signals = []
-    for p in prob_up:
-        if p >= 0.60:
-            trade_signals.append("LONG (BUY)")
-        elif p <= 0.40:
-            trade_signals.append("SHORT (SELL)")
+    if oos_df is not None:
+        report_df = oos_df.copy()
+        total_days = len(report_df)
+        if 'Winner_Model' in report_df.columns and 'Fold' in report_df.columns:
+            fold_winners = report_df.groupby('Fold', sort=False)['Winner_Model'].first()
+            summary_parts = [f"{f}: {w}" for f, w in fold_winners.items()]
+            model_name = f"3-Fold Adaptive WFV ({', '.join(summary_parts)})"
+        elif 'Winner_Model' in report_df.columns:
+            model_counts = report_df['Winner_Model'].value_counts()
+            summary_parts = [f"{m} ({cnt}d)" for m, cnt in model_counts.items()]
+            model_name = f"Adaptive WFV ({', '.join(summary_parts)})"
         else:
-            trade_signals.append("WAIT (CASH / NO TRADE)")
+            model_name = "Walk-Forward Adaptive Ensemble"
+        print(f" 📂 3-Fold Walk-Forward Continuous OOS: {total_days} Trading Days ({report_df['Date'].iloc[0]} to {report_df['Date'].iloc[-1]})")
+        y_test_dir = report_df['Actual_Direction'].values
+        pred_dir = report_df['Pred_Direction'].values
+        prob_up = report_df['Prob_Up'].values if 'Prob_Up' in report_df.columns else pred_dir.astype(float)
+        confidence_score = report_df['Confidence'].values if 'Confidence' in report_df.columns else np.maximum(prob_up, 1.0 - prob_up)
+    else:
+        # 1. โหลดข้อมูล Test Set
+        df_raw = pd.read_csv(test_csv)
+        if tick_size is None:
+            tick_size = 0.50 if ticker == "ADVANC" else 1.00
+        df_test = build_features(df_raw, tick_size=tick_size)
+        total_days = len(df_test)
+        print(f" 📂 Out-of-Sample Test Set: {total_days} Trading Days ({df_test['Date'].iloc[0]} to {df_test['Date'].iloc[-1]})")
 
-    # 5. รวบรวมข้อมูลสำหรับ Diagnostic Report DataFrame
-    report_df = pd.DataFrame({
-        'Date': df_test['Date'],
-        'Actual_Direction': y_test_dir,
-        'Pred_Direction': pred_dir,
-        'Prob_Up': np.round(prob_up, 4),
-        'Confidence': np.round(confidence_score, 4),
-        'Trade_Signal': trade_signals,
-        'Direction_Correct': (y_test_dir == pred_dir).astype(int),
-        'Intraday_Return_%': np.round(df_test['Intraday_Return'], 2),
-        'Overnight_Gap_%': np.round(df_test['Overnight_Gap'], 2),
-        'Volat_5D_%': np.round(df_test['Volat_5D'], 2) if 'Volat_5D' in df_test.columns else 0.0,
-        'RSI_14': np.round(df_test['RSI_14'], 2) if 'RSI_14' in df_test.columns else 50.0,
-        'Day_of_Week': df_test['Day_of_Week'],
-        'Is_Monday': df_test['Is_Monday'],
-        'Is_Friday': df_test['Is_Friday'],
-        'Month': df_test['Month'],
-        'Is_Dividend_Season': df_test['Is_Dividend_Season'],
-        'Is_Month_End': df_test['Is_Month_End']
-    })
+        # 2. ค้นหาและโหลด Model Artifact
+        models_dir = os.path.join(PROJECT_ROOT, "models")
+        task_model_path = os.path.join(models_dir, f"{ticker}_task2_direction_model.pkl")
+        combined_model_path = os.path.join(models_dir, f"{ticker}_combined_train_val_artifacts.pkl")
 
-    if 'Close' in df_test.columns:
-        report_df['Close'] = df_test['Close']
-    if 'Price_1600' in df_test.columns:
-        report_df['Price_1600'] = df_test['Price_1600']
+        model = None
+        scaler = None
+        feature_cols = None
+        model_name = "Winner"
+
+        if os.path.exists(task_model_path):
+            art = joblib.load(task_model_path)
+            model = art['model']
+            scaler = art['scaler']
+            feature_cols = art['feature_columns']
+            model_name = art.get('model_name', 'Model')
+            print(f" 🤖 Loaded Task 2 Model Artifact: {model_name} (from {os.path.basename(task_model_path)})")
+        elif os.path.exists(combined_model_path):
+            art = joblib.load(combined_model_path)
+            model_name, model = art['model_direction']
+            scaler = art['scaler']
+            feature_cols = art['feature_columns']
+            print(f" 🤖 Loaded Combined Model Artifact: {model_name} (from {os.path.basename(combined_model_path)})")
+        else:
+            print(f" ❌ Model artifact not found for {ticker}")
+            return None
+
+        # 3. เตรียม Features สำหรับ Predict
+        X_test = df_test[feature_cols]
+        y_test_dir = df_test['Y_Direction'].values
+
+        # ตรวจสอบประเภทโมเดลที่ต้องการ Scaling
+        if model_name in ['ANN', 'SVM', 'LogisticRegression'] or 'MLP' in str(type(model)):
+            X_eval = scaler.transform(X_test.values)
+        else:
+            X_eval = X_test
+
+        # 4. Predict ทิศทางและ Probability
+        if hasattr(model, 'predict_proba'):
+            prob_up = model.predict_proba(X_eval)[:, 1]
+        else:
+            raw_pred = model.predict(X_eval)
+            prob_up = np.clip(raw_pred.astype(float), 0.0, 1.0)
+
+        pred_dir = (prob_up >= 0.50).astype(int)
+        confidence_score = np.maximum(prob_up, 1.0 - prob_up)
+
+        # กำหนด Trade Signal ตามกลยุทธ์ Selective Trading (Confidence Filtering)
+        trade_signals = []
+        for p in prob_up:
+            if p >= 0.60:
+                trade_signals.append("LONG (BUY)")
+            elif p <= 0.40:
+                trade_signals.append("SHORT (SELL)")
+            else:
+                trade_signals.append("WAIT (CASH / NO TRADE)")
+
+        # 5. รวบรวมข้อมูลสำหรับ Diagnostic Report DataFrame
+        report_df = pd.DataFrame({
+            'Date': df_test['Date'],
+            'Actual_Direction': y_test_dir,
+            'Pred_Direction': pred_dir,
+            'Prob_Up': np.round(prob_up, 4),
+            'Confidence': np.round(confidence_score, 4),
+            'Trade_Signal': trade_signals,
+            'Direction_Match': (y_test_dir == pred_dir).astype(int),
+            'Intraday_Return_%': np.round(df_test['Intraday_Return'], 2),
+            'Volat_5D_%': np.round(df_test['Volat_5D'], 2) if 'Volat_5D' in df_test.columns else 0.0,
+            'Day_of_Week': df_test['Day_of_Week'],
+            'Is_Monday': df_test['Is_Monday'],
+            'Is_Friday': df_test['Is_Friday'],
+            'Month': df_test['Month'],
+            'Is_Dividend_Season': df_test['Is_Dividend_Season'],
+            'Is_Month_End': df_test['Is_Month_End']
+        })
+        if 'Close' in df_test.columns:
+            report_df['Close'] = df_test['Close']
+        if 'Price_1600' in df_test.columns:
+            report_df['Price_1600'] = df_test['Price_1600']
 
     # 6. วิเคราะห์สาเหตุความผิดพลาดรายวัน
     vol75 = float(report_df['Volat_5D_%'].quantile(0.75))
@@ -185,8 +205,8 @@ def analyze_direction_errors_for_ticker(ticker: str, test_csv: str, output_dir: 
     maj_dir = int(np.mean(y_test_dir) >= 0.5)
     naive_majority_acc = accuracy_score(y_test_dir, np.full_like(y_test_dir, maj_dir)) * 100
 
-    print(f"\n📊 OVERALL TEST PERFORMANCE (ALL 185 DAYS):")
-    print(f"  - Model Winner       : {model_name}")
+    print(f"\n📊 OVERALL TEST PERFORMANCE (ALL {len(report_df)} DAYS / 3-FOLD WFV):")
+    print(f"  - Model Architecture : {model_name}")
     print(f"  - Test Accuracy      : {overall_acc:.2f}% (Beats Majority by +{overall_acc - naive_majority_acc:.2f}%)")
     print(f"  - Precision / Recall : {overall_prec:.2f}% / {overall_rec:.2f}%")
     print(f"  - F1-Score           : {overall_f1:.2f}%")
@@ -204,38 +224,53 @@ def analyze_direction_errors_for_ticker(ticker: str, test_csv: str, output_dir: 
         print(f"  • {r_name:55s} : {cnt:2d} วัน ({pct:4.1f}%)")
     print(f"  -------------------------------------------------------------------------")
 
-    # 9. การวิเคราะห์ Selective Trading Strategy (Confidence Threshold Filtering)
-    print(f"\n💎 SELECTIVE TRADING STRATEGY (CONFIDENCE THRESHOLD FILTERING):")
-    print(f"  ------------------------------------------------------------------------------------------")
-    print(f"  Confidence Threshold | Executed Trades | Skipped Chop Days | Win Rate (%) | F1-Score (%)")
-    print(f"  ------------------------------------------------------------------------------------------")
-    
-    selective_summary = []
+    # 9. การวิเคราะห์ Quantitative Break-Even, Commission, Slippage & Max Drawdown (MDD)
+    initial_capital = 1_000_000
+    comm_pct_roundtrip = 0.157 * 1.07 * 2
+    # Estimate average price for tick slippage
+    approx_price = 240.0 if 'ADVANC' in ticker else 150.0
+    slippage_pct = (tick_size / approx_price) * 100.0
+    total_friction_pct = comm_pct_roundtrip + slippage_pct
+    # ผลตอบแทนจริงของการเทรด (เข้า ณ Close_prev / 16:00 -> ออก ณ Close ปิดจริง)
+    # ห้ามใช้ Intraday_Return_% (Open -> Price_1600) เพราะเป็นช่วงเวลาที่ต่างกันคนละช่วงกับสถานะที่ถือ
+    actual_returns = report_df['Actual_Return_%'].values if 'Actual_Return_%' in report_df.columns else np.zeros(total_days)
+
+    print(f"\n💰 QUANTITATIVE BREAK-EVEN, COMMISSION & MAX DRAWDOWN (MDD) SIMULATION:")
+    print(f"  (Commission: 0.157% + VAT 7% = 0.168% per side | Round-Trip = {comm_pct_roundtrip:.3f}% | Slippage = 1 Tick ({tick_size:.2f} บ. = {slippage_pct:.3f}%))")
+    print(f"  (Portfolio Capital Assumption = 1,000,000 THB | Execution: 16:00 -> 16:30 ATC)")
+    print(f"  --------------------------------------------------------------------------------------------------------------------------------------")
+    print(f"  Confidence Threshold | Trades | Skipped | Win Rate | Net Return (%) | Net PnL (บาท) | Max Drawdown (MDD) | Broker Fees (บ.) | Status")
+    print(f"  --------------------------------------------------------------------------------------------------------------------------------------")
+
     for conf_thresh in [0.50, 0.55, 0.60, 0.65]:
         mask = (confidence_score >= conf_thresh)
         n_trades = int(mask.sum())
         skipped = total_days - n_trades
         if n_trades > 0:
+            trade_dir = np.zeros(total_days)
+            trade_dir[mask & (pred_dir == 1)] = 1.0
+            trade_dir[mask & (pred_dir == 0)] = -1.0
+
+            gross_trade_returns = trade_dir * actual_returns
+            net_trade_returns = gross_trade_returns - (total_friction_pct * (trade_dir != 0))
+
+            equity_curve = np.cumprod(1.0 + net_trade_returns / 100.0)
+            running_max = np.maximum.accumulate(equity_curve)
+            drawdowns = (equity_curve - running_max) / running_max
+            max_drawdown_pct = np.min(drawdowns) * 100.0
+
+            net_pnl = initial_capital * (equity_curve[-1] - 1.0)
+            net_ret_pct = (equity_curve[-1] - 1.0) * 100.0
+            total_fees = n_trades * (total_friction_pct / 100.0) * initial_capital
+
             sub_y_true = y_test_dir[mask]
             sub_y_pred = pred_dir[mask]
-            win_rate = accuracy_score(sub_y_true, sub_y_pred) * 100
-            sub_f1 = f1_score(sub_y_true, sub_y_pred, zero_division=0) * 100
-            
-            label = f"Confidence >= {int(conf_thresh*100)}%"
-            if conf_thresh == 0.50:
-                label = "All Days (>= 50%)"
-            
-            rocket = " 🚀 [Peak Target Reached!]" if (('ADVANC' in ticker and conf_thresh == 0.60 and win_rate >= 73.0) or ('KBANK' in ticker and conf_thresh >= 0.65 and win_rate >= 71.5)) else ""
-            print(f"  {label:20s} | {n_trades:4d}/{total_days:3d} ({n_trades/total_days*100:4.1f}%) | {skipped:4d} days ({skipped/total_days*100:4.1f}%) | {win_rate:6.2f}%   | {sub_f1:6.2f}%{rocket}")
-            selective_summary.append({
-                'Threshold': conf_thresh,
-                'Label': label,
-                'Trades': n_trades,
-                'Skipped': skipped,
-                'WinRate': win_rate,
-                'F1': sub_f1
-            })
-    print(f"  ------------------------------------------------------------------------------------------")
+            win_rate = accuracy_score(sub_y_true, sub_y_pred) * 100.0
+
+            label = f"Confidence >= {int(conf_thresh*100)}%" if conf_thresh > 0.50 else "All Days (>= 50%)"
+            status = "❌ Broker Churn" if net_pnl <= 0 else "✅ Crushes Break-Even! 🚀"
+            print(f"  {label:20s} | {n_trades:4d}   | {skipped:4d}    | {win_rate:6.2f}%  | {net_ret_pct:+12.2f}% | {net_pnl:+11,.0f} ฿ | {max_drawdown_pct:16.2f}% | {total_fees:13,.0f} ฿ | {status}")
+    print(f"  --------------------------------------------------------------------------------------------------------------------------------------")
 
     # 10. Calendar Anomalies & Dividend Effects Breakdown
     print(f"\n📅 CALENDAR ANOMALIES & DIVIDEND EFFECTS ANALYSIS:")
@@ -282,14 +317,15 @@ def analyze_direction_errors_for_ticker(ticker: str, test_csv: str, output_dir: 
 
 
 def main():
-    data_dir = os.path.join(PROJECT_ROOT, "data")
-    tickers = {
-        'ADVANC': os.path.join(data_dir, 'ADVANC_test_2025_Nov_2026_Aug.csv'),
-        'KBANK': os.path.join(data_dir, 'KBANK_test_2025_Nov_2026_Aug.csv')
-    }
-
-    for ticker, test_csv in tickers.items():
-        analyze_direction_errors_for_ticker(ticker=ticker, test_csv=test_csv)
+    for ticker in ['ADVANC', 'KBANK']:
+        csv_path = os.path.join(CURRENT_DIR, f"error_analysis_{ticker}.csv")
+        if os.path.exists(csv_path):
+            oos_df = pd.read_csv(csv_path)
+            analyze_direction_errors_for_ticker(ticker=ticker, oos_df=oos_df)
+        else:
+            from run import main as run_main
+            run_main()
+            break
 
 
 if __name__ == "__main__":

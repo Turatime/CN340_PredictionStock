@@ -66,7 +66,7 @@ def classify_evenodd_error_reason(row) -> str:
     return " | ".join(reasons)
 
 
-def analyze_evenodd_errors_for_ticker(ticker: str, test_csv: str, output_dir: str = None, tick_size: float = None):
+def analyze_evenodd_errors_for_ticker(ticker: str, test_csv: str = None, output_dir: str = None, tick_size: float = None, oos_df: pd.DataFrame = None):
     print(f"\n{'='*70}")
     print(f"🎲 [TASK 3: EVEN/ODD] DIAGNOSTIC ERROR & SELECTIVE PARITY: [{ticker}]")
     print(f"{'='*70}")
@@ -75,81 +75,112 @@ def analyze_evenodd_errors_for_ticker(ticker: str, test_csv: str, output_dir: st
         output_dir = CURRENT_DIR
     os.makedirs(output_dir, exist_ok=True)
 
-    # 1. โหลดข้อมูล Test Set
-    df_raw = pd.read_csv(test_csv)
     if tick_size is None:
-        tick_size = 0.50 if ticker == "ADVANC" else 1.00
-    df_test = build_features(df_raw, tick_size=tick_size)
-    total_days = len(df_test)
-    print(f" 📂 Out-of-Sample Test Set: {total_days} Trading Days ({df_test['Date'].iloc[0]} to {df_test['Date'].iloc[-1]})")
+        tick_size = 0.50 if 'KBANK' in ticker else 1.00
 
-    # 2. ค้นหาและโหลด Model Artifact
-    models_dir = os.path.join(PROJECT_ROOT, "models")
-    task_model_path = os.path.join(models_dir, f"{ticker}_task3_evenodd_model.pkl")
-    combined_model_path = os.path.join(models_dir, f"{ticker}_combined_train_val_artifacts.pkl")
-
-    model = None
-    scaler = None
-    feature_cols = None
-    model_name = "Winner"
-
-    if os.path.exists(task_model_path):
-        art = joblib.load(task_model_path)
-        model = art['model']
-        scaler = art['scaler']
-        feature_cols = art['feature_columns']
-        model_name = art.get('model_name', 'Model')
-        print(f" 🤖 Loaded Task 3 Model Artifact: {model_name} (from {os.path.basename(task_model_path)})")
-    elif os.path.exists(combined_model_path):
-        art = joblib.load(combined_model_path)
-        model_name, model = art['model_even_odd']
-        scaler = art['scaler']
-        feature_cols = art['feature_columns']
-        print(f" 🤖 Loaded Combined Model Artifact: {model_name} (from {os.path.basename(combined_model_path)})")
+    if oos_df is not None:
+        report_df = oos_df.copy()
+        if 'Actual_EvenOdd' not in report_df.columns and 'Y_EvenOdd' in report_df.columns:
+            report_df['Actual_EvenOdd'] = report_df['Y_EvenOdd']
+        y_test_eo = report_df['Actual_EvenOdd'].values
+        pred_eo = report_df['Pred_EvenOdd'].values
+        if 'Confidence' in report_df.columns:
+            confidence_score = report_df['Confidence'].values
+        elif 'Prob_Even' in report_df.columns:
+            confidence_score = np.maximum(report_df['Prob_Even'], 1.0 - report_df['Prob_Even']).values
+        else:
+            confidence_score = np.full(len(report_df), 0.55)
+        if 'EvenOdd_Correct' not in report_df.columns:
+            report_df['EvenOdd_Correct'] = (y_test_eo == pred_eo).astype(int)
+        total_days = len(report_df)
+        if 'Winner_Model' in report_df.columns and 'Fold' in report_df.columns:
+            fold_winners = report_df.groupby('Fold', sort=False)['Winner_Model'].first()
+            summary_parts = [f"{f}: {w}" for f, w in fold_winners.items()]
+            model_name = f"3-Fold Adaptive WFV ({', '.join(summary_parts)})"
+        elif 'Winner_Model' in report_df.columns:
+            model_counts = report_df['Winner_Model'].value_counts()
+            summary_parts = [f"{m} ({cnt}d)" for m, cnt in model_counts.items()]
+            model_name = f"Adaptive WFV ({', '.join(summary_parts)})"
+        else:
+            model_name = "Walk-Forward Adaptive Ensemble"
+        print(f" 📂 3-Fold Walk-Forward Continuous OOS: {total_days} Trading Days ({report_df['Date'].iloc[0]} to {report_df['Date'].iloc[-1]})")
     else:
-        print(f" ❌ Model artifact not found for {ticker}")
-        return None
+        # 1. โหลดข้อมูล Test Set
+        df_raw = pd.read_csv(test_csv)
+        if tick_size is None:
+            tick_size = 0.50 if ticker == "ADVANC" else 1.00
+        df_test = build_features(df_raw, tick_size=tick_size)
+        total_days = len(df_test)
+        print(f" 📂 Out-of-Sample Test Set: {total_days} Trading Days ({df_test['Date'].iloc[0]} to {df_test['Date'].iloc[-1]})")
 
-    # 3. เตรียม Features สำหรับ Predict
-    X_test = df_test[feature_cols]
-    y_test_eo = df_test['Y_EvenOdd'].values
+        # 2. ค้นหาและโหลด Model Artifact
+        models_dir = os.path.join(PROJECT_ROOT, "models")
+        task_model_path = os.path.join(models_dir, f"{ticker}_task3_evenodd_model.pkl")
+        combined_model_path = os.path.join(models_dir, f"{ticker}_combined_train_val_artifacts.pkl")
 
-    # Scaling สำหรับโมเดลที่จำเป็น
-    if model_name in ['ANN', 'SVM', 'LogisticRegression'] or 'SVC' in str(type(model)) or 'MLP' in str(type(model)):
-        X_eval = scaler.transform(X_test.values)
-    else:
-        X_eval = X_test
+        model = None
+        scaler = None
+        feature_cols = None
+        model_name = "Winner"
 
-    # 4. Predict เลขคู่/คี่ และ Probability
-    if hasattr(model, 'predict_proba'):
-        prob_even = model.predict_proba(X_eval)[:, 1]
-    elif hasattr(model, 'decision_function'):
-        dfunc = model.decision_function(X_eval)
-        prob_even = 1.0 / (1.0 + np.exp(-dfunc))
-    else:
-        raw_pred = model.predict(X_eval)
-        prob_even = np.clip(raw_pred.astype(float), 0.0, 1.0)
+        if os.path.exists(task_model_path):
+            art = joblib.load(task_model_path)
+            model = art['model']
+            scaler = art['scaler']
+            feature_cols = art['feature_columns']
+            model_name = art.get('model_name', 'Model')
+            print(f" 🤖 Loaded Task 3 Model Artifact: {model_name} (from {os.path.basename(task_model_path)})")
+        elif os.path.exists(combined_model_path):
+            art = joblib.load(combined_model_path)
+            model_name, model = art['model_even_odd']
+            scaler = art['scaler']
+            feature_cols = art['feature_columns']
+            print(f" 🤖 Loaded Combined Model Artifact: {model_name} (from {os.path.basename(combined_model_path)})")
+        else:
+            print(f" ❌ Model artifact not found for {ticker}")
+            return None
 
-    pred_eo = (prob_even >= 0.50).astype(int)
-    confidence_score = np.maximum(prob_even, 1.0 - prob_even)
+        # 3. เตรียม Features สำหรับ Predict
+        X_test = df_test[feature_cols]
+        y_test_eo = df_test['Y_EvenOdd'].values
 
-    # 5. รวบรวมข้อมูลลง DataFrame
-    report_df = pd.DataFrame({
-        'Date': df_test['Date'],
-        'Actual_EvenOdd': y_test_eo,
-        'Pred_EvenOdd': pred_eo,
-        'Prob_Even': np.round(prob_even, 4),
-        'Confidence': np.round(confidence_score, 4),
-        'EvenOdd_Correct': (y_test_eo == pred_eo).astype(int),
-        'Vol_Ratio_5D': np.round(df_test['Vol_Ratio_5D'], 2) if 'Vol_Ratio_5D' in df_test.columns else 1.0,
-        'Overnight_Gap_%': np.round(df_test['Overnight_Gap'], 2) if 'Overnight_Gap' in df_test.columns else 0.0,
-        'Day_of_Week': df_test['Day_of_Week'],
-        'Is_Monday': df_test['Is_Monday'],
-        'Is_Friday': df_test['Is_Friday'],
-        'Month': df_test['Month'],
-        'Is_Dividend_Season': df_test['Is_Dividend_Season'],
-        'Is_Month_End': df_test['Is_Month_End']
-    })
+        # Scaling สำหรับโมเดลที่จำเป็น
+        if model_name in ['ANN', 'SVM', 'LogisticRegression'] or 'SVC' in str(type(model)) or 'MLP' in str(type(model)):
+            X_eval = scaler.transform(X_test.values)
+        else:
+            X_eval = X_test
+
+        # 4. Predict เลขคู่/คี่ และ Probability
+        if hasattr(model, 'predict_proba'):
+            prob_even = model.predict_proba(X_eval)[:, 1]
+        elif hasattr(model, 'decision_function'):
+            dfunc = model.decision_function(X_eval)
+            prob_even = 1.0 / (1.0 + np.exp(-dfunc))
+        else:
+            raw_pred = model.predict(X_eval)
+            prob_even = np.clip(raw_pred.astype(float), 0.0, 1.0)
+
+        pred_eo = (prob_even >= 0.50).astype(int)
+        confidence_score = np.maximum(prob_even, 1.0 - prob_even)
+
+        # 5. รวบรวมข้อมูลลง DataFrame
+        report_df = pd.DataFrame({
+            'Date': df_test['Date'],
+            'Actual_EvenOdd': y_test_eo,
+            'Pred_EvenOdd': pred_eo,
+            'Prob_Even': np.round(prob_even, 4),
+            'Confidence': np.round(confidence_score, 4),
+            'EvenOdd_Correct': (y_test_eo == pred_eo).astype(int),
+            'Vol_Ratio_5D': np.round(df_test['Vol_Ratio_5D'], 2) if 'Vol_Ratio_5D' in df_test.columns else 1.0,
+            'Overnight_Gap_%': np.round(df_test['Overnight_Gap'], 2) if 'Overnight_Gap' in df_test.columns else 0.0,
+            'Day_of_Week': df_test['Day_of_Week'],
+            'Is_Monday': df_test['Is_Monday'],
+            'Is_Friday': df_test['Is_Friday'],
+            'Month': df_test['Month'],
+            'Is_Dividend_Season': df_test['Is_Dividend_Season'],
+            'Is_Month_End': df_test['Is_Month_End']
+        })
+
 
     # 6. วิเคราะห์สาเหตุความผิดพลาดรายวัน
     report_df['Error_Reason'] = report_df.apply(classify_evenodd_error_reason, axis=1)
@@ -163,8 +194,8 @@ def analyze_evenodd_errors_for_ticker(ticker: str, test_csv: str, output_dir: st
     maj_eo = int(np.mean(y_test_eo) >= 0.5)
     majority_acc = accuracy_score(y_test_eo, np.full_like(y_test_eo, maj_eo)) * 100
 
-    print(f"\n📊 OVERALL TEST PERFORMANCE (ALL 185 DAYS):")
-    print(f"  - Model Winner       : {model_name}")
+    print(f"\n📊 OVERALL TEST PERFORMANCE (ALL {len(report_df)} DAYS / 3-FOLD WFV):")
+    print(f"  - Model Architecture : {model_name}")
     print(f"  - Test Accuracy      : {overall_acc:.2f}% (Beats Random 50/50 by {overall_acc - 50.0:+.2f}%)")
     print(f"  - Majority Baseline  : {majority_acc:.2f}% (Always {'EVEN' if maj_eo==1 else 'ODD'})")
     print(f"  - Precision / Recall : {overall_prec:.2f}% / {overall_rec:.2f}%")
@@ -183,12 +214,20 @@ def analyze_evenodd_errors_for_ticker(ticker: str, test_csv: str, output_dir: st
         print(f"  • {r_name:62s} : {cnt:2d} วัน ({pct:4.1f}%)")
     print(f"  -------------------------------------------------------------------------")
 
-    # 9. การวิเคราะห์ Selective Trading Strategy (Confidence Threshold Filtering)
-    print(f"\n💎 SELECTIVE PARITY STRATEGY (CONFIDENCE THRESHOLD FILTERING):")
-    print(f"  ------------------------------------------------------------------------------------------")
-    print(f"  Confidence Threshold | Executed Trades | Skipped Noise Days | Accuracy (%) | F1-Score (%)")
-    print(f"  ------------------------------------------------------------------------------------------")
-    
+    # 9. การวิเคราะห์ Quantitative Break-Even, Commission, Slippage & Max Drawdown (MDD)
+    initial_capital = 1_000_000
+    comm_pct_roundtrip = 0.157 * 1.07 * 2
+    approx_price = 240.0 if 'ADVANC' in ticker else 150.0
+    slippage_pct = (tick_size / approx_price) * 100.0
+    total_friction_pct = comm_pct_roundtrip + slippage_pct
+
+    print(f"\n💰 QUANTITATIVE BREAK-EVEN, COMMISSION & MAX DRAWDOWN (MDD) SIMULATION (DIGITAL PARITY CONTRACT):")
+    print(f"  (Commission: 0.157% + VAT 7% = 0.168% per side | Round-Trip = {comm_pct_roundtrip:.3f}% | Slippage = 1 Tick ({tick_size:.2f} บ. = {slippage_pct:.3f}%))")
+    print(f"  (Portfolio Capital Assumption = 1,000,000 THB | Contract: 1:1 Payout ±1.0% per trade | Execution: 16:00 -> 16:30 ATC)")
+    print(f"  --------------------------------------------------------------------------------------------------------------------------------------")
+    print(f"  Confidence Threshold | Trades | Skipped | Win Rate | Net Return (%) | Net PnL (บาท) | Max Drawdown (MDD) | Broker Fees (บ.) | Status")
+    print(f"  --------------------------------------------------------------------------------------------------------------------------------------")
+
     for conf_thresh in [0.50, 0.52, 0.54, 0.56]:
         mask = (confidence_score >= conf_thresh)
         n_trades = int(mask.sum())
@@ -196,16 +235,25 @@ def analyze_evenodd_errors_for_ticker(ticker: str, test_csv: str, output_dir: st
         if n_trades > 0:
             sub_y_true = y_test_eo[mask]
             sub_y_pred = pred_eo[mask]
-            win_rate = accuracy_score(sub_y_true, sub_y_pred) * 100
-            sub_f1 = f1_score(sub_y_true, sub_y_pred, zero_division=0) * 100
-            
-            label = f"Confidence >= {int(conf_thresh*100)}%"
-            if conf_thresh == 0.50:
-                label = "All Days (>= 50%)"
-            
-            rocket = " 🚀 [Noise Filtered]" if win_rate > overall_acc else ""
-            print(f"  {label:20s} | {n_trades:4d}/{total_days:3d} ({n_trades/total_days*100:4.1f}%) | {skipped:4d} days ({skipped/total_days*100:4.1f}%) | {win_rate:6.2f}%   | {sub_f1:6.2f}%{rocket}")
-    print(f"  ------------------------------------------------------------------------------------------")
+            win_rate = accuracy_score(sub_y_true, sub_y_pred) * 100.0
+
+            # Digital parity contract payoff: +1.0% for correct, -1.0% for incorrect
+            trade_outcomes = np.where(sub_y_true == sub_y_pred, 1.0, -1.0)
+            net_trade_returns = trade_outcomes - total_friction_pct
+
+            equity_curve = np.cumprod(1.0 + net_trade_returns / 100.0)
+            running_max = np.maximum.accumulate(equity_curve)
+            drawdowns = (equity_curve - running_max) / running_max
+            max_drawdown_pct = np.min(drawdowns) * 100.0
+
+            net_pnl = initial_capital * (equity_curve[-1] - 1.0)
+            net_ret_pct = (equity_curve[-1] - 1.0) * 100.0
+            total_fees = n_trades * (total_friction_pct / 100.0) * initial_capital
+
+            label = f"Confidence >= {int(conf_thresh*100)}%" if conf_thresh > 0.50 else "All Days (>= 50%)"
+            status = "❌ Broker Churn" if net_pnl <= 0 else "✅ Crushes Break-Even! 🚀"
+            print(f"  {label:20s} | {n_trades:4d}   | {skipped:4d}    | {win_rate:6.2f}%  | {net_ret_pct:+12.2f}% | {net_pnl:+11,.0f} ฿ | {max_drawdown_pct:16.2f}% | {total_fees:13,.0f} ฿ | {status}")
+    print(f"  --------------------------------------------------------------------------------------------------------------------------------------")
 
     # 10. Calendar Anomalies & Dividend Effects Breakdown
     print(f"\n📅 CALENDAR ANOMALIES & DIVIDEND EFFECTS ANALYSIS:")
@@ -252,14 +300,15 @@ def analyze_evenodd_errors_for_ticker(ticker: str, test_csv: str, output_dir: st
 
 
 def main():
-    data_dir = os.path.join(PROJECT_ROOT, "data")
-    tickers = {
-        'ADVANC': os.path.join(data_dir, 'ADVANC_test_2025_Nov_2026_Aug.csv'),
-        'KBANK': os.path.join(data_dir, 'KBANK_test_2025_Nov_2026_Aug.csv')
-    }
-
-    for ticker, test_csv in tickers.items():
-        analyze_evenodd_errors_for_ticker(ticker=ticker, test_csv=test_csv)
+    for ticker in ['ADVANC', 'KBANK']:
+        csv_path = os.path.join(CURRENT_DIR, f"error_analysis_{ticker}.csv")
+        if os.path.exists(csv_path):
+            oos_df = pd.read_csv(csv_path)
+            analyze_evenodd_errors_for_ticker(ticker=ticker, oos_df=oos_df)
+        else:
+            from run import main as run_main
+            run_main()
+            break
 
 
 if __name__ == "__main__":

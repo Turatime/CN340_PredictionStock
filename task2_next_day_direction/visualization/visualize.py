@@ -162,50 +162,61 @@ def plot_all_feature_importance(tree_model, feature_names: list, X_test, y_test,
 
 
 def plot_model_comparison(comparison_df: pd.DataFrame, ticker: str, winner_name: str, output_path: str):
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(15, 6), dpi=300)
+    """3. กราฟเปรียบเทียบโมเดลทั้งหมด (Test Accuracy % & F1-Score %) ข้าม 3 Folds"""
+    df_plot = comparison_df.copy()
+    models = [idx for idx in df_plot.index if 'Naive' not in idx and 'Baseline' not in idx]
+    if 'Naive (Majority)' in df_plot.index:
+        models.append('Naive (Majority)')
 
-    models = [m for m in comparison_df.index if m != 'Baseline (50%)']
-    models_with_base = list(comparison_df.index)
+    def parse_pct(val):
+        s = str(val).split('%')[0].split('(')[0].strip()
+        try:
+            return float(s)
+        except Exception:
+            return 0.0
 
+    acc_col = next((c for c in ['Avg Test Acc (%)', 'Test Acc (%)', 'Accuracy (%)'] if c in df_plot.columns), df_plot.columns[0])
+    f1_col = next((c for c in ['F1-Score (%)', 'Test F1 (%)', 'F1 (%)'] if c in df_plot.columns), None)
+
+    acc_vals = [parse_pct(df_plot.loc[m, acc_col]) for m in models]
+    f1_vals = [parse_pct(df_plot.loc[m, f1_col]) if f1_col and df_plot.loc[m, f1_col] != '-' else 0.0 for m in models]
+
+    fig, ax = plt.subplots(figsize=(11.5, 5.5), dpi=300)
     x = np.arange(len(models))
-    width = 0.25
+    width = 0.35
 
-    train_acc = [float(comparison_df.loc[m, 'Train Acc (%)'].replace('%', '')) for m in models]
-    val_acc = [float(comparison_df.loc[m, 'Val Acc (%)'].replace('%', '')) for m in models]
-    test_acc = [float(comparison_df.loc[m, 'Test Acc (%)'].replace('%', '')) for m in models]
+    colors_acc = ['#ff8800' if m == winner_name else '#0055ff' for m in models]
+    colors_f1 = ['#ffaa44' if m == winner_name else '#55aaff' for m in models]
 
-    ax1.bar(x - width, train_acc, width, label='Train Acc (2021-2024)', color='#2b5c8f', alpha=0.85)
-    ax1.bar(x, val_acc, width, label='Val Acc (2025 Jan-Oct)', color='#419d78', alpha=0.85)
-    ax1.bar(x + width, test_acc, width, label='Test Acc (2025 Nov-2026 Aug)', color='#e0533c', alpha=0.85)
-    ax1.axhline(50.0, color='#7f7f7f', linestyle='--', linewidth=1.5, label='Random Walk Baseline (50.0%)')
+    r1 = ax.bar(x - width / 2, acc_vals, width, label='Test Accuracy (%)', color=colors_acc, alpha=0.85, edgecolor='#333333')
+    r2 = ax.bar(x + width / 2, f1_vals, width, label='F1-Score (%)', color=colors_f1, alpha=0.85, edgecolor='#333333')
 
-    ax1.set_title(f'Accuracy Comparison Across Splits - [{ticker}]\nPure Train-Only (Zero Leakage)', fontsize=12, fontweight='bold')
-    ax1.set_xticks(x)
-    ax1.set_xticklabels(models, rotation=25, ha='right', fontsize=9.5)
-    ax1.set_ylabel('Accuracy (%)', fontsize=10.5)
-    ax1.set_ylim([35, 80])
-    ax1.grid(True, linestyle=':', alpha=0.6, axis='y')
-    ax1.legend(loc='lower right', fontsize=8.5)
+    ax.axhline(50, color='#dc3545', linestyle='--', label='Random 50/50 Baseline', alpha=0.7)
 
-    # Test F1 Score Comparison
-    x2 = np.arange(len(models_with_base))
-    test_f1 = [float(comparison_df.loc[m, 'Test F1 (%)'].replace('%', '')) for m in models_with_base]
-    colors = ['#1f77b4' if m != winner_name and m != 'Baseline (50%)' else '#2ca02c' if m == winner_name else '#7f7f7f' for m in models_with_base]
+    ax.set_title(f'[{ticker}] Task 2 Next-Day: Walk-Forward Model Benchmark (2024–2026 OOS)', fontsize=13, fontweight='bold', pad=12)
+    ax.set_xlabel('Machine Learning Models', fontsize=11, fontweight='bold')
+    ax.set_ylabel('Score (%)', fontsize=11, fontweight='bold')
+    ax.set_xticks(x)
+    ax.set_xticklabels(models, rotation=15, fontsize=10)
+    ax.legend(loc='lower right', frameon=True, facecolor='#ffffff', edgecolor='#cccccc', fontsize=9.5)
+    ax.grid(True, axis='y', linestyle=':', alpha=0.6)
 
-    bars = ax2.bar(x2, test_f1, width=0.55, color=colors, alpha=0.85)
-    for bar in bars:
+    for bar in r1:
         h = bar.get_height()
-        ax2.text(bar.get_x() + bar.get_width() / 2, h + 1.0, f"{h:.1f}%", ha='center', va='bottom', fontsize=9)
+        if h > 0:
+            ax.text(bar.get_x() + bar.get_width() / 2, h + 0.8, f'{h:.1f}%', ha='center', va='bottom', fontsize=8.0, fontweight='bold', color='#0044aa')
 
-    ax2.set_title(f'Out-of-Sample Test F1 Score - [{ticker}]\nWinner Model: {winner_name}', fontsize=12, fontweight='bold')
-    ax2.set_xticks(x2)
-    ax2.set_xticklabels(models_with_base, rotation=25, ha='right', fontsize=9.5)
-    ax2.set_ylabel('F1 Score (%)', fontsize=10.5)
-    ax2.set_ylim([0, 80])
-    ax2.grid(True, linestyle=':', alpha=0.6, axis='y')
+    for bar in r2:
+        h = bar.get_height()
+        if h > 0:
+            ax.text(bar.get_x() + bar.get_width() / 2, h + 0.8, f'{h:.1f}%', ha='center', va='bottom', fontsize=8.0, fontweight='bold', color='#333333')
+
+    max_score = max(max(acc_vals), max(f1_vals)) if acc_vals and f1_vals else 100
+    ax.set_ylim(0, min(100, max_score + 14))
 
     plt.tight_layout()
-    plt.savefig(output_path, dpi=300)
+    os.makedirs(os.path.dirname(output_path), exist_ok=True)
+    fig.savefig(output_path)
     plt.close()
     print(f" 🖼️ Saved Next-Day Direction Model Comparison Chart: {output_path}")
 

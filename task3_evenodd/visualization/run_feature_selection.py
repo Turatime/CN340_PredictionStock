@@ -30,17 +30,17 @@ def run_feature_selection_task3(ticker: str = "ADVANC"):
     print(f"🎲 [TASK 3: EVEN/ODD] FEATURE SELECTION & PRUNING PIPELINE: [{ticker}]")
     print("=" * 78)
 
-    train_csv = os.path.join(DATA_DIR, f"{ticker}_train_2021_2024.csv")
-    val_csv = os.path.join(DATA_DIR, f"{ticker}_val_2025_Jan_Oct.csv")
-    if not os.path.exists(val_csv):
-        val_csv = os.path.join(DATA_DIR, f"{ticker}_val_2025_jan_oct.csv")
-
-    df_train_raw = pd.read_csv(train_csv)
-    df_val_raw = pd.read_csv(val_csv)
+    full_csv = os.path.join(DATA_DIR, f"{ticker}_full_2021_2026.csv")
+    df_raw = pd.read_csv(full_csv)
 
     tick_size = 0.50 if ticker == "ADVANC" else 1.00
-    df_train = build_features(df_train_raw, tick_size=tick_size)
-    df_val = build_features(df_val_raw, tick_size=tick_size)
+    df_all = build_features(df_raw, tick_size=tick_size)
+
+    # ใช้กรอบ Walk-Forward Fold 1 Train Window (2021–2023) แบ่ง Inner Train (80%) และ Inner Val (20%)
+    df_f1_tr = df_all[(df_all['Date'] >= '2021-01-01') & (df_all['Date'] <= '2023-12-31')].copy()
+    split_idx = int(len(df_f1_tr) * 0.8)
+    df_train = df_f1_tr.iloc[:split_idx]
+    df_val = df_f1_tr.iloc[split_idx:]
 
     feature_cols = get_feature_columns(ticker).copy()
     output_path = os.path.join(PLOTS_DIR, f"{ticker}_rfe_importance_efficiency.png")

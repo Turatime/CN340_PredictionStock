@@ -8,102 +8,94 @@
 * **เกณฑ์ Tick Size ของ SET:**
   * **ADVANC:** Tick Size = **0.50 บาท** (Tick เป็นเลขคู่ คือลงท้าย .00 บาท, คี่ คือลงท้าย .50 บาท)
   * **KBANK:** Tick Size = **1.00 บาท** (Tick เป็นเลขคู่ คือจำนวนเต็มคู่, คี่ คือจำนวนเต็มคี่)
-* **ความท้าทายของโจทย์:** การสู้กับ Microstructure Noise ของช่วงปิดตลาด Call Market (ATC)
-* **มาตรวัดความแม่นยำ:** Accuracy (%), F1-Score (%) เทียบกับ Random 50/50 Baseline
+* **ความท้าทายของโจทย์:** การสู้กับ Microstructure Noise ของช่วงปิดตลาด Call Market (ATC) ซึ่งตามทฤษฎี Financial Econometrics พฤติกรรมการจับคู่คำสั่งซื้อขายในช่วงท้ายจะเข้าใกล้ Random Walk (50/50)
+* **มาตรวัดความแม่นยำ:** Accuracy (%), Precision (%), Recall (%), F1-Score (%) เทียบกับ Random 50/50 และ Naive Majority
 
 ---
 
-## 🛡️ 2. การป้องกัน Data Leakage & Overfitting
-* **การแบ่งชุดข้อมูลตามลำดับเวลา (Time Series Split):**
-  * **Train Set:** 2021-01-01 ถึง 2024-12-31 (968 วัน)
-  * **Validation Set:** 2025-01-01 ถึง 2025-10-31 (202 วัน) — ใช้คัดเลือกโมเดลและจูน Hyperparameters
-  * **Test Set:** 2025-11-01 ถึง 2026-08-31 (205 วัน) — ทดสอบ Out-of-Sample จริง
-* **Zero Data Leakage:**
-  * ราคาปิด $P_{16:30}$ ถูกแปลงเป็น Target อย่างเข้มงวดโดยไม่มีการรั่วไหลไปยัง Feature ล่วงหน้า
-  * `StandardScaler` ทำการ `fit` บนข้อมูลในอดีต (Train / Train+Val) เท่านั้น ไม่แตะ Test Set
-* **Overfitting Control:**
-  * ใช้ Regularized Shallow Models (ต้นไม้ลึก 3 ชั้น, Neural Network ชั้นเดียว 16 โหนด พร้อม L2 Weight Decay) เพื่อป้องกันการจำจำเพาะของสัญญาณรบกวน
+## 🛡️ 2. สถาปัตยกรรม Walk-Forward Validation & การป้องกัน Data Leakage
+โมเดลได้รับการปรับปรุงเป็น **3-Fold Rolling Window Walk-Forward Validation (WFV)**:
 
----
-
-## ⚙️ 3. Features เฉพาะที่ใช้ใน Task 3 (พร้อม Kaggle Solutions & Sample Weighting)
-* **Microstructure & Orderflow:** `Spread_VWAP`, `Vol_Ratio_5D`
-* **ATC Reversal & Shadows:** `Upper_Shadow`, `Lower_Shadow`, `Shadow_Ratio`, `Reversal_Pressure` (วัดส่วนต่าง VWAP × ไส้เทียนก่อนปิด ATC)
-* **Dividend Neutralization & Gap:** `Adj_Overnight_Gap` (ชดเชยเงินปันผลด้วย `Adj Close`), `Is_Dividend_Season`, `Is_Month_End`
-* **Volatility & Dynamics:** `Norm_Intraday_Range`, `Garman_Klass_Vol`, `ATR_14`, `BB_Bandwidth`, `Intraday_Return`, `Price_Velocity`, `Volat_5D`, `RSI_14`
-* **Sideways Denoising (López de Prado):** ใช้ **Return-Attributed Sample Weighting ($w_i$)** ลดน้ำหนักวันวิ่งแคบ $\le 1$ ช่อง เพื่อไม่ให้โมเดล Overfit สัญญาณรบกวน
-
----
-
-## 📊 4. ผลการทดสอบโมเดล (Benchmark Results - All 185 Test Days 100%)
-
-### 🔹 หุ้น ADVANC (Test Set: 185 วันเทรดเต็ม)
-| โมเดล | Train Acc (%) | Val Acc (%) | Test Acc (%) | Precision (%) | Recall (%) | F1-Score (%) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| 🏆 **SVM (Tuned C=1.5)** | 69.51% | 56.04% | **61.08%** | **59.87%** | **91.26%** | **72.31%** |
-| ANN (MLP) | 70.15% | 53.30% | 55.68% | 57.34% | 79.61% | 66.67% |
-| LogisticRegression | 58.23% | 60.99% | 55.14% | 55.43% | 99.03% | 71.08% |
-| CatBoost | 63.40% | 57.69% | 54.59% | 55.19% | 98.06% | 70.63% |
-| RandomForest | 68.67% | 57.14% | 54.05% | 54.95% | 97.09% | 70.18% |
-| XGBoost / HistGB | 64.77% | 51.10% | 52.43% | 54.39% | 90.29% | 67.88% |
-| *Naive (Majority - Even)* | *-* | *-* | *55.68%* | *-* | *-* | *-* |
-
-### 🔹 หุ้น KBANK (Test Set: 185 วันเทรดเต็ม)
-| โมเดล | Train Acc (%) | Val Acc (%) | Test Acc (%) | Precision (%) | Recall (%) | F1-Score (%) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| 🏆 **LogisticRegression** | 54.54% | 50.55% | **56.76%** | **56.89%** | **92.23%** | **70.37%** |
-| CatBoost | 64.14% | 50.00% | 53.51% | 55.48% | 83.50% | 66.67% |
-| RandomForest | 66.98% | 47.25% | 53.51% | 55.56% | 82.52% | 66.41% |
-| XGBoost / HistGB | 67.09% | 53.85% | 52.43% | 55.91% | 68.93% | 61.74% |
-| SVM | 64.87% | 54.40% | 52.43% | 56.41% | 64.08% | 60.00% |
-| ANN (MLP) | 66.98% | 52.20% | 48.11% | 53.54% | 51.46% | 52.48% |
-| *Naive (Majority - Even)* | *-* | *-* | *55.68%* | *-* | *-* | *-* |
-
----
-
-## 🖼️ 5. ภาพผลลัพธ์การวิเคราะห์ (Visualizations in `plots/`)
-* **Tick Parity Confusion Matrix & Accuracy Report:**
-  * [ADVANC Confusion Matrix](file:///Users/timemy/Desktop/CN340/Stock%20trading/task3_evenodd/plots/ADVANC_cm_evenodd.png)
-  * [KBANK Confusion Matrix](file:///Users/timemy/Desktop/CN340/Stock%20trading/task3_evenodd/plots/KBANK_cm_evenodd.png)
-* **All Influential Features Ranked (โชว์ฟีเจอร์ทั้งหมด):**
-  * [ADVANC Feature Importance](file:///Users/timemy/Desktop/CN340/Stock%20trading/task3_evenodd/plots/ADVANC_feature_importance_evenodd.png)
-  * [KBANK Feature Importance](file:///Users/timemy/Desktop/CN340/Stock%20trading/task3_evenodd/plots/KBANK_feature_importance_evenodd.png)
-* **Model Comparison Benchmark:**
-  * [ADVANC Model Comparison](file:///Users/timemy/Desktop/CN340/Stock%20trading/task3_evenodd/plots/ADVANC_model_comparison.png)
-  * [KBANK Model Comparison](file:///Users/timemy/Desktop/CN340/Stock%20trading/task3_evenodd/plots/KBANK_model_comparison.png)
-
-* **Feature Selection & Pruning Trajectory (RFE Importance Efficiency):**
-  * [ADVANC RFE Importance Efficiency](file:///Users/timemy/Desktop/CN340/Stock%20trading/task3_evenodd/plots/ADVANC_rfe_importance_efficiency.png)
-  * [KBANK RFE Importance Efficiency](file:///Users/timemy/Desktop/CN340/Stock%20trading/task3_evenodd/plots/KBANK_rfe_importance_efficiency.png)
-
----
-
-## 🚀 6. วิธีรันคำสั่ง
-```bash
-# รัน Train, Validation, Test และสร้างภาพวิเคราะห์ทั้งหมด
-python run.py
-
-# รัน Unified Feature Importance & RFE Pruning Pipeline
-python run_feature_selection.py
-
-# รัน Diagnostic Error Analysis & Selective Parity (Microstructure Noise Filtering & Calendar Effects)
-python analyze_backtest_errors.py
+```
+[ข้อมูลเต็ม 2021-2026: 1,375 วันเทรด]
+  │
+  ├─ Fold 1: Train 2021-2023 (~705 วัน)  ──► Test OOS: 2024 (243 วัน) [สภาวะ Post-COVID Recovery / Inflation Shock]
+  ├─ Fold 2: Train 2022-2024 (~727 วัน)  ──► Test OOS: 2025 (242 วัน) [สภาวะ Bear to Bull Transition]
+  └─ Fold 3: Train 2023-2025 (~728 วัน)  ──► Test OOS: 2026 (165 วัน) [สภาวะ High Interest Rate & Late Bull]
+  ─────────────────────────────────────────────────────────────────────────────
+  🌟 รวมระยะเวลาทดสอบ Out-of-Sample ต่อเนื่อง: 650 วันเทรด (2024 - 2026) โดยไม่มีช่องว่าง
 ```
 
+### กลไกป้องกัน Data Leakage และ Look-ahead Bias:
+1. **Model Selection via Inner Validation:**
+   * ในแต่ละ Fold แบ่งชุด Train (~725 วัน) เป็น Inner Train (80%) และ Inner Val (20%)
+   * คัดเลือก Winner Model จากผลลัพธ์บน Inner Val เท่านั้น
+   * Retrain Winner Model บน Full Train Window ก่อนนำไป Predict บนชุด Test Fold นั้นเพียง **ครั้งเดียว**
+2. **Causal Indicator Pre-computation:**
+   * ตัวชี้วัดคำนวณแบบ Causal บน Full Series ก่อนแบ่งตาม Date Boundaries จึงไม่มีการเสียแถว Warmup ในช่วงต้นปีของ Test Set
+3. **Regularization Against Noise:**
+   * ใช้ Regularized Models ตื้น (Depth 3, L2 weight decay) เพื่อป้องกันการจดจำสัญญาณรบกวนช่วง ATC
+
 ---
 
-## 🎲 7. Diagnostic Error Analysis & Selective Parity (`analyze_backtest_errors.py`)
-1. **Selective Parity Strategy (Microstructure Noise Filtering):**
-   * กรองวันที่มีระดับ Microstructure Noise สูงเกินไป (Near Random Walk 50/50) ออกจากระบบ
-   * เข้าทำเฉพาะวันที่โมเดลมีความมั่นใจ Parity $P(\text{Even}) \ge 52\% - 55\%$
-   * **ผลลัพธ์เชิงประจักษ์:**
-     * **KBANK:** ความแม่นยำเพิ่มขึ้นจาก 52.97% เป็น **55.17% – 56.25%** (F1-score เพิ่มขึ้นสู่ **68.29% – 69.57%**)
-     * **ADVANC:** รักษาระดับความแม่นยำ 57.89% พร้อม F1-score สูงถึง **72.73% – 72.88%**
-2. **Calendar Anomalies & Dividend Effects:**
-   * **Dividend Season (XD Period):** ความแม่นยำของ KBANK พุ่งขึ้นเป็น **60.76%** (เทียบกับวันปกติ 47.17%) เนื่องจากการปรับสมดุลราคา Tick Size หลังปันผล
-   * **Monday Effect:** ความแม่นยำสูงขึ้นเป็น **56.76% – 59.46%**
-   * **Month-End Window Dressing:** ความแม่นยำในวันสิ้นเดือนของ ADVANC อยู่ที่ **64.10%** (เทียบกับวันปกติ 56.16%)
-3. **Diagnostic Error Classification:**
-   * จำแนกสาเหตุของการทายผิดพลาด: Microstructure Noise ช่วง ATC (37.2% - 48.3%), การบิดเบือนสัดส่วน Tick ช่วงปันผล XD (35.6% - 47.4%), และสภาพคล่องเบาบางช่วง ATC (19.5% - 28.2%) พร้อมบันทึกไฟล์รายงาน `backtest/error_analysis_{TICKER}.csv`
+## ⚙️ 3. Features เฉพาะที่ใช้ใน Task 3
+* **Microstructure & Orderflow:** `Spread_VWAP`, `Vol_Ratio_5D`
+* **ATC Reversal & Shadows:** `Upper_Shadow`, `Lower_Shadow`, `Shadow_Ratio`, `Reversal_Pressure` (ส่วนต่าง VWAP × ไส้เทียนก่อนปิด ATC)
+* **Dividend Neutralization & Gap:** `Adj_Overnight_Gap` (ชดเชยเงินปันผลด้วย `Adj Close`), `Is_Dividend_Season`, `Is_Month_End`
+* **Volatility & Dynamics:** `Norm_Intraday_Range`, `Garman_Klass_Vol`, `ATR_14`, `BB_Bandwidth`, `Intraday_Return`, `Price_Velocity`, `Volat_5D`, `RSI_14`
 
+---
 
+## 📊 4. ผลการทดสอบ 3-Fold Walk-Forward Validation (Benchmark Results)
+
+### 🔹 หุ้น ADVANC (Out-of-Sample รวม 650 วันเทรด: 2024 - 2026)
+| Fold / ช่วงเวลา | สภาวะตลาด | โมเดลผู้ชนะ (Inner Val) | Test Acc (%) | F1-Score (%) | Precision (%) | Recall (%) | Naive Majority (%) |
+| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| **Fold 1 (2024)** | Recovery & Inflation Shock | 🏆 CatBoost | **51.44%** | **65.70%** | 50.90% | 92.62% | 50.21% |
+| **Fold 2 (2025)** | Bear to Bull Transition | 🏆 ANN (MLP) | **48.76%** | **48.33%** | 59.79% | 40.56% | 59.09% |
+| **Fold 3 (2026)** | High Interest & Late Bull | 🏆 LogisticRegression | **52.12%** | **65.20%** | 53.24% | 84.09% | 53.33% |
+| **⭐ Mean ± Std** | **ภาพรวม 3 สภาวะตลาด** | **Adaptive Winner** | **50.77 ± 1.78%** | **59.74%** | **54.64%** | **72.42%** | **54.21%** |
+
+### 🔹 หุ้น KBANK (Out-of-Sample รวม 650 วันเทรด: 2024 - 2026)
+| Fold / ช่วงเวลา | สภาวะตลาด | โมเดลผู้ชนะ (Inner Val) | Test Acc (%) | F1-Score (%) | Precision (%) | Recall (%) | Naive Majority (%) |
+| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| **Fold 1 (2024)** | Recovery & Inflation Shock | 🏆 LogisticRegression | **39.09%** | **48.97%** | 34.30% | 85.54% | 34.16% |
+| **Fold 2 (2025)** | Bear to Bull Transition | 🏆 XGBoost | **45.04%** | **29.63%** | 46.67% | 21.71% | 46.69% |
+| **Fold 3 (2026)** | High Interest & Late Bull | 🏆 ANN (MLP) | **52.12%** | **56.83%** | 57.14% | 56.52% | 44.24% |
+| **⭐ Mean ± Std** | **ภาพรวม 3 สภาวะตลาด** | **Adaptive Winner** | **45.42 ± 6.52%** | **45.14%** | **46.04%** | **54.59%** | **41.70%** |
+
+---
+
+## 🎲 5. Diagnostic Error Analysis & Selective Parity
+การทดสอบบน OOS 650 วัน ยืนยันสัจธรรมทางเศรษฐศาสตร์การเงินว่า ในระดับเศษสตางค์ (Microstructure Tick) ช่วง ATC มีความเป็น Random Walk สูงมาก:
+
+### กลยุทธ์ Selective Parity (Confidence Threshold Filtering):
+* เมื่อใช้เกณฑ์กรองความมั่นใจ Confidence $\ge$ 56%:
+  * **KBANK:** F1-Score ดีดตัวขึ้นจาก 45.62% เป็น **54.71%** โดยคัดวันที่มีความผันผวนสุ่มไร้สาระ (Noise Days) ออกถึง 361 วัน (55.5%)
+
+### พฤติกรรมตามปฏิทิน (Calendar & Seasonal Effects):
+* **Month-End Institutional Window Dressing (วันที่ $\ge$ 25):**
+  * หุ้น **ADVANC** มี Parity Accuracy ในช่วงสิ้นเดือนสูงถึง **58.87%** (เทียบกับวันปกติ 48.33%) สะท้อนว่าแรงซื้อปิดพอร์ตของสถาบันทำให้ราคาปิดกระจุกตัวอย่างมีแบบแผน
+* **Dividend XD Anomaly:**
+  * ฤดูกาล XD บิดเบือนระดับเศษทศนิยม ทำให้ความแม่นยำลดลงเป็นสาเหตุหลักใน 44.7% ของวันที่ทำนายผิด
+
+---
+
+## 🖼️ 6. ภาพผลลัพธ์การวิเคราะห์ (Visualizations in `plots/`)
+* **Tick Parity Confusion Matrix & Accuracy Report:**
+  * [ADVANC Confusion Matrix](plots/ADVANC_cm_evenodd.png)
+  * [KBANK Confusion Matrix](plots/KBANK_cm_evenodd.png)
+* **Model Benchmark Comparison Across Folds:**
+  * [ADVANC Model Comparison](plots/ADVANC_model_comparison.png)
+  * [KBANK Model Comparison](plots/KBANK_model_comparison.png)
+* **RFE Feature Importance Trajectory:**
+  * [ADVANC RFE Efficiency](plots/ADVANC_rfe_importance_efficiency.png)
+  * [KBANK RFE Efficiency](plots/KBANK_rfe_importance_efficiency.png)
+
+---
+
+## 🚀 7. วิธีรันคำสั่ง
+```bash
+# รัน 3-Fold Rolling Walk-Forward Pipeline ครบทั้ง 2 หุ้น
+python run.py
+```

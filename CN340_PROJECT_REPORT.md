@@ -99,16 +99,23 @@ Step 17: ใส่ครบทุกตัว (All Features)  --> Val Acc = 64.8
 
 ---
 
-### 7. การแบ่ง Test Case / Validation (Evaluation Split)
+### 7. การแบ่ง Test Case / Validation (Evaluation Split & 3-Fold Walk-Forward)
 
-ตามหลักการของ Time-Series Machine Learning **ห้ามทำการสุ่มแถว (Random Shuffle K-Fold)** โดยเด็ดขาด เพราะจะเกิด Data Leakage เราจึงใช้เทคนิค **Walk-Forward Chronological Split** แบ่งข้อมูลตามแกนเวลา 3 ช่วงดังนี้:
+ตามหลักการของ Time-Series Financial Machine Learning **ห้ามทำการสุ่มแถว (Random Shuffle K-Fold)** โดยเด็ดขาด เพราะจะเกิด Data Leakage และ Look-ahead Bias ระบบจึงใช้มาตรฐาน **3-Fold Rolling Window Walk-Forward Validation (WFV)** จำลองการเทรดจริงต่อเนื่อง 3 ปีเต็ม:
 
-1. **Train Set (2021-01-01 ถึง 2024-12-31):** 4 ปีเต็ม (~960 วันทำการ)  
-   $\rightarrow$ ให้โมเดลเรียนรู้โครงสร้างตลาด แนวโน้มเศรษฐกิจมหภาค และความผันผวนในระยะยาว
-2. **Validation Set (2025-01-01 ถึง 2025-10-31):** 10 เดือน (~200 วันทำการ)  
-   $\rightarrow$ ใช้สำหรับคัดเลือก Features (Forward Selection / Plateau Analysis), จูน Hyperparameters, และตรวจจับอาการ Overfitting
-3. **Test Set (2025-11-01 ถึง 2026-08-31):** 10 เดือน (178 วันใน Task 1 / 185 วันใน Task 2 & 3 หลังตัด Warm-up บริสุทธิ์ 100%)  
-   $\rightarrow$ ข้อสอบชุดสุดท้ายที่จำลองโลกความเป็นจริง (Out-of-Sample Final Evaluation) โมเดลจะไม่เคยเห็นข้อมูลนี้มาก่อนจนกว่าจะวัดผลรอบสุดท้าย
+```
+[ข้อมูลเต็ม 2021-2026: ~1,375 วันทำการ]
+  ├─ Fold 1: Train 2021-2023 (~705 วัน) ──► Test Out-of-Sample: 2024 (243 วัน) [Post-COVID & Inflation]
+  ├─ Fold 2: Train 2022-2024 (~727 วัน) ──► Test Out-of-Sample: 2025 (242 วัน) [Transition & Steady Expansion]
+  └─ Fold 3: Train 2023-2025 (~728 วัน) ──► Test Out-of-Sample: 2026 (164-165 วัน) [High Interest & Late Bull]
+  ───────────────────────────────────────────────────────────────────────────
+  🌟 รวมระยะเวลา Out-of-Sample จริงต่อเนื่อง: 649 - 650 วันเทรด (2024 - 2026) ไร้รอยต่อ
+```
+
+#### กลไกป้องกัน Data Leakage และ Look-ahead Bias 3 ชั้น:
+1. **Inner Validation Model Selection:** ในแต่ละ Fold แบ่ง Train (~725 วัน) เป็น Inner Train (80%) และ Inner Val (20%) เพื่อคัดเลือก Best Model จากนั้น Retrain บน Full Train และทดสอบ Test Set เพียง **ครั้งเดียว**
+2. **Causal Indicator Pre-computation:** คำนวณ Features ย้อนหลังบน Full Series ก่อนแบ่งช่วงเวลา จึงไม่มีข้อมูลในอนาคตหลุดข้าม และไม่สูญเสียแถวต้นปีใน Test Set
+3. **Scaling Boundary:** ฟิต `StandardScaler` บน Train Window เท่านั้น แล้วนำไป Transform บน Test Set
 
 ---
 

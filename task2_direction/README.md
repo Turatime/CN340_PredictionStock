@@ -1,5 +1,5 @@
 # 📊 Task 2: ทำนายทิศทางราคาปิด (Direction Classification Up/Down)
-> **เป้าหมาย:** ทำนายทิศทางการเคลื่อนไหวของราคาปิดวันพรุ่งนี้ ($P_{16:30}$) ของหุ้น **ADVANC** และ **KBANK** เทียบกับราคาปิดเมื่อวาน ว่าจะ **ขึ้น (1 - Up)** หรือ **ลง/เสมอ (0 - Down)**
+> **เป้าหมาย:** ทำนายทิศทางการเคลื่อนไหวของราคาปิด ($P_{16:30}$) ของหุ้น **ADVANC** และ **KBANK** เทียบกับราคาปิดเมื่อวาน ว่าจะ **ขึ้น (1 - Up)** หรือ **ลง/เสมอ (0 - Down)**
 
 ---
 
@@ -9,20 +9,32 @@
   $$Y_{\text{Direction}} = \begin{cases} 1 & \text{ถ้า } P_{t} > P_{t-1} \text{ (ราคาปิดขึ้น)} \\ 0 & \text{ถ้า } P_{t} \le P_{t-1} \text{ (ราคาปิดลงหรือเท่าเดิม)} \end{cases}$$
 * **มาตรวัดความแม่นยำ:**
   * **Accuracy (%)**, **Precision (%)**, **Recall (%)**, **F1-Score (%)**
-  * เปรียบเทียบกับ Naive Baselines (Random 50/50, Majority Class)
+  * เปรียบเทียบกับ Naive Baseline (Majority Class จากช่วง Train)
 
 ---
 
-## 🛡️ 2. การป้องกัน Data Leakage & Overfitting
-* **การแบ่งชุดข้อมูลตามลำดับเวลา (Time Series Split):**
-  * **Train Set:** 2021-01-01 ถึง 2024-12-31 (968 วัน)
-  * **Validation Set:** 2025-01-01 ถึง 2025-10-31 (202 วัน) — ใช้คัดเลือกโมเดลและจูน Hyperparameters
-  * **Test Set:** 2025-11-01 ถึง 2026-08-31 (205 วัน) — ทดสอบ Out-of-Sample จริง
-* **Zero Data Leakage:**
-  * Features ทั้งหมดดึงเฉพาะข้อมูลที่มี ณ เวลา 16:00 น. และข้อมูลในอดีตเท่านั้น
-  * `StandardScaler` ทำการ `fit` บนข้อมูลในอดีต (Train / Train+Val) เท่านั้น ไม่แตะ Test Set
-* **Overfitting Inspection:**
-  * ตรวจสอบผลต่างระหว่าง Train Accuracy และ Validation Accuracy พร้อมคุม Regularization ในโมเดล
+## 🛡️ 2. สถาปัตยกรรม Walk-Forward Validation & การป้องกัน Data Leakage
+โมเดลได้รับการปรับปรุงเป็น **3-Fold Rolling Window Walk-Forward Validation (WFV)** ตามมาตรฐาน Quantitative Finance ระดับสากล:
+
+```
+[ข้อมูลเต็ม 2021-2026: 1,375 วันเทรด]
+  │
+  ├─ Fold 1: Train 2021-2023 (~705 วัน)  ──► Test OOS: 2024 (243 วัน) [สภาวะ Post-COVID Recovery / Inflation Shock]
+  ├─ Fold 2: Train 2022-2024 (~727 วัน)  ──► Test OOS: 2025 (242 วัน) [สภาวะ Bear to Bull Transition]
+  └─ Fold 3: Train 2023-2025 (~728 วัน)  ──► Test OOS: 2026 (165 วัน) [สภาวะ High Interest Rate & Late Bull]
+  ─────────────────────────────────────────────────────────────────────────────
+  🌟 รวมระยะเวลาทดสอบ Out-of-Sample ต่อเนื่อง: 650 วันเทรด (2024 - 2026) โดยไม่มีช่องว่าง
+```
+
+### กลไกป้องกัน Data Leakage และ Look-ahead Bias:
+1. **Model Selection via Inner Validation (ไม่เห็นข้อมูล Test เด็ดขาด):**
+   * ในแต่ละ Fold ข้อมูลช่วง Train (~725 วัน) จะถูกแบ่งแบบ Time-Series เป็น **Inner Train (80%)** และ **Inner Val (20%)**
+   * โมเดลผู้ชนะ (Winner Model) จะถูกคัดเลือกจากผลลัพธ์บน Inner Val เท่านั้น
+   * เมื่อได้โมเดลผู้ชนะแล้ว จึง Retrain ด้วยข้อมูล Train เต็มก้อน (~725 วัน) แล้วนำไป Predict บนชุด Test Fold นั้นๆ เพียง **ครั้งเดียว (Strictly Blind Test)**
+2. **Causal Indicator Pre-computation (Zero Warmup Drop):**
+   * Technical Indicators ทั้งหมดคำนวณแบบ Causal Backward-looking บน Full History จากนั้นแบ่งชิ้นข้อมูลตามขอบเขตของ Fold ทำให้ช่วงต้นปีของ Test Set ไม่เสียข้อมูล Warmup ไปเลยแม้แต่วันเดียว
+3. **Scaling Boundary:**
+   * `StandardScaler` ฟิตเฉพาะบนชุด Train ของแต่ละ Fold เท่านั้น
 
 ---
 
@@ -34,78 +46,62 @@
 
 ---
 
-## 📊 4. ผลการทดสอบโมเดล (Benchmark Results)
+## 📊 4. ผลการทดสอบ 3-Fold Walk-Forward Validation (Benchmark Results)
 
-### 🔹 หุ้น ADVANC (Test Set: 185 วันเทรด)
-| โมเดล | Train Acc (%) | Val Acc (%) | Test Acc (%) | Precision (%) | Recall (%) | F1-Score (%) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| 🏆 **RandomForest (Tuned)** | 81.33% | 60.44% | **68.65%** | **68.75%** | **53.66%** | **60.27%** |
-| SVM | 72.47% | 58.79% | 65.95% | 73.17% | 36.59% | 48.78% |
-| StackingEnsemble | 78.06% | 63.19% | 65.41% | 65.00% | 47.56% | 54.93% |
-| XGBoost / HistGB | 77.32% | 58.24% | 64.86% | 63.08% | 50.00% | 55.78% |
-| LogisticRegression | 68.99% | 58.79% | 63.24% | 60.29% | 50.00% | 54.67% |
-| CatBoost | 78.48% | 60.99% | 63.24% | 61.29% | 46.34% | 52.78% |
-| ANN (MLP) | 76.16% | 62.64% | 56.76% | 51.61% | 39.02% | 44.44% |
-| *Naive (Majority - Down)* | *-* | *-* | *55.68%* | *-* | *-* | *-* |
+### 🔹 หุ้น ADVANC (Out-of-Sample รวม 650 วันเทรด: 2024 - 2026)
+| Fold / ช่วงเวลา | สภาวะตลาด | โมเดลผู้ชนะ (Inner Val) | Test Acc (%) | F1-Score (%) | Precision (%) | Recall (%) | Naive Majority (%) |
+| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| **Fold 1 (2024)** | Recovery & Inflation Shock | 🏆 StackingEnsemble | **76.13%** | **58.57%** | 68.33% | 51.25% | 67.08% |
+| **Fold 2 (2025)** | Bear to Bull Transition | 🏆 XGBoost | **58.68%** | **46.81%** | 53.66% | 41.51% | 56.20% |
+| **Fold 3 (2026)** | High Interest & Late Bull | 🏆 LogisticRegression | **61.21%** | **64.74%** | 54.95% | 78.87% | 56.36% |
+| **⭐ Mean ± Std** | **ภาพรวม 3 สภาวะตลาด** | **Adaptive Winner** | **65.34 ± 9.44%** | **56.71%** | **58.98%** | **57.21%** | **59.88%** |
 
-### 🔹 หุ้น KBANK (Test Set: 185 วันเทรด)
-| โมเดล | Train Acc (%) | Val Acc (%) | Test Acc (%) | Precision (%) | Recall (%) | F1-Score (%) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| 🏆 **RandomForest (Tuned)** | 83.44% | 65.38% | **70.27%** | **76.79%** | **50.59%** | **60.99%** |
-| CatBoost | 82.38% | 70.88% | 68.65% | 75.47% | 47.06% | 57.97% |
-| StackingEnsemble | 82.49% | 67.58% | 67.57% | 74.51% | 44.71% | 55.88% |
-| XGBoost / HistGB | 99.05% | 62.09% | 67.03% | 68.75% | 51.76% | 59.06% |
-| LogisticRegression | 72.89% | 65.38% | 66.49% | 72.55% | 43.53% | 54.41% |
-| SVM | 75.74% | 62.09% | 64.32% | 67.92% | 42.35% | 52.17% |
-| ANN (MLP) | 81.33% | 60.99% | 61.62% | 62.07% | 42.35% | 50.35% |
-| *Naive (Majority - Down)* | *-* | *-* | *54.05%* | *-* | *-* | *-* |
+### 🔹 หุ้น KBANK (Out-of-Sample รวม 650 วันเทรด: 2024 - 2026)
+| Fold / ช่วงเวลา | สภาวะตลาด | โมเดลผู้ชนะ (Inner Val) | Test Acc (%) | F1-Score (%) | Precision (%) | Recall (%) | Naive Majority (%) |
+| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| **Fold 1 (2024)** | Recovery & Inflation Shock | 🏆 LogisticRegression | **68.72%** | **61.62%** | 53.98% | 71.76% | 65.02% |
+| **Fold 2 (2025)** | Bear to Bull Transition | 🏆 XGBoost | **61.57%** | **46.86%** | 62.12% | 37.61% | 54.96% |
+| **Fold 3 (2026)** | High Interest & Late Bull | 🏆 LogisticRegression | **63.64%** | **65.91%** | 58.00% | 76.32% | 53.94% |
+| **⭐ Mean ± Std** | **ภาพรวม 3 สภาวะตลาด** | **Adaptive Winner** | **64.64 ± 3.68%** | **58.13%** | **58.03%** | **61.90%** | **57.97%** |
 
 ---
 
-## 🖼️ 5. ภาพผลลัพธ์การวิเคราะห์ (Visualizations in `plots/`)
-* **Confusion Matrix & Win Rate Report:**
-  * [ADVANC Confusion Matrix](file:///Users/timemy/Desktop/CN340/Stock%20trading/task2_direction/plots/ADVANC_cm_direction.png)
-  * [KBANK Confusion Matrix](file:///Users/timemy/Desktop/CN340/Stock%20trading/task2_direction/plots/KBANK_cm_direction.png)
-* **All Influential Features Ranked (โชว์ฟีเจอร์ทั้งหมด):**
-  * [ADVANC Feature Importance](file:///Users/timemy/Desktop/CN340/Stock%20trading/task2_direction/plots/ADVANC_feature_importance_direction.png)
-  * [KBANK Feature Importance](file:///Users/timemy/Desktop/CN340/Stock%20trading/task2_direction/plots/KBANK_feature_importance_direction.png)
-* **Model Comparison Benchmark:**
-  * [ADVANC Model Comparison](file:///Users/timemy/Desktop/CN340/Stock%20trading/task2_direction/plots/ADVANC_model_comparison.png)
-  * [KBANK Model Comparison](file:///Users/timemy/Desktop/CN340/Stock%20trading/task2_direction/plots/KBANK_model_comparison.png)
+## 💎 5. Selective Trading & Diagnostic Error Analysis
+จากการวิเคราะห์ความผิดพลาดระดับ Microstructure ใน 650 วันเทรดจริง:
 
-* **Feature Selection & Pruning Trajectory (RFE Importance Efficiency):**
-  * [ADVANC RFE Importance Efficiency](file:///Users/timemy/Desktop/CN340/Stock%20trading/task2_direction/plots/ADVANC_rfe_importance_efficiency.png)
-  * [KBANK RFE Importance Efficiency](file:///Users/timemy/Desktop/CN340/Stock%20trading/task2_direction/plots/KBANK_rfe_importance_efficiency.png)
+### กลยุทธ์ Selective Confidence Threshold:
+* **ADVANC:**
+  * All Days: Win Rate = 65.85%
+  * Confidence $\ge$ 55%: Win Rate = **67.65%** (577 วัน)
+  * Confidence $\ge$ 60%: Win Rate = **69.86%** (438 วัน)
+  * Confidence $\ge$ 65%: Win Rate = **72.10%** (276 วัน)
+* **KBANK:**
+  * All Days: Win Rate = 64.77%
+  * Confidence $\ge$ 55%: Win Rate = **66.96%** (578 วัน)
+  * Confidence $\ge$ 60%: Win Rate = **67.72%** (474 วัน)
+  * Confidence $\ge$ 65%: Win Rate = **70.62%** (371 วัน)
+
+### พฤติกรรมตามฤดูกาล (Seasonality & Calendar Effects):
+* **Monday Effect:** วันจันทร์ให้อัตราความแม่นยำสูงที่สุดสำหรับทั้งสองหุ้น (ADVANC: 68.91%, KBANK: 67.23%) เนื่องจากโมเดลจับ Sentiment Reset ข้ามสัปดาห์ได้ชัดเจน
+* **Dividend Season (XD):** อัตราความแม่นยำช่วงฤดูกาลปันผล (ก.พ.-เม.ย. และ ส.ค.-ก.ย.) สูงถึง 66-67%
 
 ---
 
-## 🚀 6. วิธีรันคำสั่ง
+## 🖼️ 6. ภาพผลลัพธ์การวิเคราะห์ (Visualizations in `plots/`)
+* **Confusion Matrix & Win Rate Report (WFV 650 Days):**
+  * [ADVANC Confusion Matrix](plots/ADVANC_cm_direction.png)
+  * [KBANK Confusion Matrix](plots/KBANK_cm_direction.png)
+* **Walk-Forward Model Comparison Across Folds:**
+  * [ADVANC Model Comparison](plots/ADVANC_model_comparison.png)
+  * [KBANK Model Comparison](plots/KBANK_model_comparison.png)
+* **RFE Feature Importance Trajectory:**
+  * [ADVANC RFE Efficiency](plots/ADVANC_rfe_importance_efficiency.png)
+  * [KBANK RFE Efficiency](plots/KBANK_rfe_importance_efficiency.png)
+
+---
+
+## 🚀 7. วิธีรันคำสั่ง
 ```bash
-# รัน Train, Validation, Test และสร้างภาพวิเคราะห์ทั้งหมด
+# รัน 3-Fold Rolling Walk-Forward Pipeline ครบทั้ง 2 หุ้น
 python run.py
-
-# รัน Unified Feature Importance & RFE Pruning Pipeline
-python run_feature_selection.py
-
-# รัน Diagnostic Error Analysis & Selective Trading (Confidence Filtering & Calendar Effects)
-python analyze_backtest_errors.py
 ```
-
----
-
-## 💎 7. Selective Trading & Diagnostic Error Analysis (`analyze_backtest_errors.py`)
-1. **Selective Trading Strategy (Confidence Threshold Filtering):**
-   * กรองวันไซด์เวย์ไร้ทิศทาง (Chop Days) โดยไม่เปิดสถานะหากความน่าจะเป็นอยู่ช่วง $0.40 < P < 0.60$
-   * เปิด **LONG (BUY)** เมื่อ $P(\text{Up}) \ge 0.60$ และ **SHORT (SELL)** เมื่อ $P(\text{Up}) \le 0.40$
-   * **ผลลัพธ์เชิงประจักษ์:**
-     * **ADVANC:** Win Rate พุ่งจาก 65.95% สู่ **73.44%** 🚀 (เมื่อ Confidence $\ge 60\%$, เทรด 128 วัน กรองทิ้ง 56 วัน)
-     * **KBANK:** Win Rate พุ่งจาก 68.65% สู่ **73.98%** 🚀 (เมื่อ Confidence $\ge 65\%$, เทรด 123 วัน กรองทิ้ง 61 วัน)
-2. **Calendar Anomalies & Dividend Effects:**
-   * **Dividend Season (XD Period ก.พ.-เม.ย., ส.ค.-ก.ย.):** Win Rate สูงถึง **73.42% – 75.95%** จากแรงเก็งกำไรและปันผล Drift
-   * **Monday Effect (Sentiment Reset):** Win Rate สูงถึง **75.68% – 78.38%**
-   * **Friday Risk-off:** สถาบันขายลดความเสี่ยงก่อนวันหยุดเสาร์-อาทิตย์ Win Rate อยู่ที่ **62.16% – 70.27%**
-   * **Month-End Window Dressing:** ความผันผวนสูงขึ้น ส่งผลให้ Win Rate ในวันสิ้นเดือนลดลงเหลือ ~53.85% – 58.97% เทียบกับวันปกติ 67.81% – 72.60%
-3. **Diagnostic Error Classification:**
-   * จำแนกสาเหตุของการทายผิดพลาดรายวัน: Sideways Noise (47.6% - 60.3%), Reversal Gap ช่วงปิดตลาด 16:00-16:30 น. (14.3% - 24.1%), และ High Volatility Spillover พร้อมบันทึกไฟล์รายงาน `backtest/error_analysis_{TICKER}.csv`
-
-

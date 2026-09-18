@@ -204,7 +204,7 @@ TASK1_ADVANC_FEATURES = [
 ]
 
 
-# KBANK: คัดกรอง Noise ตัดตัวแปรซ้ำซ้อนออก แล้วเน้น Trend, Momentum, Moving Averages และ Volatility (Test MAE ลดเหลือ 1.58 บ.)
+# KBANK: คัดกรอง Noise ตัดตัวแปรซ้ำซ้อนออก แล้วเน้น Trend, Momentum, Moving Averages และ Volatility
 TASK1_KBANK_FEATURES = [
     'Dist_EMA5', 'Dist_EMA10', 'Dist_EMA20', 'EMA_Cross_5_20',
     'BB_PercentB', 'BB_Bandwidth', 'Volat_5D', 'Volat_20D',

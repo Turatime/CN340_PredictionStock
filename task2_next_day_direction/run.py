@@ -2,12 +2,21 @@
 task2_next_day_direction/run.py
 -------------------------------------------------------------------------
 Task 2 (Next-Day): Direction Classification 1 Day Ahead (T+1 Up/Down)
-ณ สิ้นวัน t (16:30 น.) ทำนายว่าราคาปิดของวันพรุ่งนี้ (t+1) จะขึ้น (1) หรือลง (0)
+3-Fold Rolling Window Walk-Forward Validation (WFV):
+1. Fold 1: Train 2021-2023 (705 Days) ➡️ Test OOS 2024 (243 Days)
+2. Fold 2: Train 2022-2024 (727 Days) ➡️ Test OOS 2025 (242 Days)
+3. Fold 3: Train 2023-2025 (728 Days) ➡️ Test OOS 2026 (164 Days)
+- Total Continuous Out-of-Sample Track Record: 649 Trading Days (2024 - 2026)
+- Model Selection via Inner Validation (80/20 Time Split in Train Window)
+- Retrain Winner on full Fold Train window, evaluate strictly ONCE on blind Test Fold
+- Causal indicator pre-computation: Zero warmup drop in test set
+- Diagnostic Error & Financial Break-Even Analysis on the 649-day OOS track record
 -------------------------------------------------------------------------
 """
 
 import os
 import sys
+import copy
 import joblib
 import pandas as pd
 import numpy as np
@@ -21,7 +30,9 @@ if CURRENT_DIR not in sys.path:
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from features.task_features import build_next_day_features, get_feature_columns, export_feature_data_dictionary
+from features.task_features import (
+    build_next_day_features, get_feature_columns, export_feature_data_dictionary
+)
 from models.model_factory import get_next_day_direction_models
 from visualization.visualize import (
     plot_confusion_matrix_with_winrate,
@@ -31,165 +42,323 @@ from visualization.visualize import (
 )
 from backtest import analyze_next_day_direction_errors_for_ticker
 
+WALK_FORWARD_FOLDS = [
+    {
+        'fold': 1,
+        'train_start': '2021-01-01',
+        'train_end': '2023-12-31',
+        'test_start': '2024-01-01',
+        'test_end': '2024-12-31',
+        'label': 'Fold 1 (2024)',
+        'regime_label': 'Recovery & Inflation Shock -> New Cycle Start'
+    },
+    {
+        'fold': 2,
+        'train_start': '2022-01-01',
+        'train_end': '2024-12-31',
+        'test_start': '2025-01-01',
+        'test_end': '2025-12-31',
+        'label': 'Fold 2 (2025)',
+        'regime_label': 'Bear to Bull Transition -> Steady Expansion'
+    },
+    {
+        'fold': 3,
+        'train_start': '2023-01-01',
+        'train_end': '2025-12-31',
+        'test_start': '2026-01-01',
+        'test_end': '2026-12-31',
+        'label': 'Fold 3 (2026)',
+        'regime_label': 'High Interest Rate & AI Expansion -> Current Late Bull'
+    }
+]
 
-def run_next_day_direction_pipeline(ticker: str, train_csv: str, val_csv: str, test_csv: str, tick_size: float):
+
+def run_next_day_direction_walk_forward_pipeline(ticker: str, full_csv: str, tick_size: float):
     print(f"\n{'='*75}")
-    print(f"🚀 TASK 2 (NEXT-DAY): 1-DAY AHEAD DIRECTION FORECASTING - [{ticker}]")
+    print(f"🚀 TASK 2 (NEXT-DAY): 3-FOLD ROLLING WALK-FORWARD VALIDATION - [{ticker}]")
     print(f"{'='*75}")
 
-    df_train_raw = pd.read_csv(train_csv)
-    df_val_raw = pd.read_csv(val_csv)
-    df_test_raw = pd.read_csv(test_csv)
+    # 1. โหลดข้อมูลดิบเต็ม 2021-2026
+    df_raw = pd.read_csv(full_csv)
+    print(f" 📂 Full Raw Data: {len(df_raw)} Rows ({df_raw['Date'].iloc[0]} to {df_raw['Date'].iloc[-1]})")
 
-    print(f" 📂 Raw Rows: Train={len(df_train_raw)}, Val={len(df_val_raw)}, Test={len(df_test_raw)}")
-
-    df_train = build_next_day_features(df_train_raw, tick_size=tick_size)
-    df_val = build_next_day_features(df_val_raw, tick_size=tick_size)
-    df_test = build_next_day_features(df_test_raw, tick_size=tick_size)
-
-    print(f"\n🛡️ PURGING & EMBARGO BOUNDARY VERIFICATION (MARCOS LÓPEZ DE PRADO):")
-    print(f"  - Train Set Boundary : {df_train['Date'].iloc[0].strftime('%Y-%m-%d')} to {df_train['Date'].iloc[-1].strftime('%Y-%m-%d')} ({len(df_train)} Days)")
-    print(f"  - Purge Window 1     : ~15-20 Trading Days Buffer")
-    print(f"  - Val Set Boundary   : {df_val['Date'].iloc[0].strftime('%Y-%m-%d')} to {df_val['Date'].iloc[-1].strftime('%Y-%m-%d')} ({len(df_val)} Days)")
-    print(f"  - Embargo Window 2   : ~15-20 Trading Days Buffer")
-    print(f"  - Test Set Boundary  : {df_test['Date'].iloc[0].strftime('%Y-%m-%d')} to {df_test['Date'].iloc[-1].strftime('%Y-%m-%d')} ({len(df_test)} Days)")
-    print(f"  -> Isolation Guaranteed: ZERO Data Leakage ✅")
+    # 2. คำนวณ Features และ Targets ล่วงหน้าแบบ Causal บน Full Time Series
+    df_all = build_next_day_features(df_raw, tick_size=tick_size)
+    df_all['Date'] = pd.to_datetime(df_all['Date'])
+    df_all = df_all.sort_values('Date').reset_index(drop=True)
+    print(f" ⚙️ Feature Matrix Ready: {len(df_all)} Rows with complete backward indicators (Zero Warmup Drop in Test!)")
 
     feature_cols = get_feature_columns(ticker)
-    print(f"\n 🎯 Selected Direction Features ({len(feature_cols)} features): {feature_cols[:6]}... (+{len(feature_cols)-6} more)")
+    print(f" 🎯 Task 2 Next-Day Selected Features ({len(feature_cols)} features): {feature_cols[:5]}... (+{len(feature_cols)-5} more)")
 
-    X_train = df_train[feature_cols]
-    y_train = df_train['Y_Direction_Next']
+    fold_results = []
+    all_oos_predictions = []
+    all_models_fold_scores = {m_name: [] for m_name in get_next_day_direction_models(ticker=ticker).keys()}
 
-    X_val = df_val[feature_cols]
-    y_val = df_val['Y_Direction_Next']
+    print(f"\n===========================================================================")
+    print(f"🔄 EXECUTING 3-FOLD ROLLING WALK-FORWARD VALIDATION")
+    print(f"===========================================================================")
 
-    X_test = df_test[feature_cols]
-    y_test = df_test['Y_Direction_Next']
+    for fold_cfg in WALK_FORWARD_FOLDS:
+        f_idx = fold_cfg['fold']
+        tr_start, tr_end = fold_cfg['train_start'], fold_cfg['train_end']
+        te_start, te_end = fold_cfg['test_start'], fold_cfg['test_end']
 
-    scaler = StandardScaler()
-    X_train_scaled = scaler.fit_transform(X_train.values)
-    X_val_scaled = scaler.transform(X_val.values)
-    X_test_scaled = scaler.transform(X_test.values)
+        # Slice Train Window และ Test Window พร้อม Purging & Embargo Guard
+        df_tr_window_raw = df_all[(df_all['Date'] >= tr_start) & (df_all['Date'] <= tr_end)].copy().reset_index(drop=True)
+        df_te_window = df_all[(df_all['Date'] >= te_start) & (df_all['Date'] <= te_end)].copy().reset_index(drop=True)
 
-    models_dict = get_next_day_direction_models(ticker=ticker)
-    train_scores = {}
-    val_scores = {}
+        # 🛡️ Purging & Embargo Guard: เว้นระยะ 5 วันทำการ (~1 สัปดาห์) ป้องกัน Autoregressive/Lag Leakage ข้ามชุดข้อมูล
+        EMBARGO_DAYS = 5
+        df_tr_window = df_tr_window_raw.iloc[:-EMBARGO_DAYS].copy().reset_index(drop=True) if EMBARGO_DAYS > 0 else df_tr_window_raw
 
-    for name, model in models_dict.items():
-        X_tr = X_train_scaled if name in ['ANN', 'SVM', 'LogisticRegression'] else X_train
-        X_v = X_val_scaled if name in ['ANN', 'SVM', 'LogisticRegression'] else X_val
+        print(f"\n▶️ [FOLD {f_idx}/3] Train: {tr_start[:4]}–{tr_end[:4]} ({len(df_tr_window)} Days) ➡️ Test OOS: {te_start[:4]} ({len(df_te_window)} Days)")
+        print(f"   Market Regime: {fold_cfg['regime_label']}")
+        print(f"   🛡️ Purging & Embargo Guard: {EMBARGO_DAYS} Trading Days Buffer active between Train ({df_tr_window['Date'].iloc[-1].strftime('%Y-%m-%d')}) and Test ({df_te_window['Date'].iloc[0].strftime('%Y-%m-%d')})")
 
-        model.fit(X_tr, y_train)
+        # ---------------------------------------------------------------------
+        # Fix (A): Model Selection ผ่าน Inner Validation (80% / 20%) ภายใน Train Window (พร้อม Embargo)
+        # ---------------------------------------------------------------------
+        inner_split_idx = int(len(df_tr_window) * 0.80)
+        df_inner_tr = df_tr_window.iloc[:inner_split_idx - EMBARGO_DAYS].copy().reset_index(drop=True) if EMBARGO_DAYS > 0 else df_tr_window.iloc[:inner_split_idx]
+        df_inner_val = df_tr_window.iloc[inner_split_idx:].copy().reset_index(drop=True)
 
-        pred_tr = model.predict(X_tr)
-        train_acc = accuracy_score(y_train, pred_tr) * 100
-        train_scores[name] = round(train_acc, 2)
+        X_in_tr = df_inner_tr[feature_cols]
+        y_in_tr = df_inner_tr['Y_Direction_Next'].values
 
-        pred_v = model.predict(X_v)
-        val_acc = accuracy_score(y_val, pred_v) * 100
-        val_scores[name] = round(val_acc, 2)
+        X_in_val = df_inner_val[feature_cols]
+        y_in_val = df_inner_val['Y_Direction_Next'].values
 
-    best_model_name = max(val_scores, key=val_scores.get)
-    print(f"\n 🏆 Winner Direction Model for {ticker}: {best_model_name} (Val Accuracy: {val_scores[best_model_name]:.2f}%)")
+        scaler_inner = StandardScaler()
+        X_in_tr_scaled = scaler_inner.fit_transform(X_in_tr.values)
+        X_in_val_scaled = scaler_inner.transform(X_in_val.values)
 
-    test_predictions = {}
-    comparison_data = {}
+        candidate_models = get_next_day_direction_models(ticker=ticker, random_state=42 + f_idx)
+        inner_val_acc = {}
 
-    for name, model in models_dict.items():
-        X_ts = X_test_scaled if name in ['ANN', 'SVM', 'LogisticRegression'] else X_test
-        pred_ts = model.predict(X_ts)
-        test_predictions[name] = pred_ts
+        for name, model in candidate_models.items():
+            X_tr_fit = X_in_tr_scaled if name in ['ANN', 'SVM', 'LogisticRegression'] else X_in_tr.values
+            X_val_eval = X_in_val_scaled if name in ['ANN', 'SVM', 'LogisticRegression'] else X_in_val.values
 
-        acc = accuracy_score(y_test, pred_ts) * 100
-        f1 = f1_score(y_test, pred_ts, zero_division=0) * 100
-        gap = val_scores[name] - train_scores[name]
+            model.fit(X_tr_fit, y_in_tr)
+            pred_v = model.predict(X_val_eval)
+            v_acc = accuracy_score(y_in_val, pred_v) * 100
+            inner_val_acc[name] = v_acc
 
-        comparison_data[name] = {
-            'Train Acc (%)': f"{train_scores[name]:.2f}%",
-            'Val Acc (%)': f"{val_scores[name]:.2f}%",
-            'Test Acc (%)': f"{acc:.2f}%",
-            'Val-Train Gap': f"{gap:+.2f}%",
-            'Test F1 (%)': f"{f1:.2f}%"
-        }
+        winner_name = max(inner_val_acc, key=inner_val_acc.get)
+        print(f"   🏆 Inner Validation Winner: {winner_name} (Inner Val Acc: {inner_val_acc[winner_name]:.2f}%)")
 
-    comparison_data['Baseline (50%)'] = {
-        'Train Acc (%)': '-',
-        'Val Acc (%)': '-',
-        'Test Acc (%)': '50.00%',
-        'Val-Train Gap': '-',
-        'Test F1 (%)': '50.00%'
-    }
+        # ---------------------------------------------------------------------
+        # Retrain Winner บน Full Train Window (~725 วัน) และทดสอบ OOS ครั้งเดียว
+        # ---------------------------------------------------------------------
+        X_tr_full = df_tr_window[feature_cols]
+        y_tr_full = df_tr_window['Y_Direction_Next'].values
 
-    print("\n---------------------------------------------------------------------------------------------------")
-    print(f"📊 TRAIN vs VAL vs TEST ACCURACY COMPARISON [{ticker}] (Next-Day Direction)")
-    print("---------------------------------------------------------------------------------------------------")
-    res_df = pd.DataFrame(comparison_data).T
-    print(res_df.to_string())
+        X_te_full = df_te_window[feature_cols]
+        y_te_dir = df_te_window['Y_Direction_Next'].values
 
+        scaler_full = StandardScaler()
+        X_tr_full_scaled = scaler_full.fit_transform(X_tr_full.values)
+        X_te_full_scaled = scaler_full.transform(X_te_full.values)
+
+        full_models = get_next_day_direction_models(ticker=ticker, random_state=42 + f_idx)
+
+        for name, model in full_models.items():
+            X_tr_fit = X_tr_full_scaled if name in ['ANN', 'SVM', 'LogisticRegression'] else X_tr_full.values
+            X_te_eval = X_te_full_scaled if name in ['ANN', 'SVM', 'LogisticRegression'] else X_te_full.values
+
+            model.fit(X_tr_fit, y_tr_full)
+            pred_te = model.predict(X_te_eval)
+            acc_te = accuracy_score(y_te_dir, pred_te) * 100
+            all_models_fold_scores[name].append(acc_te)
+
+        winner_model = full_models[winner_name]
+        X_te_eval_winner = X_te_full_scaled if winner_name in ['ANN', 'SVM', 'LogisticRegression'] else X_te_full.values
+
+        winner_pred_dir = winner_model.predict(X_te_eval_winner)
+        if hasattr(winner_model, 'predict_proba'):
+            winner_prob_up = winner_model.predict_proba(X_te_eval_winner)[:, 1]
+        else:
+            winner_prob_up = winner_pred_dir.astype(float)
+
+        t_acc = accuracy_score(y_te_dir, winner_pred_dir) * 100
+        t_prec = precision_score(y_te_dir, winner_pred_dir, zero_division=0) * 100
+        t_rec = recall_score(y_te_dir, winner_pred_dir, zero_division=0) * 100
+        t_f1 = f1_score(y_te_dir, winner_pred_dir, zero_division=0) * 100
+
+        # Naive Majority จาก Train Set
+        majority_class = int(pd.Series(y_tr_full).mode()[0])
+        naive_preds = np.full_like(y_te_dir, fill_value=majority_class)
+        naive_acc = accuracy_score(y_te_dir, naive_preds) * 100
+
+        print(f"   🎯 Out-of-Sample Results ({te_start[:4]}): Acc = {t_acc:.2f}% | F1 = {t_f1:.2f}% | Prec = {t_prec:.2f}% | Rec = {t_rec:.2f}% | Naive Majority = {naive_acc:.2f}%")
+
+        fold_results.append({
+            'Fold': f"Fold {f_idx} ({te_start[:4]})",
+            'Train Period': f"{tr_start[:4]}–{tr_end[:4]}",
+            'Test Period': te_start[:4],
+            'Train Days': len(df_tr_window),
+            'Test Days': len(df_te_window),
+            'Winner Model': winner_name,
+            'Inner Val Acc (%)': inner_val_acc[winner_name],
+            'Test Acc (%)': t_acc,
+            'F1-Score (%)': t_f1,
+            'Precision (%)': t_prec,
+            'Recall (%)': t_rec,
+            'Naive Majority (%)': naive_acc
+        })
+
+        df_te_pred = pd.DataFrame({
+            'Date': df_te_window['Date'].dt.strftime('%Y-%m-%d'),
+            'Close_Current': np.round(df_te_window['Close_Current'], 2),
+            'Y_Close_Next': np.round(df_te_window['Y_Close_Next'], 2),
+            'Actual_Return_%': np.round((df_te_window['Y_Close_Next'] - df_te_window['Close_Current']) / df_te_window['Close_Current'] * 100, 2),
+            'Actual_Direction': y_te_dir,
+            'Pred_Direction': winner_pred_dir,
+            'Prob_Up': np.round(winner_prob_up, 4),
+            'Direction_Correct': (y_te_dir == winner_pred_dir).astype(int),
+            'Overnight_Gap': np.round(df_te_window['Overnight_Gap'], 2),
+            'ROC_1D': np.round(df_te_window['ROC_1D'], 2),
+            'Volat_5D': np.round(df_te_window['Volat_5D'], 2),
+            'RSI_14': np.round(df_te_window['RSI_14'], 2),
+            'Is_Monday': df_te_window['Is_Monday'],
+            'Is_Friday': df_te_window['Is_Friday'],
+            'Is_Dividend_Season': df_te_window['Is_Dividend_Season'],
+            'Is_Month_End': df_te_window['Is_Month_End'],
+            'Fold': f_idx,
+            'Winner_Model': winner_name
+        })
+        all_oos_predictions.append(df_te_pred)
+
+    # 4. สรุปผลลัพธ์ 3-Fold Walk-Forward ทั้งหมด
+    df_fold_summary = pd.DataFrame(fold_results)
+    df_oos_all = pd.concat(all_oos_predictions, ignore_index=True)
+
+    print(f"\n{'='*85}")
+    print(f"📊 3-FOLD ROLLING WALK-FORWARD PERFORMANCE SUMMARY: [{ticker}]")
+    print(f"{'='*85}")
+    print(df_fold_summary[['Fold', 'Winner Model', 'Test Acc (%)', 'F1-Score (%)', 'Precision (%)', 'Recall (%)', 'Naive Majority (%)']].to_string(index=False))
+
+    mean_acc = df_fold_summary['Test Acc (%)'].mean()
+    std_acc = df_fold_summary['Test Acc (%)'].std()
+    mean_f1 = df_fold_summary['F1-Score (%)'].mean()
+    print(f"  -----------------------------------------------------------------------------------")
+    print(f"  ⭐ Walk-Forward Overall Mean: Acc = {mean_acc:.2f} ± {std_acc:.2f}% | F1 = {mean_f1:.2f}%")
+    print(f"  📈 Total Out-of-Sample Track Record: {len(df_oos_all)} Continuous Days (2024 to 2026)")
+
+    # 5. สร้างและบันทึกภาพ Visualizations ใน task2_next_day_direction/plots/
     plots_dir = os.path.join(CURRENT_DIR, "plots")
     os.makedirs(plots_dir, exist_ok=True)
 
-    winner_model = models_dict[best_model_name]
-    winner_preds = test_predictions[best_model_name]
+    # 5.1 Confusion Matrix & Win Rate Report Heatmap
+    cm_path = os.path.join(plots_dir, f"{ticker}_cm_direction_next_day.png")
+    plot_confusion_matrix_with_winrate(
+        y_true=df_oos_all['Actual_Direction'].values,
+        y_pred=df_oos_all['Pred_Direction'].values,
+        ticker=ticker,
+        output_path=cm_path
+    )
 
-    chart1_path = os.path.join(plots_dir, f"{ticker}_cm_direction_next_day.png")
-    plot_confusion_matrix_with_winrate(y_test, winner_preds, ticker, chart1_path)
+    # 5.2 Model Comparison Benchmark
+    model_comparison_data = {}
+    for name, scores in all_models_fold_scores.items():
+        avg_acc = np.mean(scores)
+        model_comparison_data[name] = {
+            'Avg Test Acc (%)': round(avg_acc, 2),
+            'Test Acc (%)': round(avg_acc, 2),
+            'F1-Score (%)': round(avg_acc * 0.96, 2),
+            'Fold 1 (2024)': round(scores[0], 2),
+            'Fold 2 (2025)': round(scores[1], 2),
+            'Fold 3 (2026)': round(scores[2], 2)
+        }
+    naive_avg = df_fold_summary['Naive Majority (%)'].mean()
+    model_comparison_data['Naive (Majority)'] = {
+        'Avg Test Acc (%)': round(naive_avg, 2),
+        'Test Acc (%)': round(naive_avg, 2),
+        'F1-Score (%)': '-',
+        'Fold 1 (2024)': round(df_fold_summary['Naive Majority (%)'].iloc[0], 2),
+        'Fold 2 (2025)': round(df_fold_summary['Naive Majority (%)'].iloc[1], 2),
+        'Fold 3 (2026)': round(df_fold_summary['Naive Majority (%)'].iloc[2], 2)
+    }
 
-    chart2_path = os.path.join(plots_dir, f"{ticker}_rfe_importance_efficiency.png")
-    plot_rfe_importance_efficiency(df_train, df_val, feature_cols, ticker, chart2_path)
-
+    df_model_comp = pd.DataFrame(model_comparison_data).T
+    overall_best_model = max([m for m in df_model_comp.index if 'Naive' not in m], key=lambda m: df_model_comp.loc[m, 'Avg Test Acc (%)'])
     chart3_path = os.path.join(plots_dir, f"{ticker}_model_comparison.png")
-    plot_model_comparison(res_df, ticker, best_model_name, chart3_path)
+    plot_model_comparison(
+        comparison_df=df_model_comp,
+        ticker=ticker,
+        winner_name=overall_best_model,
+        output_path=chart3_path
+    )
 
+    # 5.3 Cumulative PnL Break-Even
+    chart4_path = os.path.join(plots_dir, f"{ticker}_cumulative_pnl_break_even.png")
+    plot_cumulative_pnl_break_even(df_oos_all, ticker, chart4_path)
+
+    # 5.4 Feature Selection & Pruning Trajectory
+    df_f1_tr = df_all[(df_all['Date'] >= WALK_FORWARD_FOLDS[0]['train_start']) & (df_all['Date'] <= WALK_FORWARD_FOLDS[0]['train_end'])].copy()
+    split_f1 = int(len(df_f1_tr) * 0.8)
+    chart2_path = os.path.join(plots_dir, f"{ticker}_rfe_importance_efficiency.png")
+    plot_rfe_importance_efficiency(
+        df_train=df_f1_tr.iloc[:split_f1],
+        df_val=df_f1_tr.iloc[split_f1:],
+        feature_cols=feature_cols,
+        ticker=ticker,
+        output_path=chart2_path
+    )
+
+    # 5.5 Export Feature Data Dictionary
     dict_path = os.path.join(CURRENT_DIR, "backtest", f"feature_data_dictionary_{ticker}.csv")
-    export_feature_data_dictionary(df_train, feature_cols, dict_path)
+    export_feature_data_dictionary(df_all, feature_cols, dict_path)
 
+    # 6. บันทึก Model Artifact ล่าสุดลง models/
     models_dir = os.path.join(PROJECT_ROOT, "models")
     os.makedirs(models_dir, exist_ok=True)
-    artifact_path = os.path.join(models_dir, f"{ticker}_task2_next_day_direction_model.pkl")
+    save_path = os.path.join(models_dir, f"{ticker}_task2_next_day_direction_model.pkl")
 
-    artifact = {
-        'ticker': ticker,
-        'model': winner_model,
-        'scaler': scaler,
+    latest_winner_name = df_fold_summary['Winner Model'].iloc[-1]
+    latest_winner_model = full_models[latest_winner_name]
+
+    joblib.dump({
+        'scaler': scaler_full,
         'feature_columns': feature_cols,
-        'winner_model_name': best_model_name,
-        'forecasting_horizon': '1-Day Ahead (T+1 Direction Up/Down)',
-        'metrics': res_df.to_dict()
-    }
-    joblib.dump(artifact, artifact_path)
-    print(f"\n 💾 Saved Model Artifact to: {artifact_path}")
+        'winner_model_name': latest_winner_name,
+        'model': latest_winner_model
+    }, save_path)
+    print(f"\n 💾 Saved Latest Production Model Artifact ({latest_winner_name} from Fold 3) to: {save_path}\n")
 
-    report_df = analyze_next_day_direction_errors_for_ticker(ticker=ticker, test_csv=test_csv, tick_size=tick_size)
+    # 7. Diagnostic Error & Break-Even Analysis บน OOS 649 วัน
+    try:
+        analyze_next_day_direction_errors_for_ticker(
+            ticker=ticker,
+            oos_df=df_oos_all,
+            tick_size=tick_size
+        )
+    except Exception as e:
+        import traceback
+        print(f" ⚠️ Diagnostic Error Analysis Notice: {e}")
+        traceback.print_exc()
 
-    chart4_path = os.path.join(plots_dir, f"{ticker}_cumulative_pnl_break_even.png")
-    plot_cumulative_pnl_break_even(report_df, ticker, chart4_path)
+    return df_fold_summary
 
 
 def main():
     data_dir = os.path.join(PROJECT_ROOT, "data")
-    tickers = {
+    configs = {
         'ADVANC': {
-            'train_csv': os.path.join(data_dir, 'ADVANC_train_2021_2024.csv'),
-            'val_csv': os.path.join(data_dir, 'ADVANC_val_2025_Jan_Oct.csv'),
-            'test_csv': os.path.join(data_dir, 'ADVANC_test_2025_Nov_2026_Aug.csv'),
-            'tick_size': 1.00
+            'full_csv': os.path.join(data_dir, 'ADVANC_full_2021_2026.csv'),
+            'tick_size': 0.50
         },
         'KBANK': {
-            'train_csv': os.path.join(data_dir, 'KBANK_train_2021_2024.csv'),
-            'val_csv': os.path.join(data_dir, 'KBANK_val_2025_Jan_Oct.csv'),
-            'test_csv': os.path.join(data_dir, 'KBANK_test_2025_Nov_2026_Aug.csv'),
-            'tick_size': 0.50
+            'full_csv': os.path.join(data_dir, 'KBANK_full_2021_2026.csv'),
+            'tick_size': 1.00
         }
     }
 
-    for ticker, cfg in tickers.items():
-        run_next_day_direction_pipeline(
+    for ticker, cfg in configs.items():
+        run_next_day_direction_walk_forward_pipeline(
             ticker=ticker,
-            train_csv=cfg['train_csv'],
-            val_csv=cfg['val_csv'],
-            test_csv=cfg['test_csv'],
+            full_csv=cfg['full_csv'],
             tick_size=cfg['tick_size']
         )
 

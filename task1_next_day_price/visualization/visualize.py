@@ -65,8 +65,8 @@ FEATURE_NAME_MAP = {
 
 
 def plot_actual_vs_pred_price_next_day(df_test: pd.DataFrame, y_true: pd.Series, y_pred: np.ndarray,
-                                      ticker: str, output_path: str):
-    """กราฟเส้นเปรียบเทียบราคาปิดวันถัดไปจริง vs ราคาที่โมเดลทำนายได้"""
+                                      ticker: str, output_path: str, fold_info: list = None):
+    """กราฟเส้นเปรียบเทียบราคาปิดวันถัดไปจริง vs ราคาที่โมเดลทำนายได้ พร้อมเส้นแบ่ง Fold"""
     fig, ax = plt.subplots(figsize=(14, 6.5), dpi=300)
     dates = pd.to_datetime(df_test['Date']) if 'Date' in df_test.columns else np.arange(len(y_true))
 
@@ -88,7 +88,17 @@ def plot_actual_vs_pred_price_next_day(df_test: pd.DataFrame, y_true: pd.Series,
     ax.plot(dates, y_pred, label=f'Predicted Next-Day Close (AI Model)', color='#d62728', linewidth=1.8, linestyle='--', alpha=0.9)
     ax.plot(dates, naive_pred, label=f'Naive Benchmark (No-Change: Close_t)', color='#7f7f7f', linewidth=1.2, linestyle=':', alpha=0.6)
 
-    ax.set_title(f'Next-Day Closing Price Prediction (T+1 Ahead) - [{ticker}]\nEnd-of-Day Forecasting with Pure Train & Zero Leakage',
+    # วาดเส้นแบ่ง Fold ถ้ามี
+    if fold_info:
+        for idx, finfo in enumerate(fold_info):
+            f_start = pd.to_datetime(finfo['test_start'])
+            if f_start > dates.min():
+                ax.axvline(f_start, color='#666666', linestyle=':', linewidth=1.5, alpha=0.8)
+                ax.text(f_start, ax.get_ylim()[1] * 0.98 if ax.get_ylim()[1] > 0 else 0,
+                        f" {finfo.get('label', f'Fold {idx+1}')}",
+                        fontsize=9, fontweight='bold', color='#444444', va='top')
+
+    ax.set_title(f'Next-Day Closing Price Prediction (T+1 Ahead) - [{ticker}]\nEnd-of-Day Forecasting with 3-Fold Walk-Forward & Zero Leakage',
                  fontsize=14, fontweight='bold', pad=15)
     ax.set_xlabel('Trading Date', fontsize=11, labelpad=8)
     ax.set_ylabel('Stock Price (Thai Baht)', fontsize=11, labelpad=8)
@@ -161,53 +171,50 @@ def plot_all_feature_importance(tree_model, feature_names: list, X_test, y_test,
 
 
 def plot_model_comparison(comparison_df: pd.DataFrame, ticker: str, winner_name: str, output_path: str):
-    """กราฟแท่งเปรียบเทียบ Train RMSE, Val RMSE, Test RMSE และ Test MAE"""
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(15, 6), dpi=300)
+    """3. กราฟเปรียบเทียบโมเดลทั้งหมด (Test RMSE & Test MAE) ข้าม 3-Fold Walk-Forward"""
+    df_plot = comparison_df.copy()
+    models = [idx for idx in df_plot.index if 'Naive' not in idx]
+    if 'Naive (No-Change)' in df_plot.index:
+        models.append('Naive (No-Change)')
 
-    models = [m for m in comparison_df.index if m != 'Naive (No-Change)']
-    models_with_naive = list(comparison_df.index)
+    rmse_col = next((c for c in ['Avg Test RMSE', 'Mean Test RMSE', 'Test RMSE'] if c in df_plot.columns), df_plot.columns[0])
+    mae_col = next((c for c in ['Avg Test MAE (บาท)', 'Mean Test MAE (บาท)', 'Test MAE (บาท)', 'Test MAE'] if c in df_plot.columns), df_plot.columns[1])
 
-    # 1. Comparison of RMSE (Square Error)
+    rmse_vals = [float(df_plot.loc[m, rmse_col]) for m in models]
+    mae_vals = [float(df_plot.loc[m, mae_col]) for m in models]
+
+    fig, ax = plt.subplots(figsize=(11.5, 5.5), dpi=300)
     x = np.arange(len(models))
-    width = 0.25
+    width = 0.35
 
-    train_rmse = [float(comparison_df.loc[m, 'Train RMSE']) if comparison_df.loc[m, 'Train RMSE'] != '-' else 0 for m in models]
-    val_rmse = [float(comparison_df.loc[m, 'Val RMSE']) if comparison_df.loc[m, 'Val RMSE'] != '-' else 0 for m in models]
-    test_rmse = [float(comparison_df.loc[m, 'Test RMSE']) for m in models]
+    colors_rmse = ['#ff8800' if m == winner_name else '#0055ff' for m in models]
+    colors_mae = ['#ffaa44' if m == winner_name else '#55aaff' for m in models]
 
-    ax1.bar(x - width, train_rmse, width, label='Train RMSE (2021-2024)', color='#2b5c8f', alpha=0.85)
-    ax1.bar(x, val_rmse, width, label='Val RMSE (2025 Jan-Oct)', color='#419d78', alpha=0.85)
-    ax1.bar(x + width, test_rmse, width, label='Test RMSE (2025 Nov-2026 Aug)', color='#e0533c', alpha=0.85)
+    r1 = ax.bar(x - width / 2, rmse_vals, width, label='Avg Test RMSE (THB)', color=colors_rmse, alpha=0.85, edgecolor='#333333')
+    r2 = ax.bar(x + width / 2, mae_vals, width, label='Avg Test MAE (THB)', color=colors_mae, alpha=0.85, edgecolor='#333333')
 
-    if 'Naive (No-Change)' in comparison_df.index:
-        naive_test_rmse = float(comparison_df.loc['Naive (No-Change)', 'Test RMSE'])
-        ax1.axhline(naive_test_rmse, color='#7f7f7f', linestyle='--', linewidth=1.5,
-                    label=f'Naive Baseline Test RMSE ({naive_test_rmse:.2f} THB)')
+    ax.set_title(f'[{ticker}] Task 1 Next-Day: Walk-Forward Model Benchmark (2024–2026 OOS)', fontsize=13, fontweight='bold', pad=12)
+    ax.set_xlabel('Machine Learning Models', fontsize=11, fontweight='bold')
+    ax.set_ylabel('Error in Thai Baht (THB)', fontsize=11, fontweight='bold')
+    ax.set_xticks(x)
+    ax.set_xticklabels(models, rotation=15, fontsize=10)
+    ax.legend(loc='upper right', frameon=True, facecolor='#ffffff', edgecolor='#cccccc', fontsize=10)
+    ax.grid(True, axis='y', linestyle=':', alpha=0.6)
 
-    ax1.set_title(f'RMSE (Square Error) Comparison - [{ticker}]\nPure Train (Zero Leakage)', fontsize=12, fontweight='bold')
-    ax1.set_xticks(x)
-    ax1.set_xticklabels(models, rotation=25, ha='right', fontsize=9.5)
-    ax1.set_ylabel('RMSE (Thai Baht)', fontsize=10.5)
-    ax1.grid(True, linestyle=':', alpha=0.6, axis='y')
-    ax1.legend(loc='upper right', fontsize=8.5)
-
-    # 2. Test MAE Comparison
-    x2 = np.arange(len(models_with_naive))
-    test_mae = [float(comparison_df.loc[m, 'Test MAE (บาท)']) for m in models_with_naive]
-    colors = ['#1f77b4' if m != winner_name and m != 'Naive (No-Change)' else '#2ca02c' if m == winner_name else '#7f7f7f' for m in models_with_naive]
-
-    bars = ax2.bar(x2, test_mae, width=0.55, color=colors, alpha=0.85)
-    for bar in bars:
+    # Label values on bars
+    for bar in r1:
         h = bar.get_height()
-        ax2.text(bar.get_x() + bar.get_width() / 2, h + 0.05, f"{h:.2f} ฿", ha='center', va='bottom', fontsize=9)
+        ax.text(bar.get_x() + bar.get_width() / 2, h + 0.08, f'{h:.2f}', ha='center', va='bottom', fontsize=8.0, fontweight='bold', color='#0044aa')
 
-    ax2.set_title(f'Out-of-Sample Test MAE Comparison - [{ticker}]\nWinner Model: {winner_name}', fontsize=12, fontweight='bold')
-    ax2.set_xticks(x2)
-    ax2.set_xticklabels(models_with_naive, rotation=25, ha='right', fontsize=9.5)
-    ax2.set_ylabel('MAE (Thai Baht)', fontsize=10.5)
-    ax2.grid(True, linestyle=':', alpha=0.6, axis='y')
+    for bar in r2:
+        h = bar.get_height()
+        ax.text(bar.get_x() + bar.get_width() / 2, h + 0.08, f'{h:.2f}', ha='center', va='bottom', fontsize=8.0, fontweight='bold', color='#333333')
+
+    max_err = max(max(rmse_vals), max(mae_vals)) if rmse_vals and mae_vals else 5
+    ax.set_ylim(0, max_err * 1.25)
 
     plt.tight_layout()
+    os.makedirs(os.path.dirname(output_path), exist_ok=True)
     plt.savefig(output_path, dpi=300)
     plt.close()
     print(f" 🖼️ Saved Model Comparison Chart: {output_path}")
