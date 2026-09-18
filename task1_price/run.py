@@ -19,7 +19,7 @@ import sys
 import pandas as pd
 import numpy as np
 from sklearn.preprocessing import StandardScaler
-from sklearn.metrics import mean_squared_error, mean_absolute_error, f1_score
+from sklearn.metrics import mean_squared_error, mean_absolute_error, f1_score, r2_score
 import joblib
 
 # ตั้งค่า path
@@ -31,7 +31,7 @@ PROJECT_ROOT = os.path.abspath(os.path.join(CURRENT_DIR, ".."))
 
 from features import build_features, get_feature_columns
 from models import get_task1_models
-from visualization import plot_actual_vs_pred_price, plot_all_feature_importance, plot_model_comparison
+from visualization import plot_actual_vs_pred_price, plot_rfe_importance_efficiency, plot_model_comparison
 
 
 def run_task1_full_pipeline(ticker: str, train_csv: str, val_csv: str, test_csv: str, tick_size: float):
@@ -104,26 +104,16 @@ def run_task1_full_pipeline(ticker: str, train_csv: str, val_csv: str, test_csv:
         best_model_name = min(val_scores, key=val_scores.get)
     print(f"\n 🏆 Winner Model Selected for {ticker}: {best_model_name}")
 
-    # 6. Phase 2: Retrain บน Train + Validation เพื่อทำนาย Test Set (Out-of-Sample)
-    df_train_val = pd.concat([df_train, df_val], ignore_index=True)
-    X_train_val = df_train_val[feature_cols]
-    y_train_val_ret = df_train_val['Y_Price_Return']
+    # 6. Phase 2: Pure Train-Only Out-of-Sample Test Evaluation (100% Zero Validation Leakage)
+    # ใช้ scaler และโมเดลที่ fit จาก Train Set (2021-2024) เท่านั้น โดยไม่แตะต้อง Validation Set เลย
+    scaler_pure = scaler_val_phase
+    X_test_scaled = scaler_pure.transform(X_test.values)
 
-    scaler_final = StandardScaler()
-    X_train_val_scaled = scaler_final.fit_transform(X_train_val.values)
-    X_test_scaled = scaler_final.transform(X_test.values)
-
-    test_models = get_task1_models(ticker=ticker)
     test_scores = {}
-    fitted_final_models = {}
     test_predictions = {}
 
-    for name, model in test_models.items():
-        X_tr = X_train_val_scaled if name in ['ANN', 'SVM', 'Ridge'] else X_train_val
+    for name, model in models_dict.items():
         X_ts = X_test_scaled if name in ['ANN', 'SVM', 'Ridge'] else X_test
-
-        model.fit(X_tr, y_train_val_ret)
-        fitted_final_models[name] = model
 
         pred_ret = model.predict(X_ts)
         pred_price = close_prev_test * (1 + pred_ret)
@@ -142,11 +132,13 @@ def run_task1_full_pipeline(ticker: str, train_csv: str, val_csv: str, test_csv:
         err_pct = (mae / y_test_price.mean()) * 100
         pred_dir = (test_predictions[name] > close_prev_test).astype(int)
         dir_f1 = f1_score(actual_dir, pred_dir, zero_division=0) * 100
+        r2 = r2_score(y_test_price, test_predictions[name])
 
         comparison_data[name] = {
             'Train RMSE': train_scores[name],
             'Val RMSE': val_scores[name],
             'Test RMSE': test_scores[name],
+            'Test R²': round(r2, 4),
             'Val-Train Gap': round(gap, 4),
             'Test MAE (บาท)': round(mae, 4),
             'Error (%)': f"{round(err_pct, 2)}%",
@@ -160,11 +152,13 @@ def run_task1_full_pipeline(ticker: str, train_csv: str, val_csv: str, test_csv:
     naive_pct = (naive_mae / y_test_price.mean()) * 100
     naive_pred_dir = (naive_pred_price > close_prev_test).astype(int)
     naive_f1 = f1_score(actual_dir, naive_pred_dir, zero_division=0) * 100
+    naive_r2 = r2_score(y_test_price, naive_pred_price)
 
     comparison_data['Naive (No-Change)'] = {
         'Train RMSE': '-',
         'Val RMSE': '-',
         'Test RMSE': round(naive_rmse, 4),
+        'Test R²': round(naive_r2, 4),
         'Val-Train Gap': '-',
         'Test MAE (บาท)': round(naive_mae, 4),
         'Error (%)': f"{round(naive_pct, 2)}%",
@@ -176,41 +170,45 @@ def run_task1_full_pipeline(ticker: str, train_csv: str, val_csv: str, test_csv:
     print("---------------------------------------------------------------------------------------------------")
     res_df = pd.DataFrame(comparison_data).T
     print(res_df.to_string())
+    print(
+        f"\n ℹ️  R² (Coefficient of Determination) อธิบาย Variance ของราคาปิดจริง: "
+        f"Winner [{best_model_name}] ได้ R² = {comparison_data[best_model_name]['Test R²']:.4f} "
+        f"เทียบกับ Naive Baseline R² = {naive_r2:.4f}"
+    )
 
     # 8. สร้างและบันทึกรูปภาพ (Visualizations) ในโฟลเดอร์ task1_price/plots/
     plots_dir = os.path.join(CURRENT_DIR, "plots")
     os.makedirs(plots_dir, exist_ok=True)
 
-    winner_model = fitted_final_models[best_model_name]
+    winner_model = models_dict[best_model_name]
     winner_preds = test_predictions[best_model_name]
 
     chart1_path = os.path.join(plots_dir, f"{ticker}_actual_vs_pred_price.png")
     plot_actual_vs_pred_price(df_test, y_test_price, winner_preds, ticker, chart1_path)
 
-    # Feature Importance: ใช้ winner_model หรือ tree model เพื่อสกัดความสำคัญของทุกตัวแปร
-    chart2_path = os.path.join(plots_dir, f"{ticker}_feature_importance_price.png")
-    tree_model = fitted_final_models.get('RandomForest', winner_model)
-    plot_all_feature_importance(tree_model, feature_cols, X_test, y_test_price, ticker, chart2_path)
+    # 2. Feature Importance & Pruning Trajectory (RFE Efficiency)
+    chart2_path = os.path.join(plots_dir, f"{ticker}_rfe_importance_efficiency.png")
+    plot_rfe_importance_efficiency(df_train, df_val, feature_cols, ticker, chart2_path)
 
     chart3_path = os.path.join(plots_dir, f"{ticker}_model_comparison.png")
     plot_model_comparison(res_df, ticker, best_model_name, chart3_path)
 
-    # 9. บันทึก Model Artifact ลง models/ ส่วนกลางที่เดิม
+    # 9. บันทึก Model Artifact ลง models/ ส่วนกลางที่เดิม (Pure Train-Only 2021-2024)
     models_dir = os.path.join(PROJECT_ROOT, "models")
     os.makedirs(models_dir, exist_ok=True)
     save_path = os.path.join(models_dir, f"{ticker}_task1_price_model.pkl")
     joblib.dump({
-        'scaler': scaler_final,
+        'scaler': scaler_pure,
         'feature_columns': feature_cols,
         'model_name': best_model_name,
-        'model': fitted_final_models[best_model_name]
+        'model': models_dict[best_model_name]
     }, save_path)
     print(f"\n 💾 Saved Artifact to: {save_path}\n")
 
     # 10. เรียกใช้งาน Diagnostic Error Analysis & Selective Trading
     try:
-        from analyze_backtest_errors import analyze_price_errors_for_ticker
-        analyze_price_errors_for_ticker(ticker=ticker, test_csv=test_csv)
+        from backtest import analyze_price_errors_for_ticker
+        analyze_price_errors_for_ticker(ticker=ticker, test_csv=test_csv, tick_size=tick_size)
     except Exception as e:
         print(f" ⚠️ Notice: {e}")
 

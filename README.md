@@ -12,46 +12,41 @@
 
 ```text
 Stock trading/
-├── task1_price/                       # 🏆 TASK 1: Price Prediction (Regression)
-│   ├── run.py                         # ไปป์ไลน์หลัก Train -> Val -> Test
-│   ├── run_feature_selection.py       # การวิเคราะห์ SFS & SBE (วัดด้วย RMSE เป็นบาท)
-│   ├── audit_feature_noise.py         # วินิจฉัยสัญญาณรบกวน (Multicollinearity, MI & Drop-column)
-│   ├── analyze_backtest_errors.py     # วินิจฉัยข้อผิดพลาดและกรอง Sideways Noise
-│   ├── features/task_features.py      # ตัวแปรเฉพาะ Trend, Volatility, Lags, Microstructure
-│   ├── models/model_factory.py        # ANN (MLP), CatBoost, RandomForest, Ridge, XGBoost
-│   ├── visualization/visualize.py     # ตัวสร้างกราฟ Actual vs Pred, Error Ribbon, Benchmarks
-│   ├── plots/                         # กราฟความละเอียดสูง 8 รูปภาพ (.png)
-│   └── README.md                      # รายละเอียดโจทย์ ฟีเจอร์ และ Benchmark ประจำ Task 1
+├── task1_price/                       # 🏆 TASK 1: Price Prediction (Same-Day Regression)
+│   ├── run.py                         # Master Runner ครบวงจร (Train, Test, RFE Plots, Backtest Errors)
+│   ├── features/                      # ตัวแปรเฉพาะ Trend, Volatility, Lags, Microstructure
+│   ├── models/                        # โมเดล Regression (ANN, XGBoost, CatBoost, RandomForest, Ridge)
+│   ├── visualization/                 # กราฟวิเคราะห์ผล และ run_feature_selection.py
+│   ├── backtest/                      # analyze_backtest_errors.py และรายงาน error_analysis_*.csv
+│   ├── plots/                         # กราฟความละเอียดสูง (.png)
+│   └── README.md                      # คู่มือประจำ Task 1
 │
-├── task2_direction/                   # 🏆 TASK 2: Direction Classification (Up/Down)
-│   ├── run.py                         # ไปป์ไลน์หลัก Train -> Val -> Test
-│   ├── run_feature_selection.py       # การวิเคราะห์ SFS & SBE (วัดด้วย Accuracy %)
-│   ├── audit_feature_noise.py         # วินิจฉัยสัญญาณรบกวน (Multicollinearity, MI & Drop-column)
-│   ├── analyze_backtest_errors.py     # วินิจฉัยข้อผิดพลาดและ Selective Trading
-│   ├── features/task_features.py      # ตัวแปร Momentum, Price Action, RSI, MACD, Shadows
-│   ├── models/model_factory.py        # ANN (MLP), CatBoost, RandomForest, LogisticRegression
-│   ├── visualization/visualize.py     # ตัวสร้างกราฟ Confusion Matrix, Win Rate, Benchmarks
-│   ├── plots/                         # กราฟความละเอียดสูง 8 รูปภาพ (.png)
-│   └── README.md                      # รายละเอียดโจทย์ ฟีเจอร์ และ Benchmark ประจำ Task 2
+├── task2_direction/                   # 🏆 TASK 2: Direction Classification (Same-Day Up/Down)
+│   ├── run.py                         # Master Runner ครบวงจร (Train, Test, RFE Plots, Backtest Errors)
+│   ├── features/                      # ตัวแปร Momentum, Price Action, RSI, MACD, Shadows
+│   ├── models/                        # โมเดล Classification (ANN, CatBoost, RandomForest, Logistic)
+│   ├── visualization/                 # กราฟวิเคราะห์ผล และ run_feature_selection.py
+│   ├── backtest/                      # analyze_backtest_errors.py และรายงาน error_analysis_*.csv
+│   ├── plots/                         # กราฟความละเอียดสูง (.png)
+│   └── README.md                      # คู่มือประจำ Task 2
 │
-├── task3_evenodd/                     # 🏆 TASK 3: Even/Odd Price Classification
-│   ├── run.py                         # ไปป์ไลน์หลัก Train -> Val -> Test
-│   ├── run_feature_selection.py       # การวิเคราะห์ SFS & SBE (Microstructure Noise Testing)
-│   ├── audit_feature_noise.py         # วินิจฉัยสัญญาณรบกวน (Multicollinearity, MI & Drop-column)
-│   ├── analyze_backtest_errors.py     # วินิจฉัยข้อผิดพลาดและ Selective Parity
-│   ├── features/task_features.py      # ตัวแปร Microstructure, ATR, Spreads, Volume Ratio
-│   ├── models/model_factory.py        # ANN (MLP), CatBoost, SVM, RandomForest, Logistic
-│   ├── visualization/visualize.py     # ตัวสร้างกราฟ Parity Confusion Matrix, Benchmarks
-│   ├── plots/                         # กราฟความละเอียดสูง 8 รูปภาพ (.png)
-│   └── README.md                      # รายละเอียดโจทย์ ฟีเจอร์ และ Benchmark ประจำ Task 3
+├── task3_evenodd/                     # 🏆 TASK 3: Even/Odd Price Classification (Same-Day Parity)
+│   ├── run.py                         # Master Runner ครบวงจร (Train, Test, RFE Plots, Backtest Errors)
+│   ├── features/                      # ตัวแปร Microstructure, ATR, Spreads, Volume Ratio
+│   ├── models/                        # โมเดล Classification (ANN, CatBoost, RandomForest, Logistic, SVM)
+│   ├── visualization/                 # กราฟวิเคราะห์ผล และ run_feature_selection.py
+│   ├── backtest/                      # analyze_backtest_errors.py และรายงาน error_analysis_*.csv
+│   ├── plots/                         # กราฟความละเอียดสูง (.png)
+│   └── README.md                      # คู่มือประจำ Task 3
 │
+├── task1_next_day_price/              # 🚀 TASK 1 (Next-Day): T+1 Close Price Forecasting
+├── task2_next_day_direction/          # 🚀 TASK 2 (Next-Day): T+1 Direction Up/Down
+├── task3_next_day_evenodd/            # 🚀 TASK 3 (Next-Day): T+1 Even/Odd Parity
 ├── data/                              # ชุดข้อมูลย้อนหลัง 5 ปี (Train, Val, Test)
 ├── models/                            # เก็บไฟล์โมเดลที่บันทึกสำเร็จรูป (.pkl)
-├── plots/                             # Master Plots รวบรวมภาพวิเคราะห์ทั้งหมด
-├── run_feature_selection.py           # Master Runner รัน Feature Selection ครบทั้ง 3 Tasks
-├── requirements.txt                   # รายการไลบรารีที่จำเป็น (รวม CatBoost, Scikit-learn ฯลฯ)
+├── requirements.txt                   # รายการไลบรารีที่จำเป็น
 ├── CN340_PROJECT_REPORT.md            # รายงานสรุปเชิงทฤษฎีและการประยุกต์ใช้ตามสไลด์บรรยาย
-└── Update_SUMMARY.md                 # บันทึกประวัติการปรับปรุงระบบทั้งหมด (Updates 1 - 8)
+└── ADVISOR_DEFENSE_AND_AUDIT_GUIDE.md # คู่มือตอบข้อซักถามและแนวทางป้องกันคำถามเชิงลึก
 ```
 
 ---
@@ -98,38 +93,19 @@ source .venv/bin/activate       # สำหรับ macOS / Linux
 pip install -r requirements.txt
 ```
 
-### ขั้นตอนที่ 2: สั่งรัน Pipeline ของแต่ละงาน (อิสระ)
+### ขั้นตอนที่ 2: สั่งรัน Master Pipeline ของแต่ละงาน (จบในคำสั่งเดียว)
+แต่ละงานมี `run.py` ที่ประมวลผลครอบคลุมทุกมิติ ทั้งการฝึกสอน, ตรวจสอบ Overfitting, สร้างกราฟผลลัพธ์ และวิเคราะห์ Diagnostic Backtest Errors:
+
 ```bash
-# 🔹 รัน Task 1: Price Regression
-cd task1_price
-python run.py
-python run_feature_selection.py
-python audit_feature_noise.py        # 🔍 วินิจฉัยสัญญาณรบกวน (Multicollinearity & Drop-column)
-python analyze_backtest_errors.py    # 🔍 Diagnostic Error & Return Hurdle Filtering
-cd ..
+# 🔹 รัน Same-Day Tasks (วิเคราะห์ระหว่างวัน)
+python task1_price/run.py             # 📈 Task 1: Closing Price Regression
+python task2_direction/run.py         # 🎯 Task 2: Up/Down Direction Classification
+python task3_evenodd/run.py           # 🎲 Task 3: Even/Odd Parity Classification
 
-# 🔹 รัน Task 2: Direction Classification
-cd task2_direction
-python run.py
-python run_feature_selection.py
-python audit_feature_noise.py        # 🔍 วินิจฉัยสัญญาณรบกวน (Multicollinearity & Drop-column)
-python analyze_backtest_errors.py    # 💎 Selective Trading (Confidence Filtering)
-cd ..
-
-# 🔹 รัน Task 3: Even/Odd Classification
-cd task3_evenodd
-python run.py
-python run_feature_selection.py
-python audit_feature_noise.py        # 🔍 วินิจฉัยสัญญาณรบกวน (Multicollinearity & Drop-column)
-python analyze_backtest_errors.py    # 🎲 Selective Parity (Microstructure Noise Filtering)
-cd ..
-```
-
-### หรือสั่งรันการวิเคราะห์ภาพรวมจากโฟลเดอร์หลัก
-```bash
-python run_feature_selection.py      # Master Feature Selection ครบ 3 งาน
-python audit_feature_noise.py        # Master Feature Noise Audit ครบ 3 งาน
-python analyze_backtest_errors.py    # Master Diagnostic Error Analysis ครบทั้ง 2 หุ้น
+# 🔹 รัน Next-Day Tasks (พยากรณ์ล่วงหน้า 1 วันทำการ T+1)
+python task1_next_day_price/run.py    # 📈 Task 1 Next-Day: 1-Day Ahead Price & PnL Break-Even
+python task2_next_day_direction/run.py# 🎯 Task 2 Next-Day: 1-Day Ahead Direction & Break-Even
+python task3_next_day_evenodd/run.py  # 🎲 Task 3 Next-Day: 1-Day Ahead Parity
 ```
 
 ---

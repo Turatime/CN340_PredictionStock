@@ -65,19 +65,12 @@ $$\hat{P}_{\text{today}} = P_{\text{yesterday}} \times (1 + \hat{\Delta P\%})$$
 * **Actual vs Predicted Price Chart:**
   * [ADVANC Actual vs Predicted](file:///Users/timemy/Desktop/CN340/Stock%20trading/task1_price/plots/ADVANC_actual_vs_pred_price.png)
   * [KBANK Actual vs Predicted](file:///Users/timemy/Desktop/CN340/Stock%20trading/task1_price/plots/KBANK_actual_vs_pred_price.png)
-* **All Influential Features Ranked (โชว์ฟีเจอร์ทั้งหมด):**
-  * [ADVANC Feature Importance](file:///Users/timemy/Desktop/CN340/Stock%20trading/task1_price/plots/ADVANC_feature_importance_price.png)
-  * [KBANK Feature Importance](file:///Users/timemy/Desktop/CN340/Stock%20trading/task1_price/plots/KBANK_feature_importance_price.png)
+* **Feature Selection & Pruning Trajectory (RFE Importance Efficiency - Ranking + Trajectory):**
+  * [ADVANC RFE Importance Efficiency](file:///Users/timemy/Desktop/CN340/Stock%20trading/task1_price/plots/ADVANC_rfe_importance_efficiency.png)
+  * [KBANK RFE Importance Efficiency](file:///Users/timemy/Desktop/CN340/Stock%20trading/task1_price/plots/KBANK_rfe_importance_efficiency.png)
 * **Model Comparison Benchmark:**
   * [ADVANC Model Comparison](file:///Users/timemy/Desktop/CN340/Stock%20trading/task1_price/plots/ADVANC_model_comparison.png)
   * [KBANK Model Comparison](file:///Users/timemy/Desktop/CN340/Stock%20trading/task1_price/plots/KBANK_model_comparison.png)
-
-* **Feature Selection Efficiency Curves (SFS vs SBE):**
-  * [ADVANC Feature Selection Efficiency](file:///Users/timemy/Desktop/CN340/Stock%20trading/task1_price/plots/ADVANC_feature_selection_efficiency.png)
-  * [KBANK Feature Selection Efficiency](file:///Users/timemy/Desktop/CN340/Stock%20trading/task1_price/plots/KBANK_feature_selection_efficiency.png)
-* **Feature Noise & Redundancy Audit (MI + Leave-One-Out Δ RMSE):**
-  * [ADVANC Feature Noise Audit](file:///Users/timemy/Desktop/CN340/Stock%20trading/task1_price/plots/ADVANC_feature_noise_audit.png)
-  * [KBANK Feature Noise Audit](file:///Users/timemy/Desktop/CN340/Stock%20trading/task1_price/plots/KBANK_feature_noise_audit.png)
 
 ---
 
@@ -86,11 +79,8 @@ $$\hat{P}_{\text{today}} = P_{\text{yesterday}} \times (1 + \hat{\Delta P\%})$$
 # รัน Train, Validation, Test และสร้างภาพวิเคราะห์ทั้งหมด
 python run.py
 
-# รัน Forward Selection & Backward Elimination วิเคราะห์ Features Efficiency
+# รัน Unified Feature Importance & RFE Pruning Pipeline
 python run_feature_selection.py
-
-# รัน Feature Noise Diagnostic & สร้างกราฟวินิจฉัย Mutual Information + Leave-One-Out Test
-python audit_feature_noise.py
 
 # รัน Diagnostic Error Analysis & Selective Trading (Return Hurdle Filtering & Calendar Effects)
 python analyze_backtest_errors.py

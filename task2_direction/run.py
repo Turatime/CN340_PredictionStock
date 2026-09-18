@@ -31,7 +31,7 @@ PROJECT_ROOT = os.path.abspath(os.path.join(CURRENT_DIR, ".."))
 
 from features import build_features, get_feature_columns
 from models import get_task2_models
-from visualization import plot_confusion_matrix_with_winrate, plot_all_feature_importance, plot_model_comparison
+from visualization import plot_confusion_matrix_with_winrate, plot_rfe_importance_efficiency, plot_model_comparison
 
 
 def run_task2_full_pipeline(ticker: str, train_csv: str, val_csv: str, test_csv: str, tick_size: float):
@@ -95,27 +95,17 @@ def run_task2_full_pipeline(ticker: str, train_csv: str, val_csv: str, test_csv:
     val_best_model_name = max(val_scores, key=val_scores.get)
     print(f"\n 📊 Best Model on Validation Set: {val_best_model_name} (Val Accuracy: {val_scores[val_best_model_name]:.2f}%)")
 
-    # 6. Phase 2: Retrain บน Train + Validation เพื่อทำนาย Test Set (Out-of-Sample)
-    df_train_val = pd.concat([df_train, df_val], ignore_index=True)
-    X_train_val = df_train_val[feature_cols]
-    y_train_val_dir = df_train_val['Y_Direction']
+    # 6. Phase 2: Pure Train-Only Out-of-Sample Test Evaluation (100% Zero Validation Leakage)
+    # ใช้ scaler และโมเดลที่ fit จาก Train Set (2021-2024) เท่านั้น โดยไม่แตะต้อง Validation Set เลย
+    scaler_pure = scaler_val_phase
+    X_test_scaled = scaler_pure.transform(X_test.values)
 
-    scaler_final = StandardScaler()
-    X_train_val_scaled = scaler_final.fit_transform(X_train_val.values)
-    X_test_scaled = scaler_final.transform(X_test.values)
-
-    test_models = get_task2_models(ticker=ticker)
     test_scores = {}
-    fitted_final_models = {}
     test_predictions = {}
     test_metrics = {}
 
-    for name, model in test_models.items():
-        X_tr = X_train_val_scaled if name in ['ANN', 'SVM', 'LogisticRegression'] else X_train_val
+    for name, model in models_dict.items():
         X_ts = X_test_scaled if name in ['ANN', 'SVM', 'LogisticRegression'] else X_test
-
-        model.fit(X_tr, y_train_val_dir)
-        fitted_final_models[name] = model
 
         preds = model.predict(X_ts)
         if name == 'ANN':
@@ -153,8 +143,8 @@ def run_task2_full_pipeline(ticker: str, train_csv: str, val_csv: str, test_csv:
             'F1-Score (%)': test_metrics[name]['F1-Score (%)']
         }
 
-    # Naive Baseline
-    majority_class = y_train_val_dir.mode()[0]
+    # Naive Baseline (คำนวณ Majority จาก Train Set 2021-2024 เท่านั้น)
+    majority_class = y_train_dir.mode()[0]
     majority_preds = np.full_like(y_test_dir, fill_value=majority_class)
     majority_acc = accuracy_score(y_test_dir, majority_preds) * 100
     majority_label = "UP (1)" if majority_class == 1 else "DOWN (0)"
@@ -179,36 +169,35 @@ def run_task2_full_pipeline(ticker: str, train_csv: str, val_csv: str, test_csv:
     plots_dir = os.path.join(CURRENT_DIR, "plots")
     os.makedirs(plots_dir, exist_ok=True)
 
-    winner_model = fitted_final_models[best_model_name]
+    winner_model = models_dict[best_model_name]
     winner_preds = test_predictions[best_model_name]
 
     chart1_path = os.path.join(plots_dir, f"{ticker}_cm_direction.png")
     plot_confusion_matrix_with_winrate(y_test_dir, winner_preds, ['Down (0)', 'Up (1)'], ticker, "Y_Direction (Up/Down)", chart1_path)
 
-    # Feature Importance: ใช้ winner_model หรือ tree model เพื่อสกัดความสำคัญของทุกตัวแปร
-    chart2_path = os.path.join(plots_dir, f"{ticker}_feature_importance_direction.png")
-    tree_model = fitted_final_models.get('RandomForest', winner_model)
-    plot_all_feature_importance(tree_model, feature_cols, X_test, y_test_dir, ticker, chart2_path)
+    # 2. Feature Importance & Pruning Trajectory (RFE Efficiency)
+    chart2_path = os.path.join(plots_dir, f"{ticker}_rfe_importance_efficiency.png")
+    plot_rfe_importance_efficiency(df_train, df_val, feature_cols, ticker, chart2_path)
 
     chart3_path = os.path.join(plots_dir, f"{ticker}_model_comparison.png")
     plot_model_comparison(res_df, ticker, best_model_name, chart3_path)
 
-    # 9. บันทึก Model Artifact ลง models/ ส่วนกลางที่เดิม
+    # 9. บันทึก Model Artifact ลง models/ ส่วนกลางที่เดิม (Pure Train-Only 2021-2024)
     models_dir = os.path.join(PROJECT_ROOT, "models")
     os.makedirs(models_dir, exist_ok=True)
     save_path = os.path.join(models_dir, f"{ticker}_task2_direction_model.pkl")
     joblib.dump({
-        'scaler': scaler_final,
+        'scaler': scaler_pure,
         'feature_columns': feature_cols,
         'model_name': best_model_name,
-        'model': fitted_final_models[best_model_name]
+        'model': models_dict[best_model_name]
     }, save_path)
     print(f"\n 💾 Saved Artifact to: {save_path}\n")
 
     # 10. เรียกใช้งาน Diagnostic Error Analysis & Selective Trading
     try:
-        from analyze_backtest_errors import analyze_direction_errors_for_ticker
-        analyze_direction_errors_for_ticker(ticker=ticker, test_csv=test_csv)
+        from backtest import analyze_direction_errors_for_ticker
+        analyze_direction_errors_for_ticker(ticker=ticker, test_csv=test_csv, tick_size=tick_size)
     except Exception as e:
         print(f" ⚠️ Notice: {e}")
 

@@ -73,12 +73,9 @@
   * [ADVANC Model Comparison](file:///Users/timemy/Desktop/CN340/Stock%20trading/task2_direction/plots/ADVANC_model_comparison.png)
   * [KBANK Model Comparison](file:///Users/timemy/Desktop/CN340/Stock%20trading/task2_direction/plots/KBANK_model_comparison.png)
 
-* **Feature Selection Efficiency Curves (SFS vs SBE):**
-  * [ADVANC Feature Selection Efficiency](file:///Users/timemy/Desktop/CN340/Stock%20trading/task2_direction/plots/ADVANC_feature_selection_efficiency.png)
-  * [KBANK Feature Selection Efficiency](file:///Users/timemy/Desktop/CN340/Stock%20trading/task2_direction/plots/KBANK_feature_selection_efficiency.png)
-* **Feature Noise & Redundancy Audit (MI + Leave-One-Out Δ Val Acc %):**
-  * [ADVANC Feature Noise Audit](file:///Users/timemy/Desktop/CN340/Stock%20trading/task2_direction/plots/ADVANC_feature_noise_audit.png)
-  * [KBANK Feature Noise Audit](file:///Users/timemy/Desktop/CN340/Stock%20trading/task2_direction/plots/KBANK_feature_noise_audit.png)
+* **Feature Selection & Pruning Trajectory (RFE Importance Efficiency):**
+  * [ADVANC RFE Importance Efficiency](file:///Users/timemy/Desktop/CN340/Stock%20trading/task2_direction/plots/ADVANC_rfe_importance_efficiency.png)
+  * [KBANK RFE Importance Efficiency](file:///Users/timemy/Desktop/CN340/Stock%20trading/task2_direction/plots/KBANK_rfe_importance_efficiency.png)
 
 ---
 
@@ -87,11 +84,8 @@
 # รัน Train, Validation, Test และสร้างภาพวิเคราะห์ทั้งหมด
 python run.py
 
-# รัน Forward Selection & Backward Elimination วิเคราะห์ Features Efficiency
+# รัน Unified Feature Importance & RFE Pruning Pipeline
 python run_feature_selection.py
-
-# รัน Feature Noise Diagnostic & สร้างกราฟวินิจฉัย Mutual Information + Leave-One-Out Test
-python audit_feature_noise.py
 
 # รัน Diagnostic Error Analysis & Selective Trading (Confidence Filtering & Calendar Effects)
 python analyze_backtest_errors.py
