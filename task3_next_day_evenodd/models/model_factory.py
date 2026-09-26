@@ -83,7 +83,7 @@ def get_next_day_evenodd_models(ticker: str = "STOCK", random_state: int = 42) -
             n_jobs=-1
         )
     else:
-        models['GradientBoosting'] = HistGradientBoostingClassifier(
+        models['HistGradientBoosting'] = HistGradientBoostingClassifier(
             max_iter=200,
             max_depth=3,
             learning_rate=0.02,

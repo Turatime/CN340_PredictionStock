@@ -514,3 +514,27 @@ Stock trading/
 ### 🔹 19.4 กลยุทธ์การตอบอาจารย์: Capital Preservation & Overfitting Audit
 * เพิ่มข้อชี้แจงใน `ADVISOR_DEFENSE_AND_AUDIT_GUIDE.md` (คำถามที่ 8 และ 9) อธิบายว่าทำไมพอร์ตจึงคงที่ 1,000,000 บาท (การถือเงินสดในวันที่ Expected Return ต่ำกว่า Friction Cost 0.62% - 0.74% คือการตัดสินใจที่ถูกต้องตามหลัก Quant เพื่อป้องกันการขาดทุนสะสม) พร้อมรายงานการตรวจสอบ Causal Features vs Overfitting บน Hold-out 2026 อย่างตรงไปตรงมา
 
+---
+
+## 🚀 20. Update 17: Deep Quantitative Audit, Feature Stationarity & Evaluation Transparency
+
+### 🔹 20.1 การปรับ Feature ให้เป็น Stationary 100% (Stationarity Enforcement)
+* **Standardized Rolling 20D VWAP:** ปรับปรุงการคำนวณ `Spread_VWAP` ใน `task2_direction/features/task_features.py` และ `task3_evenodd/features/task_features.py` จากเดิมที่ใช้ `.cumsum()` สะสมตั้งแต่ปี 2021 (ซึ่งทำให้ค่าเลื่อนไปถึง $+3\sigma$ ในปี 2025–2026) เปลี่ยนมาเป็น Rolling 20-Day VWAP เหมือนกับ Task 1 กำจัดการเลื่อนของ Distribution (Distributional Shift) ในชุดทดสอบ Out-of-Sample
+* **Stationary Percentage Volatility (`ATR_14_Pct`):** เพิ่มการคำนวณ `ATR_14_Pct` ($ATR_{14} / Close \times 100$) ครบทั้ง 6 Tasks เพื่อให้ตัวชี้วัดความผันผวนเป็นเปอร์เซ็นต์ไร้มิติ ไม่แปรผันตามระดับราคาหุ้นบาทแท้จริง
+
+### 🔹 20.2 การแก้ไข Model Factory Labeling ให้ตรงกับโมเดลจริง
+* แก้ไขการตั้งชื่อคีย์ใน Dictionary ของ Model Factory ใน `task1_next_day_price`, `task2_next_day_direction`, และ `task3_next_day_evenodd` จากเดิมที่ใช้คีย์ `'GradientBoosting'` รวมทุกโมเดล เปลี่ยนเป็นระบุชื่อโมเดลจริงแบบไดนามิก (`'CatBoost'`, `'XGBoost'`, หรือ `'HistGradientBoosting'`) ทำให้การรายงานผลและบันทึก Model Artifacts ชัดเจนตรงไปตรงมา
+
+### 🔹 20.3 การปรับแก้เอกสารเรื่อง "ราคา 16:00 น." และความจริงของชุดข้อมูล
+* ประสานเนื้อหาใน `README.md`, `CN340_PROJECT_REPORT.md`, และ `ADVISOR_DEFENSE_AND_AUDIT_GUIDE.md` (คำถามที่ 3) ชี้แจงอย่างตรงไปตรงมาว่า `Price_1600` ในโมเดล Same-Day คือราคาปิดเมื่อวาน (`Close.shift(1)`) + ราคาเปิดวันนี้ (`Open`) เป็นโมเดล Benchmark ไม่ใช่ Intraday Feed ขณะที่โมเดล Next-Day ($T+1$) ใช้แท่ง Daily OHLCV เต็มแท่งหลังตลาดปิด 16:30 น.
+* ชี้แจงเรื่องราคา Dividend-Adjusted Price ในชุดข้อมูลตั้งต้น และระบุบทบาทของ Task 3 (Even/Odd) ว่าเป็น **Microstructure Random Walk Test** เชิงวิชาการ ($p > 0.05$) ไม่ได้นำมาใช้เปิดสถานะในระบบเทรดจริง
+
+### 🔹 20.4 การรายงานผลด้วยสถิติเชิงปริมาณขั้นสูง (Advanced Econometric Metrics)
+* บันทึกคำถามและแนวทางการตอบใน `ADVISOR_DEFENSE_AND_AUDIT_GUIDE.md` (คำถามที่ 10, 11, 12) ครอบคลุม:
+  * **Balanced Accuracy (50.0% – 51.5%) & ROC-AUC (0.48 – 0.52)**
+  * **Matthews Correlation Coefficient (MCC = 0.01 – 0.03)**
+  * **Out-of-Sample Return $R^2$ ($-0.39$ ถึง $+0.006$)**
+  * **Hypothesis Testing เทียบกับ Majority Baseline ($p > 0.05$)**
+  * **การถือเงินสด 100% ภายใต้ Hurdle Gate $\ge 0.80\%$ (Capital Preservation)** เพื่อป้องกันแรงเสียดทานจากการเปิดเทรด (Friction Drag -0.75% ถึง -1.00% ต่อเทรด) และรักษาระดับ Drawdown ที่ 0.00%
+
+

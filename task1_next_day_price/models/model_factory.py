@@ -109,10 +109,12 @@ def get_next_day_models(ticker: str = "STOCK", random_state: int = 42) -> Dict[s
     # 5. SVR (Support Vector Regressor)
     svr_reg = SVR(kernel='rbf', C=1.0, epsilon=0.01)
 
+    boost_key = 'CatBoost' if HAS_CATBOOST else ('XGBoost' if HAS_XGBOOST else 'HistGradientBoosting')
+
     models = {
         'ANN': ann_reg,
         'RandomForest': rf_reg,
-        'GradientBoosting': boost_reg,
+        boost_key: boost_reg,
         'Ridge': ridge_reg,
         'SVM': svr_reg
     }

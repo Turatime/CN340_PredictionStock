@@ -101,6 +101,7 @@ def calculate_volatility_and_microstructure(df: pd.DataFrame) -> pd.DataFrame:
     tr3 = (low_p - close_prev).abs()
     tr = pd.concat([tr1, tr2, tr3], axis=1).max(axis=1)
     df['ATR_14'] = tr.rolling(14).mean()
+    df['ATR_14_Pct'] = (df['ATR_14'] / (close_p + 1e-9)) * 100
     df['Norm_Intraday_Range'] = (high_p - low_p) / (df['ATR_14'] + 1e-9)
 
     # Volatility Estimators
@@ -109,10 +110,10 @@ def calculate_volatility_and_microstructure(df: pd.DataFrame) -> pd.DataFrame:
     df['Garman_Klass_Vol'] = np.sqrt(np.maximum(0, 0.5 * (log_hl ** 2) - (2 * np.log(2) - 1) * (log_co ** 2)))
     df['Parkinson_Vol'] = np.sqrt(np.maximum(0, (log_hl ** 2) / (4 * np.log(2))))
 
-    # VWAP Spread & Vol Ratio
-    cum_pv = (close_p * df['Volume_1600']).cumsum()
-    cum_v = df['Volume_1600'].cumsum()
-    df['VWAP_1600'] = cum_pv / (cum_v + 1e-9)
+    # VWAP Spread (Rolling 20D เพื่อ Stationary) & Vol Ratio
+    rolling_pv = (close_p * df['Volume_1600']).rolling(window=20, min_periods=5).sum()
+    rolling_v = df['Volume_1600'].rolling(window=20, min_periods=5).sum()
+    df['VWAP_1600'] = rolling_pv / (rolling_v + 1e-9)
     df['Spread_VWAP'] = (close_p - df['VWAP_1600']) / (df['VWAP_1600'] + 1e-9) * 100
     vol_5d_mean = df['Volume_1600'].rolling(5).mean()
     df['Vol_Ratio_5D'] = df['Volume_1600'] / (vol_5d_mean + 1e-9)

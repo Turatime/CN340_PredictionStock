@@ -46,6 +46,7 @@ def calculate_parity_and_microstructure_features(df: pd.DataFrame, tick_size: fl
     lc = (low - close.shift(1)).abs()
     tr = pd.concat([hl, hc, lc], axis=1).max(axis=1)
     df['ATR_14'] = tr.rolling(14).mean()
+    df['ATR_14_Pct'] = (df['ATR_14'] / (close + 1e-9)) * 100
     df['Norm_Intraday_Range'] = tr / (df['ATR_14'] + 1e-9)
 
     ret = close.pct_change()

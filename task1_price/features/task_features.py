@@ -69,6 +69,7 @@ def calculate_volatility_features(df: pd.DataFrame) -> pd.DataFrame:
     tr3 = (low_p - close_prev).abs()
     tr = pd.concat([tr1, tr2, tr3], axis=1).max(axis=1)
     df['ATR_14'] = tr.rolling(14).mean()
+    df['ATR_14_Pct'] = (df['ATR_14'] / (df['Price_1600'] + 1e-9)) * 100
     df['Norm_Intraday_Range'] = (df['High_1600'] - df['Low_1600']) / (df['ATR_14'] + 1e-9)
 
     # Garman-Klass & Parkinson Volatility

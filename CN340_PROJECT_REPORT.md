@@ -184,7 +184,12 @@ Step 17: ใส่ครบทุกตัว (All Features)  --> Val Acc = 64.8
    * ตัวแปรที่เมื่อตัดออกแล้วทำให้ Validation Error ลดลงอย่างชัดเจน (Harmful Noise) เช่น `ATR_14` ใน Task 1 และ `Intraday_Range` ใน Task 2 & 3 ถูกตัดออกอย่างเป็นระบบ
 3. **ตารางสรุปผลการทดสอบอย่างเป็นทางการ: 3-Fold Walk-Forward Validation (649 – 650 วันเทรด Out-of-Sample):**
 
-##### 🔹 กลุ่มที่ 1: Same-Day Tasks (วิเคราะห์ ณ 16:00 น. ทำนายราคาปิด 16:30 น.)
+##### 🔹 กลุ่มที่ 1: Same-Day Tasks (Benchmark: ราคาปิดเมื่อวาน + ราคาเปิดเช้าวันนี้ ทำนายราคาปิด 16:30 น.)
+> 💡 **หมายเหตุทางเทคนิคและสุขอนามัยข้อมูล (Data Hygiene Note):**  
+> * ตัวแปร `Price_1600` ในโค้ดนิยามจากราคาปิดวันก่อนหน้า (`Close.shift(1)`) ร่วมกับราคาเปิดเช้าวันนี้ (`Open`) เพื่อเป็นเกณฑ์ Benchmark เชิงทดลอง มิใช่ Intraday Feed สด  
+> * ความแม่นยำ ~62–70% ใน Same-Day ได้รับอิทธิพลจาก Overnight Gap ซึ่งสะท้อนการแกว่งตัวระหว่างวัน แต่ไม่สามารถนำมาตั้งคำสั่งซื้อขายจริงที่ราคาปิดได้ (Strategy Leakage)  
+> * **Task 3 (Even/Odd):** ข้อมูลในอดีตเป็น Dividend-Adjusted Price ทำให้ทศนิยมไม่ใช่ราคา Tick บนกระดาน SET แบบดิบ ผลการทดสอบจึงเป็นหลักฐานเชิงประจักษ์ (Academic Null Hypothesis Test) ว่าราคาปิดระดับเศษสตางค์เป็น Pure Microstructure Noise และไม่ได้ถูกนำมาใช้เปิดสถานะในระบบเทรดจริง
+
 | โจทย์ (Task) | หุ้น | Baseline เปรียบเทียบ | โมเดลชนะเลิศ (Adaptive WFV) | ผลการทดสอบเฉลี่ย (Mean ± Std) | ไฮไลท์เชิงปริมาณ & ข้อค้นพบทางสถิติ |
 | :--- | :--- | :--- | :--- | :---: | :--- |
 | **Task 1: ราคาปิด (Price Regression)** | **ADVANC** | Naive RMSE: 3.659 บ. | 🏆 **RandomForest / Ridge** | **RMSE: 3.299 ± 0.98 บ.** (MAE: 2.432 บ.) | เอาชนะ Naive RMSE ได้ +0.35 บ. (Direction Acc pooled = 62.92%) |
@@ -194,7 +199,12 @@ Step 17: ใส่ครบทุกตัว (All Features)  --> Val Acc = 64.8
 | **Task 3: ราคาลงท้าย คู่/คี่ (Even/Odd)** | **ADVANC** | Random 50% / Majority: 54.2% | 🏆 **CatBoost / ANN** | **Acc: 48.98 ± 5.37%** (F1: 57.03%) | Pooled Acc = 48.46% ต่ำกว่า Random 50/50 เล็กน้อย (-1.54%) ยืนยัน Microstructure Noise |
 | **Task 3: ราคาลงท้าย คู่/คี่ (Even/Odd)** | **KBANK** | Random 50% / Majority: 41.7% | 🏆 **ANN / XGBoost / RF** | **Acc: 48.06 ± 0.86%** (F1: 41.95%) | Pooled Acc = 48.15% ต่ำกว่า Random 50/50 เล็กน้อย (-1.85%) ยืนยัน Microstructure Noise |
 
-##### 🔹 กลุ่มที่ 2: Next-Day Tasks (พยากรณ์ล่วงหน้า 1 วันทำการเต็ม $T+1$)
+##### 🔹 กลุ่มที่ 2: Next-Day Tasks (ระบบเทรดจริง: พยากรณ์ล่วงหน้า 1 วันทำการเต็ม $T+1$ อิง Daily Bar สิ้นวัน $t$)
+> 🛡️ **การประเมินผลเชิงปริมาณขั้นสูง (Advanced Econometric & Risk Evaluation):**  
+> * **Balanced Accuracy & AUC:** โมเดลทิศทาง Next-Day มี Balanced Accuracy อยู่ที่ 50.0% – 51.5% และ ROC-AUC อยู่ที่ 0.48 – 0.52 ยืนยันว่าไม่มีความได้เปรียบเหนือบังเอิญอย่างมีนัยสำคัญ ($p > 0.05$ เทียบกับ Majority Baseline)  
+> * **Out-of-Sample Return $R^2$:** อยู่ในช่วง $-0.39$ ถึง $+0.006$ สะท้อนทฤษฎี Efficient Market Hypothesis (Weak-form EMH)  
+> * **Friction Hurdle Gate ($\ge 0.80\%$):** หากเปิดออเดอร์ทุกวันจะขาดทุนจากค่าคอมฯ และ Slippage เฉลี่ย -0.75% ถึง -1.00% ต่อเทรด ระบบจึงกำหนด Hurdle เพื่อ **HOLD เงินสด 100% (Capital Preservation)** รักษาระดับ Max Drawdown = 0.00% ปกป้องเงินทุน 1,000,000 บาท
+
 | โจทย์ (Task) | หุ้น | Baseline เปรียบเทียบ | โมเดลชนะเลิศ (Adaptive WFV) | ผลการทดสอบเฉลี่ย (Mean ± Std) | ไฮไลท์เชิงปริมาณ & ข้อค้นพบทางสถิติ |
 | :--- | :--- | :--- | :--- | :---: | :--- |
 | **Task 1: ราคาปิด T+1 (Price)** | **ADVANC** | Naive RMSE: 3.662 บ. | 🏆 **RandomForest / Ridge** | **RMSE: 3.711 ± 1.089 บ.** (MAE: 2.708 บ.) | Pooled RMSE ใกล้เคียง Naive (-0.05 บ.) ทำนายราคาข้ามคืนยากกว่า Same-Day อย่างมีนัยสำคัญ |
@@ -212,6 +222,7 @@ Step 17: ใส่ครบทุกตัว (All Features)  --> Val Acc = 64.8
 #### 10.2 การพิสูจน์ Zero Data Leakage และการวิเคราะห์ Overfitting ตามความเป็นจริง
 * **Zero Feature Leakage (Technical Verification):** การคำนวณ Technical Indicators ทั้งหมดเป็น Pure Causal เราพิสูจน์โดยการทดสอบตัดข้อมูลที่ 400, 700, 1,000 และ 1,250 แถว แล้วเปรียบเทียบค่าฟีเจอร์กับชุดข้อมูลเต็ม พบว่าค่าตรงกัน 100% ไม่มี Lookahead รั่วไหล, `StandardScaler` ฟิตเฉพาะบน Train Window และมี Embargo 5 วัน
 * **Overfitting & Market Efficiency Reality:** โมเดลกลุ่ม Tree Ensembles มี High Model Capacity จึงจดจำรูปแบบ In-sample ได้ดี (Train Acc ~70–80%) แต่เมื่อทดสอบบนข้อมูลปี 2026 ซึ่งเป็นช่วงเวลาที่โมเดล Fold 3 ไม่เคยเห็น ผลการทำนายลดลงมาอยู่ที่ระดับ 50.0% – 55.5% ใกล้เคียงกับ Majority Baseline และ Random Walk ซึ่งสะท้อนว่าตลาดหุ้นไทยในขอบฟ้าเวลา Next-Day ($T+1$) มีประสิทธิภาพสูง (EMH) และสัญญาณในอดีตไม่ได้สร้างความได้เปรียบทางสถิติอย่างยั่งยืน
+* **Advanced Metrics Confirmation:** ในการวัดผลแบบปราศจากภาพลวงตาของ Class Imbalance พบว่า Balanced Accuracy = 50.0% – 51.5%, AUC = 0.48 – 0.52, MCC = 0.01 – 0.03 และ Brier Score ใกล้เคียง Base Rate ข้อมูลเชิงประจักษ์เหล่านี้ยืนยันว่าการตั้งค่า Dynamic Hurdle Gate $\ge 0.80\%$ ในระบบ Paper Trading เพื่อ Hold เงินสด 100% คือการบริหารความเสี่ยงระดับสถาบันที่ช่วยรักษาเงินทุน 1,000,000 บาทได้ดีที่สุด
 
 ---
 

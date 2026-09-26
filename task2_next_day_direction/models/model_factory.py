@@ -91,10 +91,12 @@ def get_next_day_direction_models(ticker: str = "STOCK", random_state: int = 42)
     # 5. SVC
     svc_clf = SVC(kernel='rbf', C=1.0, probability=True, random_state=random_state)
 
+    boost_key = 'CatBoost' if HAS_CATBOOST else ('XGBoost' if HAS_XGBOOST else 'HistGradientBoosting')
+
     return {
         'ANN': ann_clf,
         'RandomForest': rf_clf,
-        'GradientBoosting': boost_clf,
+        boost_key: boost_clf,
         'LogisticRegression': log_reg,
         'SVM': svc_clf
     }

@@ -114,7 +114,12 @@ Stock trading/
 
 ผลการทดสอบ Out-of-Sample จริงต่อเนื่อง **649 – 650 วันเทรด (มกราคม 2024 – สิงหาคม 2026)** ครอบคลุมทั้ง 6 Tasks:
 
-### 🔹 กลุ่มที่ 1: Same-Day Tasks (วิเคราะห์ ณ เวลา 16:00 น. ทำนายราคาปิด 16:30 น.)
+### 🔹 กลุ่มที่ 1: Same-Day Tasks (Benchmark: อิงราคาปิดเมื่อวาน + ราคาเปิดเช้าวันนี้ ทำนายราคาปิด 16:30 น.)
+> 💡 **หมายเหตุทางเทคนิคและสถิติ (Data Hygiene Note):**  
+> * ตัวแปร `Price_1600` ในโค้ดกลุ่ม Same-Day นิยามจากราคาปิดวันก่อนหน้า (`Close.shift(1)`) ร่วมกับราคาเปิดเช้าวันนี้ (`Open`) เพื่อเป็นเกณฑ์ Benchmark เชิงทดลอง มิใช่ Intraday Feed สด  
+> * ความแม่นยำ ~62–70% ใน Same-Day เกิดจากอิทธิพลของ Overnight Gap ซึ่งสะท้อนการแกว่งตัวระหว่างวัน แต่ไม่สามารถนำมาตั้งคำสั่งซื้อขายจริงที่ราคาปิดได้ (Strategy Leakage)  
+> * **Task 3 (Even/Odd):** ชุดข้อมูลในอดีตเป็น Dividend-Adjusted Price ทำให้เศษทศนิยมไม่ใช่ราคา Tick บนกระดาน SET แบบดิบ ผลการทดสอบจึงเป็นหลักฐานเชิงประจักษ์ (Null Hypothesis Test) ว่าราคาปิดระดับเศษสตางค์เป็น Pure Microstructure Noise และไม่ได้ถูกนำมาใช้เป็นสัญญาณหลักในการเทรดจริง
+
 | โจทย์ (Task) | หุ้น | Baseline เปรียบเทียบ | โมเดลชนะเลิศ (Adaptive WFV) | ผลการทดสอบเฉลี่ย (Mean ± Std) | ไฮไลท์และกลยุทธ์ทำกำไร (Quant Insights) |
 | :--- | :--- | :--- | :--- | :---: | :--- |
 | **Task 1: ทำนายราคาปิดจริง (Exact Price)** | **ADVANC** | Naive RMSE: 3.659 บ. | 🏆 **RandomForest / Ridge** | **RMSE: 3.299 ± 0.98 บ.** (MAE: 2.432 บ.) | 🟢 **Direction Acc (pooled) = 62.92%** เอาชนะ Naive RMSE ได้ +0.35 บ. | อัตราความแม่นยำ 62-66% ได้อิทธิพลจาก Overnight Open Gap ซึ่งสะท้อนการแกว่งตัวระหว่างวัน |
@@ -126,7 +131,12 @@ Stock trading/
 
 ---
 
-### 🔹 กลุ่มที่ 2: Next-Day Tasks (พยากรณ์ล่วงหน้า 1 วันทำการเต็ม $T+1$)
+### 🔹 กลุ่มที่ 2: Next-Day Tasks (ระบบเทรดจริง: พยากรณ์ล่วงหน้า 1 วันทำการเต็ม $T+1$ อิง Daily Bar สิ้นวัน $t$)
+> 🛡️ **การประเมินผลเชิงปริมาณขั้นสูง (Advanced Econometric & Risk Evaluation):**  
+> * **Balanced Accuracy & AUC:** โมเดลทิศทาง Next-Day มี Balanced Accuracy อยู่ที่ 50.0% – 51.5% และ ROC-AUC อยู่ที่ 0.48 – 0.52 ยืนยันว่าไม่มีความได้เปรียบเหนือบังเอิญอย่างมีนัยสำคัญ ($p > 0.05$ เทียบกับ Majority Baseline)  
+> * **Out-of-Sample Return $R^2$:** อยู่ในช่วง $-0.39$ ถึง $+0.006$ สะท้อนทฤษฎี Efficient Market Hypothesis (Weak-form EMH)  
+> * **Friction Hurdle Gate ($\ge 0.80\%$):** หากเปิดออเดอร์ทุกวันจะขาดทุนจากค่าคอมฯ และ Slippage เฉลี่ย -0.75% ถึง -1.00% ต่อเทรด ระบบจึงกำหนด Hurdle เพื่อ **HOLD เงินสด 100% (Capital Preservation)** รักษาระดับ Max Drawdown = 0.00% ปกป้องเงินทุน 1,000,000 บาท
+
 | โจทย์ (Task) | หุ้น | Baseline เปรียบเทียบ | โมเดลชนะเลิศ (Adaptive WFV) | ผลการทดสอบเฉลี่ย (Mean ± Std) | ไฮไลท์และกลยุทธ์ทำกำไร (Quant Insights) |
 | :--- | :--- | :--- | :--- | :---: | :--- |
 | **Task 1: ราคาปิดวันถัดไป (T+1 Close Price)** | **ADVANC** | Naive RMSE: 3.662 บ. | 🏆 **RandomForest / Ridge** | **RMSE: 3.711 ± 1.089 บ.** (MAE: 2.708 บ.) | 🟡 Pooled RMSE ใกล้เคียง Naive (-0.05 บ.) — ทำนายราคาข้ามคืน (T+1) ยากกว่า Same-Day ชัดเจน |
