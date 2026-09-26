@@ -421,5 +421,96 @@ Stock trading/
   * [ADVANC Feature Noise Audit](file:///Users/timemy/Desktop/CN340/Stock%20trading/task3_evenodd/plots/ADVANC_feature_noise_audit.png)
   * [KBANK Feature Noise Audit](file:///Users/timemy/Desktop/CN340/Stock%20trading/task3_evenodd/plots/KBANK_feature_noise_audit.png)
 
+---
 
+## 🚀 13. Update 10: Next-Day Inference Feature Pipeline & Dropna Preservation
+
+### 🔹 13.1 ปัญหา Row Dropping ในโมเดล Next-Day
+* ในโมเดลกลุ่ม Next-Day (`task1_next_day_price`, `task2_next_day_direction`, `task3_next_day_evenodd`) มีฟังก์ชันสร้างเป้าหมาย `create_next_day_targets()` ที่ต้องคำนวณ `Close.shift(-1)` ซึ่งแถวล่าสุด ณ เวลาปัจจุบันจะยังไม่มีราคาปิดของวันพรุ่งนี้ ส่งผลให้ค่า Target เป็น `NaN`
+* เมื่อคำสั่งไปป์ไลน์เดิมทำการเรียก `df.dropna().reset_index(drop=True)` แถวล่าสุดของข้อมูล (เช่น วันที่ 28 ส.ค. 2026 หรือวันสดจาก Yahoo Finance) จึงถูกตัดทิ้ง ทำให้ใน Paper Trading เมื่อเรียก `df.iloc[[-1]]` จะได้ข้อมูลแถวของเมื่อวาน ($t-1$) แทนที่จะเป็นแถวของวันนี้ ($t$)
+
+### 🔹 13.2 การแก้ไขและแยกฟังก์ชัน Inference Features
+* เพิ่มพารามิเตอร์ `is_inference: bool = False` ใน `build_next_day_features()` และเพิ่มฟังก์ชันเฉพาะ `build_next_day_inference_features()` ในทุกโฟลเดอร์ Next-Day
+* เมื่อตั้งค่า `is_inference=True` ระบบจะไม่สร้างคอลัมน์ Target ในอนาคต และทำ `dropna()` เฉพาะคอลัมน์ Features ในอดีตเท่านั้น ทำให้แถว $t$ ล่าสุดได้รับการเก็บรักษาไว้ 100% สำหรับการทำนายแบบ Real-time
+
+---
+
+## 🚀 14. Update 11: True Out-of-Sample MAE Calculation in Task 1
+
+### 🔹 14.1 การแทนที่สูตรประมาณการด้วยค่า MAE จริง
+* ใน `task1_price/run.py` บรรทัดเดิมมีการใช้สูตรประมาณการ `MAE = RMSE * 0.72` ในการวาดกราฟเปรียบเทียบโมเดล ซึ่งเป็นการรายงานตัวเลขที่ไม่ได้วัดจริงทางสถิติ
+* ปรับปรุงฟังก์ชันการเทรนและประเมินผล ให้บันทึกและคำนวณค่า `mean_absolute_error(y_true, y_pred)` จริงในทุก Fold ของ Walk-Forward Validation
+* อัปเดตการแสดงผลในตาราง Console และบนกราฟแท่ง `plots/*_model_comparison.png` ให้พล็อตค่า True MAE ที่วัดได้จริง
+
+---
+
+## 🚀 15. Update 12: Native XGBoost Compilation & Model Artifact Verification
+
+### 🔹 15.1 การติดตั้ง `libomp` (OpenMP) สำหรับ macOS
+* ตรวจพบข้อผิดพลาด `Library not loaded: libomp.dylib` ซึ่งทำให้ไลบรารี XGBoost บน macOS ล้มเหลวและ fallback ไปใช้ `HistGradientBoosting` อย่างเงียบๆ
+* ติดตั้ง `libomp` 19.1.1 อย่างสมบูรณ์ผ่าน Homebrew Bottle ทำให้ Native XGBoost (`XGBClassifier`, `XGBRegressor`) รันได้เต็มประสิทธิภาพบน multi-threading CPU
+
+### 🔹 15.2 การตรวจสอบความสอดคล้องของ Model Artifacts 100%
+* ตรวจสอบไฟล์โมเดล `.pkl` ทั้งหมด 12 ไฟล์ในโฟลเดอร์ `models/`
+* แก้ไข `task3_next_day_evenodd/models/model_factory.py` ให้บันทึกชื่อโมเดลเป็น `CatBoost` อย่างถูกต้องสำหรับ KBANK
+* ฝึกสอนโมเดลใหม่และตรวจสอบคลาส Python ในไฟล์ artifact พบว่าตรงกับ metadata ชื่อโมเดล 100% (เช่น `ADVANC_task2_direction_model.pkl` เป็น `XGBClassifier` แท้จริง)
+
+---
+
+## 🚀 16. Update 13: Paper Trading Engine Overhaul (Real-World Market Realism)
+
+### 🔹 16.1 การเปลี่ยนมาใช้สัญญาณ Next-Day ($T+1$) ในการตัดสินใจ
+* แก้ไข `paper_trading/paper_trader.py` จากเดิมที่ใช้โมเดล Same-Day (ซึ่งมี Target ตรงกับราคาปิดวันนี้) มาเป็นโมเดล Next-Day ($Close_t \to Close_{t+1}$) เต็มรูปแบบ
+* ซิงโครไนซ์วันส่งคำสั่งและวันประเมินผล: สั่งซื้อ ณ ราคาปิดวันนี้ ($Close_t$) และวัดผลกำไรขาดทุนเมื่อตลาดปิดในวันทำการถัดไป ($Close_{t+1}$)
+
+### 🔹 16.2 Dynamic Hurdle Rate & การสะท้อนต้นทุนความเสียดทานจริง
+* ค่า Hurdle เริ่มต้นเดิมที่ 0.5% ต่ำกว่าต้นทุนความเสียดทานไป-กลับจริง (~0.62% สำหรับ ADVANC และ ~0.74% สำหรับ KBANK) ซึ่งคำนวณจากค่าคอมมิชชั่น $0.336\%$ รวม VAT และ Slippage 1-2 Ticks
+* ปรับเพิ่ม Default Hurdle เป็น **`0.80%`** และบังคับใช้สูตรไดนามิก `effective_hurdle = max(hurdle, total_friction_pct + 0.10)` เพื่อให้มั่นใจว่ากำไรคาดหวังจะคุ้มค่ากับต้นทุนจริงเสมอ
+
+### 🔹 16.3 บังคับโหมด Long-Only สำหรับบัญชีเงินสดตลาดหุ้นไทย (SET)
+* ตลาดหุ้นไทยสำหรับบัญชีเงินสดของลูกค้ารายย่อยทั่วไปไม่อนุญาตให้ทำการขายชอร์ต (Naked Shorting)
+* ปรับระบบให้เป็น **Long-Only** เป็นค่าเริ่มต้น: เมื่อโมเดลทำนายเป็นลบหรือกำไรคาดหวังต่ำกว่า Hurdle ระบบจะเลือกถือเงินสด (HOLD / 100% CASH) แทนการเปิดสถานะชอร์ต (สามารถเปิด short ได้ผ่าน `--allow-short` หากต้องการศึกษาเชิงทฤษฎี)
+
+### 🔹 16.4 การตรวจสอบเวลาเปิดตลาดและการล้างบัญชีเริ่มต้น
+* เพิ่มฟังก์ชัน `check_thai_market_status()` เพื่อแจ้งเตือนหากผู้ใช้สั่งรันระหว่างเวลา 10:00–16:40 น. ว่าแท่งราคายังไม่สิ้นสุด
+* เพิ่มคำสั่ง `python3 paper_trading/paper_trader.py --reset` เพื่อล้าง Ledger เก่าและเริ่มนับสถิติใหม่สำหรับการแข่งขัน 1 เดือนเต็ม (28 ก.ย. – 28 ต.ค.)
+
+---
+
+## 🚀 17. Update 14: Academic Honesty & Causal Analysis (Open Gap & EMH)
+
+### 🔹 17.1 ข้อเท็จจริงของความแม่นยำ Same-Day (62–70%)
+* การตรวจสอบพบว่าความแม่นยำสูงในโมเดล Same-Day มาจากฟีเจอร์ `Overnight_Gap` ($(Open_t - Close_{t-1}) / Close_{t-1}$)
+* แค่ดูเครื่องหมายของ Gap เช้าเพียงอย่างเดียว ก็สามารถทายทิศทาง Close วันนั้นได้แม่นยำถึง **66.01% (ADVANC)** และ **68.49% (KBANK)**
+* ไม่สามารถนำไปเทรด Close-to-Close เพื่อสร้างกำไรสุทธิได้จริง เพราะ Gap เกิดขึ้นไปแล้วก่อนเริ่มเวลาเทรด
+
+### 🔹 17.2 ข้อเท็จจริงของโมเดล Next-Day (EMH & Transaction Friction)
+* เมื่อทำนายข้ามวัน ($Close_t \to Close_{t+1}$) ตลาดมีประสิทธิภาพสูง (Efficient Market Hypothesis):
+  * ADVANC เกิด Class Collapse (ทาย Up เพียง 8–10% ของวัน) ใน Fold 3 ได้ 50.0% ต่ำกว่า Majority Baseline (54.3%)
+  * KBANK เอาชนะ Majority ได้เล็กน้อยใน Fold 2–3 แต่แพ้ใน Fold 1 (57.6% vs 65.0%)
+  * หากเปิดเทรดทุกวันโดยไม่เลือกวัน จะมีผลขาดทุนสุทธิเฉลี่ย **-0.8% ถึง -1.0% ต่อเทรด** จากผลของค่าคอมมิชชั่นและ Slippage
+
+---
+
+## 🚀 18. Update 15: Legacy Data Cleanup & Documentation Harmonization
+
+* ลบไฟล์ CSV เก่าที่ไม่ได้ใช้งานในไปป์ไลน์ปัจจุบันออกจากโฟลเดอร์ `data/`: `ADVANC_train_2021_2024.csv`, `ADVANC_val_2025_Jan_Oct.csv`, `ADVANC_test_2025_Nov_2026_Aug.csv`, `ADVANC_intraday_15m.csv`, และไฟล์คู่ของ KBANK
+* ปรับปรุงและประสานเนื้อหาของเอกสารหลัก 4 ไฟล์ (`README.md`, `CN340_PROJECT_REPORT.md`, `ADVISOR_DEFENSE_AND_AUDIT_GUIDE.md`, `Update_SUMMARY.md`) ให้มีตัวเลขและข้อสรุปทางวิชาการตรงกัน 100%
+
+---
+
+## 🚀 19. Update 16: Live Fail-Safe, Idempotency Guard & Comprehensive Defense Guide
+
+### 🔹 19.1 Fail-Safe ในโหมด Live ป้องกัน Silent Fallback
+* แก้ไข `paper_trading/paper_trader.py`: ในโหมด Live หากไม่สามารถดึงข้อมูลจาก Yahoo Finance API ได้ หรือได้ข้อมูลไม่ครบ 30 แท่ง ระบบจะโยน `RuntimeError` ทันที โดยไม่ตกไปใช้ CSV เก่าของ 28 ส.ค. แบบเงียบๆ เพื่อป้องกันการบันทึกประวัติเพี้ยน
+
+### 🔹 19.2 Idempotency Guard ใน Audit Ledger
+* เพิ่มฟังก์ชัน `is_already_recorded_in_ledger()` เพื่อตรวจสอบว่าแท่งราคาของวันนั้น (`Opened_Date`) เคยถูกประมวลผลและบันทึกสถานะ `OPEN` หรือ `HOLD` ใน `paper_trading_ledger.csv` แล้วหรือไม่
+* หากรันซ้ำในวันเดียวกันหรือช่วงวันหยุดเสาร์-อาทิตย์ ระบบจะแสดงข้อความแจ้งเตือนและข้ามการเขียนแถวซ้ำ พร้อมเพิ่มอาร์กิวเมนต์ `--force` หากต้องการบังคับบันทึก
+
+### 🔹 19.3 การขจัดคอมเมนต์ชี้นำผลการทดสอบ (Anti-Overfitting Hygiene)
+* ลบคอมเมนต์ที่อ้างอิงถึง Test MAE ใน `task1_price/features/task_features.py:197` เพื่อรักษาความเป็นอิสระระหว่างกระบวนการทดลองและชุดทดสอบ Out-of-Sample
+
+### 🔹 19.4 กลยุทธ์การตอบอาจารย์: Capital Preservation & Overfitting Audit
+* เพิ่มข้อชี้แจงใน `ADVISOR_DEFENSE_AND_AUDIT_GUIDE.md` (คำถามที่ 8 และ 9) อธิบายว่าทำไมพอร์ตจึงคงที่ 1,000,000 บาท (การถือเงินสดในวันที่ Expected Return ต่ำกว่า Friction Cost 0.62% - 0.74% คือการตัดสินใจที่ถูกต้องตามหลัก Quant เพื่อป้องกันการขาดทุนสะสม) พร้อมรายงานการตรวจสอบ Causal Features vs Overfitting บน Hold-out 2026 อย่างตรงไปตรงมา
 

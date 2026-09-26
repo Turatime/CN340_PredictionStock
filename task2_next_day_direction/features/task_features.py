@@ -149,7 +149,15 @@ def create_next_day_targets(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-def build_next_day_features(df: pd.DataFrame, tick_size: float = 1.00) -> pd.DataFrame:
+def build_next_day_features(df: pd.DataFrame, tick_size: float = 1.00, is_inference: bool = False) -> pd.DataFrame:
+    """
+    Pipeline รวมการสกัด Features สำหรับ Direction Prediction
+    ถ้า is_inference=False: ผูก target และ dropna รวมแถวสุดท้าย
+    ถ้า is_inference=True: ไม่ผูก target และคงแถวล่าสุดไว้เพื่อ Inference
+    """
+    if is_inference:
+        return build_next_day_inference_features(df, tick_size=tick_size)
+
     df = prepare_raw_dataframe(df)
     df = calculate_momentum_features(df)
     df = calculate_trend_features(df)
@@ -157,6 +165,21 @@ def build_next_day_features(df: pd.DataFrame, tick_size: float = 1.00) -> pd.Dat
     df = calculate_volume_and_calendar_features(df)
     df = create_next_day_targets(df)
     return df.dropna().reset_index(drop=True)
+
+
+def build_next_day_inference_features(df: pd.DataFrame, tick_size: float = 1.00) -> pd.DataFrame:
+    """
+    Pipeline สกัด Features สำหรับ Inference / Paper Trading
+    ไม่ตัดแถวสุดท้ายทิ้ง เพื่อให้ df.iloc[[-1]] ได้ข้อมูลวันที่ล่าสุดเสมอ
+    """
+    df = prepare_raw_dataframe(df)
+    df = calculate_momentum_features(df)
+    df = calculate_trend_features(df)
+    df = calculate_volatility_and_candle_features(df, tick_size=tick_size)
+    df = calculate_volume_and_calendar_features(df)
+    
+    feature_cols = [c for c in NEXT_DAY_DIR_FEATURES if c in df.columns]
+    return df.dropna(subset=feature_cols).reset_index(drop=True)
 
 
 NEXT_DAY_DIR_FEATURES = [

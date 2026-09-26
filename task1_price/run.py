@@ -102,6 +102,7 @@ def run_task1_full_pipeline(ticker: str, full_csv: str = None, tick_size: float 
     fold_results = []
     all_oos_predictions = []
     all_models_fold_scores = {name: [] for name in get_task1_models(ticker=ticker).keys()}
+    all_models_fold_mae = {name: [] for name in get_task1_models(ticker=ticker).keys()}
     latest_production_artifact = None
 
     print(f"\n{'='*75}")
@@ -185,8 +186,10 @@ def run_task1_full_pipeline(ticker: str, full_csv: str = None, tick_size: float 
             p_ret = model.predict(X_te_eval)
             p_price = close_prev_te * (1.0 + p_ret)
             t_rmse = np.sqrt(mean_squared_error(y_te_price, p_price))
+            t_mae_model = mean_absolute_error(y_te_price, p_price)
             fold_test_rmses[name] = round(t_rmse, 4)
             all_models_fold_scores[name].append(t_rmse)
+            all_models_fold_mae[name].append(t_mae_model)
 
             if name == winner_name:
                 winner_pred_price = p_price
@@ -212,8 +215,9 @@ def run_task1_full_pipeline(ticker: str, full_csv: str = None, tick_size: float 
         t_acc = accuracy_score(actual_dir, pred_dir) * 100
         t_f1 = f1_score(actual_dir, pred_dir, zero_division=0) * 100
         naive_rmse = np.sqrt(mean_squared_error(y_te_price, close_prev_te))
+        naive_mae = mean_absolute_error(y_te_price, close_prev_te)
 
-        print(f"   🎯 Out-of-Sample Results ({fold_cfg['test_year']}): RMSE = {t_rmse:.3f} THB | MAE = {t_mae:.3f} THB ({t_mape:.2f}%) | Dir Acc = {t_acc:.1f}% | Naive RMSE = {naive_rmse:.3f} THB")
+        print(f"   🎯 Out-of-Sample Results ({fold_cfg['test_year']}): RMSE = {t_rmse:.3f} THB | MAE = {t_mae:.3f} THB ({t_mape:.2f}%) | Dir Acc = {t_acc:.1f}% | Naive RMSE = {naive_rmse:.3f} THB (Naive MAE = {naive_mae:.3f} THB)")
 
         fold_results.append({
             'Fold': f"Fold {f_idx} ({fold_cfg['test_year']})",
@@ -227,7 +231,8 @@ def run_task1_full_pipeline(ticker: str, full_csv: str = None, tick_size: float 
             'MAPE (%)': t_mape,
             'Direction Acc (%)': t_acc,
             'Direction F1 (%)': t_f1,
-            'Naive RMSE (THB)': naive_rmse
+            'Naive RMSE (THB)': naive_rmse,
+            'Naive MAE (THB)': naive_mae
         })
 
         # บันทึกตารางย่อยของ OOS predictions
@@ -294,19 +299,20 @@ def run_task1_full_pipeline(ticker: str, full_csv: str = None, tick_size: float 
     model_comparison_data = {}
     for name, scores in all_models_fold_scores.items():
         avg_rmse = np.mean(scores)
-        # Approximate MAE (~70-75% of RMSE)
+        avg_mae = np.mean(all_models_fold_mae[name])
         model_comparison_data[name] = {
             'Avg Test RMSE': round(avg_rmse, 3),
-            'Avg Test MAE (บาท)': round(avg_rmse * 0.72, 3),
+            'Avg Test MAE (บาท)': round(avg_mae, 3),
             'Fold 1 (2024)': round(scores[0], 3),
             'Fold 2 (2025)': round(scores[1], 3),
             'Fold 3 (2026)': round(scores[2], 3)
         }
     # เพิ่ม Naive Baseline
-    naive_avg = df_fold_summary['Naive RMSE (THB)'].mean()
+    naive_avg_rmse = df_fold_summary['Naive RMSE (THB)'].mean()
+    naive_avg_mae = df_fold_summary['Naive MAE (THB)'].mean()
     model_comparison_data['Naive (No-Change)'] = {
-        'Avg Test RMSE': round(naive_avg, 3),
-        'Avg Test MAE (บาท)': round(naive_avg * 0.72, 3),
+        'Avg Test RMSE': round(naive_avg_rmse, 3),
+        'Avg Test MAE (บาท)': round(naive_avg_mae, 3),
         'Fold 1 (2024)': round(df_fold_summary['Naive RMSE (THB)'].iloc[0], 3),
         'Fold 2 (2025)': round(df_fold_summary['Naive RMSE (THB)'].iloc[1], 3),
         'Fold 3 (2026)': round(df_fold_summary['Naive RMSE (THB)'].iloc[2], 3)

@@ -42,7 +42,7 @@ Stock trading/
 ├── task1_next_day_price/              # 🚀 TASK 1 (Next-Day): T+1 Close Price Forecasting
 │   ├── run.py                         # 3-Fold Rolling WFV + Brokerage Fee Break-Even Audit
 │   ├── features/                      # Overnight Gaps, Macro Return, Moving Average Multi-Scales
-│   ├── models/                        # Ridge, RandomForest, GradientBoosting, ANN
+│   ├── models/                        # Ridge, RandomForest, HistGradientBoosting, ANN
 │   ├── visualization/                 # Actual vs Predicted T+1 Curves
 │   ├── backtest/                      # analyze_backtest_errors.py, Profit-Leak Analysis
 │   ├── plots/                         # กราฟผลลัพธ์ (.png)
@@ -51,7 +51,7 @@ Stock trading/
 ├── task2_next_day_direction/          # 🚀 TASK 2 (Next-Day): T+1 Direction Classification (Up/Down)
 │   ├── run.py                         # 3-Fold Rolling WFV + Conviction Profitability Backtest
 │   ├── features/                      # Direction Momentum Lags, Volatility Regimes, VWAP Gaps
-│   ├── models/                        # LogisticRegression, RandomForest, GradientBoosting, ANN
+│   ├── models/                        # LogisticRegression, RandomForest, HistGradientBoosting, ANN
 │   ├── visualization/                 # Next-Day Confusion Matrix & Win Rates
 │   ├── backtest/                      # analyze_backtest_errors.py, PnL Slippage Breakdown
 │   ├── plots/                         # กราฟผลลัพธ์ (.png)
@@ -60,7 +60,7 @@ Stock trading/
 ├── task3_next_day_evenodd/            # 🚀 TASK 3 (Next-Day): T+1 Even/Odd Parity Classification
 │   ├── run.py                         # 3-Fold Rolling WFV + Financial Econometrics Proof
 │   ├── features/                      # Fractional Ticks, Autoregressive Parity, Calendar Seasonality
-│   ├── models/                        # LogisticRegression, GradientBoosting, SVM, ANN
+│   ├── models/                        # LogisticRegression, CatBoost, SVM, ANN
 │   ├── visualization/                 # Confusion Matrix & Feature RFE Efficiency
 │   ├── backtest/                      # analyze_backtest_errors.py, 50/50 Random Walk Proof
 │   ├── plots/                         # กราฟผลลัพธ์ (.png)
@@ -71,7 +71,7 @@ Stock trading/
 │   ├── README.md                      # คู่มือการรัน Paper Trading ชาเลนจ์ 1 เดือน (28 ก.ย. - 28 ต.ค.)
 │   └── logs/                          # สมุดบันทึกธุรกรรม paper_trading_ledger.csv & portfolio_state.json
 │
-├── data/                              # ชุดข้อมูลย้อนหลัง 5 ปี (Full CSV 2021-2026, Split CSVs)
+├── data/                              # ชุดข้อมูลย้อนหลัง 5 ปี (Full CSV 2021-2026: ADVANC, KBANK)
 ├── models/                            # บันทึก Production Model Artifacts (.pkl)
 ├── requirements.txt                   # รายการ Python Packages ที่จำเป็น
 ├── CN340_PROJECT_REPORT.md            # รายงานสรุปเชิงทฤษฎีและการประยุกต์ใช้ตามเกณฑ์ CN340
@@ -117,10 +117,10 @@ Stock trading/
 ### 🔹 กลุ่มที่ 1: Same-Day Tasks (วิเคราะห์ ณ เวลา 16:00 น. ทำนายราคาปิด 16:30 น.)
 | โจทย์ (Task) | หุ้น | Baseline เปรียบเทียบ | โมเดลชนะเลิศ (Adaptive WFV) | ผลการทดสอบเฉลี่ย (Mean ± Std) | ไฮไลท์และกลยุทธ์ทำกำไร (Quant Insights) |
 | :--- | :--- | :--- | :--- | :---: | :--- |
-| **Task 1: ทำนายราคาปิดจริง (Exact Price)** | **ADVANC** | Naive RMSE: 3.659 บ. | 🏆 **RandomForest / Ridge** | **RMSE: 3.299 ± 0.98 บ.** (MAE: 2.432 บ.) | 🟢 **Direction Acc (pooled) = 62.92%** เอาชนะ Naive RMSE ได้ +0.35 บ. | Selective (≥0.2-0.4%): พลิกเป็น**กำไรสุทธิบวกจริง**หลังหักค่าธรรมเนียม |
+| **Task 1: ทำนายราคาปิดจริง (Exact Price)** | **ADVANC** | Naive RMSE: 3.659 บ. | 🏆 **RandomForest / Ridge** | **RMSE: 3.299 ± 0.98 บ.** (MAE: 2.432 บ.) | 🟢 **Direction Acc (pooled) = 62.92%** เอาชนะ Naive RMSE ได้ +0.35 บ. | อัตราความแม่นยำ 62-66% ได้อิทธิพลจาก Overnight Open Gap ซึ่งสะท้อนการแกว่งตัวระหว่างวัน |
 | **Task 1: ทำนายราคาปิดจริง (Exact Price)** | **KBANK** | Naive RMSE: 1.967 บ. | 🏆 **Ridge / CatBoost** | **RMSE: 1.655 ± 0.79 บ.** (MAE: 1.194 บ.) | 🟢 **Direction Acc (pooled) = 65.85%** เอาชนะ Naive RMSE ได้ +0.28 บ. | Selective ยังขาดทุนสุทธิ เพราะ Tick Size สัมพัทธ์สูงกว่า ADVANC มาก |
-| **Task 2: ทิศทางราคา (Direction Up/Down)** | **ADVANC** | Random 50% / Naive Majority 59.1% | 🏆 **StackingEnsemble / XGBoost** | **Acc: 65.94 ± 9.46%** (F1: 53.88%) | 🟢 **Pooled Acc = 66.15%** ชนะ Majority Baseline +6.46% |
-| **Task 2: ทิศทางราคา (Direction Up/Down)** | **KBANK** | Random 50% / Naive Majority 58.0% | 🏆 **RandomForest / XGBoost / LogReg** | **Acc: 69.43 ± 8.42%** (F1: 61.62%) | 🟢 **Pooled Acc = 69.85%** ชนะ Majority Baseline +11.38% |
+| **Task 2: ทิศทางราคา (Direction Up/Down)** | **ADVANC** | Random 50% / Naive Majority 59.1% | 🏆 **StackingEnsemble / XGBoost** | **Acc: 65.94 ± 9.46%** (F1: 53.88%) | 🟢 **Pooled Acc = 66.15%** ใกล้เคียงกับ Benchmark ของ Open Gap Sign (66.01%) |
+| **Task 2: ทิศทางราคา (Direction Up/Down)** | **KBANK** | Random 50% / Naive Majority 58.0% | 🏆 **RandomForest / XGBoost / LogReg** | **Acc: 69.43 ± 8.42%** (F1: 61.62%) | 🟢 **Pooled Acc = 69.85%** ใกล้เคียงกับ Benchmark ของ Open Gap Sign (68.49%) |
 | **Task 3: ราคาลงท้าย คู่/คี่ (Even/Odd)** | **ADVANC** | Random 50% / Naive Majority 54.2% | 🏆 **CatBoost / ANN** | **Acc: 48.98 ± 5.37%** (F1: 57.03%) | 🟡 **Pooled Acc = 48.46%** ต่ำกว่า Random 50/50 เล็กน้อย (-1.54%) ยืนยัน Microstructure Noise |
 | **Task 3: ราคาลงท้าย คู่/คี่ (Even/Odd)** | **KBANK** | Random 50% / Naive Majority 41.7% | 🏆 **ANN / XGBoost / RandomForest** | **Acc: 48.06 ± 0.86%** (F1: 41.95%) | 🟡 **Pooled Acc = 48.15%** ต่ำกว่า Random 50/50 เล็กน้อย (-1.85%) ยืนยัน Microstructure Noise |
 
@@ -131,10 +131,10 @@ Stock trading/
 | :--- | :--- | :--- | :--- | :---: | :--- |
 | **Task 1: ราคาปิดวันถัดไป (T+1 Close Price)** | **ADVANC** | Naive RMSE: 3.662 บ. | 🏆 **RandomForest / Ridge** | **RMSE: 3.711 ± 1.089 บ.** (MAE: 2.708 บ.) | 🟡 Pooled RMSE ใกล้เคียง Naive (-0.05 บ.) — ทำนายราคาข้ามคืน (T+1) ยากกว่า Same-Day ชัดเจน |
 | **Task 1: ราคาปิดวันถัดไป (T+1 Close Price)** | **KBANK** | Naive RMSE: 1.969 บ. | 🏆 **RandomForest** | **RMSE: 1.973 ± 0.670 บ.** (MAE: 1.386 บ.) | 🟡 Pooled RMSE แทบเท่า Naive (-0.004 บ.) — ใกล้เคียง Random Walk บนขอบฟ้าเวลา T+1 |
-| **Task 2: ทิศทางวันถัดไป (T+1 Up/Down)** | **ADVANC** | Random 50% / Naive Majority 59.2% | 🏆 **RandomForest** | **Acc: 57.49 ± 7.73%** (F1: 14.64%) | 🟡 Pooled Acc 58.40% เหนือ Random 50% แต่ F1 ต่ำมาก (15.09%) เอนเอียงไปทาง Majority Class |
-| **Task 2: ทิศทางวันถัดไป (T+1 Up/Down)** | **KBANK** | Random 50% / Naive Majority 57.9% | 🏆 **ANN / RandomForest / LogReg** | **Acc: 56.43 ± 1.08%** (F1: 26.85%) | 🟡 Pooled Acc 56.55% เหนือ Random 50% เล็กน้อย F1 ยังต่ำ (26.94%) |
+| **Task 2: ทิศทางวันถัดไป (T+1 Up/Down)** | **ADVANC** | Random 50% / Naive Majority 59.2% | 🏆 **RandomForest** | **Acc: 57.49 ± 7.73%** (F1: 14.64%) | 🔴 เกิด Class Collapse (ทาย Up เพียง 8-10% ของวัน) ใน Fold 3 ได้ 50.0% ต่ำกว่า Majority Baseline (54.3%) หากเทรดทุกวันหักต้นทุนขาดทุนเฉลี่ย -0.8% ถึง -1.0% ต่อเทรด |
+| **Task 2: ทิศทางวันถัดไป (T+1 Up/Down)** | **KBANK** | Random 50% / Naive Majority 57.9% | 🏆 **ANN / RandomForest / LogReg** | **Acc: 56.43 ± 1.08%** (F1: 26.85%) | 🟡 ชนะ Majority เล็กน้อยใน Fold 2-3 แต่แพ้ใน Fold 1 (57.6% vs 65.0%) หากเทรดทุกวันหักต้นทุนติดลบเฉลี่ย -0.8% ถึง -1.0% ต่อเทรด |
 | **Task 3: คู่/คี่วันถัดไป (T+1 Even/Odd)** | **ADVANC** | Random 50% / Naive Majority 54.3% | 🏆 **ANN / LogReg / SVM** | **Acc: 52.32 ± 1.84%** (F1: 60.03%) | 🟡 Pooled Acc 52.08% ใกล้เคียง Random 50/50 ยืนยัน Microstructure Noise |
-| **Task 3: คู่/คี่วันถัดไป (T+1 Even/Odd)** | **KBANK** | Random 50% / Naive Majority 41.8% | 🏆 **GradientBoosting / ANN** | **Acc: 50.40 ± 5.54%** (F1: 55.93%) | 🟡 Pooled Acc 50.08% แทบเท่า Random 50/50 พอดี — พิสูจน์ว่าเป็น Pure Noise |
+| **Task 3: คู่/คี่วันถัดไป (T+1 Even/Odd)** | **KBANK** | Random 50% / Naive Majority 41.8% | 🏆 **CatBoost / ANN** | **Acc: 50.40 ± 5.54%** (F1: 55.93%) | 🟡 Pooled Acc 50.08% แทบเท่า Random 50/50 พอดี — พิสูจน์ว่าเป็น Pure Noise |
 
 ---
 
@@ -156,25 +156,32 @@ python3 task3_next_day_evenodd/run.py  # 🎲 Task 3 Next-Day: 1-Day Ahead Parit
 # 🔹 รัน Live Paper Trading ชาเลนจ์ 1 เดือน (28 ก.ย. - 28 ต.ค.)
 python3 paper_trading/paper_trader.py --ticker ALL --mode live       # รันดึงราคาจริงผ่าน Yahoo Finance API
 python3 paper_trading/paper_trader.py --ticker ALL --mode simulate   # รันจำลองบนข้อมูลล่าสุด
+python3 paper_trading/paper_trader.py --reset                        # ล้างสมุดบัญชีเพื่อเริ่มเทรดใหม่
 ```
 
 ---
 
 ## 💡 5. การวิเคราะห์ระดับมืออาชีพ (Advanced Quants & Practical Evaluation)
 
-1. **Selective Trading Strategy (Confidence Filtering):**
-   * ตลาดจริงมีต้นทุนค่าคอมมิชชันและ Slippage ดังนั้น การเทรดทุกวันจะนำไปสู่ Negative Expectancy
-   * การนำ **Confidence Threshold** เข้ามาคัดกรองสัญญาณใน Task 2 (Same-Day) ดัน **Win Rate ขึ้นสู่ 73.5% – 75.3%** ที่ Confidence $\ge 60\text{-}65\%$ ได้จริง แต่ **Net Return หลังหักค่าธรรมเนียมยังคงติดลบทุก Threshold ที่ทดสอบ** (Win Rate สูงไม่ได้แปลว่ากำไรสุทธิเป็นบวกเสมอไป เพราะขนาดการเคลื่อนไหวเฉลี่ยรายวันยังเล็กกว่าต้นทุนเสียดทาน 0.34-0.67% ต่อรอบ) — ตรงข้ามกับ Task 1 (Price Regression) ที่กรอง Hurdle $|\Delta P\%| \ge 0.2\text{-}0.4\%$ แล้วพลิกเป็น**กำไรสุทธิบวกจริง**ได้ในหุ้น ADVANC เพราะเข้าเทรดเฉพาะวันที่คาดว่าราคาขยับชัดเจนพอจะคุ้มค่าธรรมเนียม ไม่ใช่แค่ทายทิศทางถูก
-2. **Microstructure Noise vs Trend Drift (ตอบข้อซักถามอาจารย์):**
-   * ใน Task 1 และ Task 2 โมเดลสามารถจับทิศทางราคาและส่วนต่างระหว่างวันได้อย่างมีนัยสำคัญทางสถิติ เนื่องจากมีแรงผลักดันจาก Economic Fundamentals และ Order Flow
-   * ในทางตรงกันข้าม Task 3 (เลขคู่/คี่) มีพฤติกรรมเป็น Random Walk (50/50) เนื่องจากราคาปิดระดับเศษสตางค์ถูกขับเคลื่อนด้วยอัลกอริทึมจับคู่ออเดอร์แบบสุ่มในช่วงปิดตลาด ATC ซึ่งเป็นธรรมชาติของ Microstructure ของตลาดหุ้นไทย
-3. **Calendar Anomalies & Market Regimes:**
+1. **อิทธิพลของ Overnight Open Gap ต่อความแม่นยำ Same-Day (ตอบข้อสงสัยความแม่นยำ 62–70%):**
+   * การตรวจสอบเชิงลึกพบว่า ความแม่นยำ 62–70% ใน Same-Day โมเดล (Task 1 และ Task 2) ได้รับอิทธิพลหลักมาจากฟีเจอร์ `Overnight_Gap` (ราคา Open เช้าเทียบกับราคา Close เมื่อวาน)
+   * เพียงแค่ดูเครื่องหมายของ Gap อย่างเดียว ($Open_t > Close_{t-1}$) ก็สามารถทายทิศทาง Close วันนั้นได้ถูกต้องถึง **66.01% (ADVANC)** และ **68.49% (KBANK)** ซึ่งเท่ากับตัวเลขผลลัพธ์ของโมเดล
+   * สัญญาณนี้ไม่สามารถนำไปเทรด Close-to-Close จริงได้ เพราะ ณ เวลาที่ทราบราคาเปิด Gap ได้เกิดขึ้นไปแล้ว การคำนวณผลตอบแทนจากราคาปิดเมื่อวานจึงเป็นการคิดผลตอบแทนก่อนเวลาเทรดจริง ดังนั้นในการนำไปใช้งานจริงจึงต้องใช้โมเดล Next-Day เท่านั้น
+2. **ความจริงของโมเดล Next-Day (T+1) และการไร้ขอบเขตความได้เปรียบ (No Edge Reality):**
+   * เมื่อปรับโจทย์เป็นการทำนายข้าม 1 วันทำการ ($Close_t \to Close_{t+1}$) โดยไม่มี Open Gap เข้ามาช่วย โมเดลแทบไม่มี Statistical Edge เหนือตลาด สอดคล้องกับทฤษฎี Efficient Market Hypothesis (EMH):
+     - **ADVANC:** เกิดภาวะ Class Collapse โดยโมเดลทำนายว่าขึ้น (Up) เพียง 8–10% ของวันทำการทั้งหมด ส่งผลให้ใน Fold 3 ได้ความแม่นยำ 50.0% ซึ่งต่ำกว่า Majority Baseline (54.3%)
+     - **KBANK:** ชนะ Majority เล็กน้อยใน Fold 2 และ 3 แต่แพ้ Majority ใน Fold 1 (57.6% เทียบ 65.0%)
+     - **ผลกระทบจากค่าธรรมเนียม:** หากเข้าเทรดทุกวันแล้วหักค่าคอมมิชชั่น 0.336% Round-trip รวมทั้ง Slippage 1-2 Ticks (0.28% - 0.79%) จะมีผลขาดทุนสุทธิเฉลี่ย **-0.8% ถึง -1.0% ต่อเทรด**
+     - **ความจำเป็นของ Hurdle:** เพื่อความอยู่รอดของพอร์ต จึงต้องตั้ง Hurdle ขั้นต่ำให้สูงกว่าต้นทุนเสียดทานจริง ($\ge 0.80\%$) และเทรดเฉพาะวันที่มีความมั่นใจสูงเท่านั้น
+3. **Microstructure Noise vs Market Efficiency (ตอบข้อซักถามอาจารย์):**
+   * ความแม่นยำ 62–70% ใน Same-Day เกิดจากการได้รับอิทธิพลของโมเมนตัมช่วงเปิดตลาด (`Overnight_Gap`) ซึ่งสะท้อนการปรับราคาตามข้อมูลข่าวสารก่อนตลาดเปิด แต่เมื่อเปลี่ยนเป็นขอบฟ้าเวลา Next-Day ($T+1$) หรือ Task 3 (เลขคู่/คี่) จะพบว่าราคาเคลื่อนไหวแบบ Near Random Walk (50/50) สอดคล้องกับทฤษฎี Efficient Market Hypothesis (EMH) และการจับคู่ราคาปิด ATC ระดับช่องสตางค์ถูกขับเคลื่อนด้วยสภาวะ Microstructure Noise สุ่มระหว่างผู้ซื้อและผู้ขาย
+4. **Calendar Anomalies & Market Regimes:**
    * **Dividend Season (ขึ้นเครื่องหมาย XD):** ความแม่นยำสูงเป็นพิเศษจากแบบแผนการปรับตัวของราคาก่อนและหลังปันผล
    * **Month-End Window Dressing:** สถาบันปรับพอร์ตส่งผลให้ความผันผวนสูงขึ้นและราคาปิดมีแนวโน้มกระจุกตัวในช่องราคาเฉพาะ
-4. **Transaction Cost Realities, Break-Even & Max Drawdown (MDD %):**
+5. **Transaction Cost Realities, Break-Even & Max Drawdown (MDD %):**
    * ระบบคำนวณและแสดงตาราง Quantitative Break-Even Point หักต้นทุนความเสียดทานจริงครบทั้ง 6 Tasks:
      - **ค่าคอมมิชชั่นโบรกเกอร์:** $0.157\% + \text{VAT } 7\% = 0.168\%$ ต่อขา (ไป-กลับ $0.336\%$)
-     - **Bid-Ask Slippage:** หัก $1\text{ Tick}$ ทุกออร์เดอร์ ($0.50$ บ. บน ADVANC, $1.00$ บ. บน KBANK)
+     - **Bid-Ask Slippage:** หัก $1\text{ Tick}$ ทุกออร์เดอร์ ($0.50$ บ. บน ADVANC, $1.00$ บ. บน KBANK) รวมไป-กลับประมาณ $0.62\%$ - $0.74\%$
      - **Max Drawdown (MDD %):** ติดตามค่าการย่อตัวสูงสุดของ Equity Curve อย่างเข้มงวด
      - **Paper Trading Module ([`paper_trading/`](paper_trading/)):** บันทึกคำสั่งและ Audit Trail รายวันลงใน [`paper_trading_ledger.csv`](paper_trading/logs/paper_trading_ledger.csv)
 

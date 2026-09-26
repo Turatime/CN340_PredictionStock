@@ -25,7 +25,7 @@
 | **4. ทำไม MAE ถึงต่ำมาก (~1.59 - 2.94 บ.)** | เป้าหมายของโมเดลไม่ใช่การทายราคาตรงๆ แต่เป็นการทำนาย **Percentage Return ($\Delta P\%$)** แล้วคูณกลับ: $\hat{P}_t = P_{t-1} \times (1 + \hat{\Delta P\%})$ | 🟢 **อธิบายได้ตามหลักสถิติ** | หุ้นใหญ่ใน SET แกว่งตัวเฉลี่ยแค่วันละ ~0.8% - 1.2% การทาย Return แล้วนำไปคูณกลับจึงได้ MAE เป็นบาทที่ต่ำมาก ไม่ใช่เพราะโมเดลรู้ราคาล่วงหน้า |
 | **5. การใช้ MAE แทน RMSE** | โค้ดเวอร์ชันล่าสุดใน `task1_price/` คำนวณและชู **RMSE เป็นตัวชี้วัดหลัก** ตามที่อาจารย์ระบุไว้ในโน้ตลายมือ `Image.pdf หน้า 14` | 🟢 **สอดคล้องกับข้อกำหนดแล้ว** | รายงานผลทั้ง RMSE (1.654 บ. บน KBANK / 3.299 บ. บน ADVANC) และ MAE ประกอบกัน |
 | **6. การเทียบกับ Naive Baseline** | กราฟ `model_comparison.png` มีเส้นประ **Random 50/50 Baseline** และ **No-Change Persistence Baseline** กำกับชัดเจน | 🟢 **ตรงตามเกณฑ์แล้ว** | แสดงส่วนต่างการเอาชนะ Baseline ได้อย่างโปร่งใสทุกโมเดล |
-| **7. การเทรดจริง: ค่าคอมมิชชั่น & Slippage** | มีระบบ **Selective Trading (Confidence Filtering)** และตาราง Quantitative Break-Even (หักค่าคอมมิชชั่น 0.336% Round-Trip + Slippage) ครบทั้ง 6 Tasks | 🟡 **พิสูจน์แล้วว่า Win Rate สูงไม่ได้แปลว่ากำไรสุทธิเป็นบวกเสมอ** | Task 1 (Price Regression) ADVANC ที่กรอง Hurdle $\ge 0.2\text{-}0.4\%$ พลิกเป็นกำไรสุทธิบวกจริงได้ แต่ Task 2 (Direction) แม้ Win Rate สูงถึง 73-75% ที่ Confidence $\ge 60\text{-}65\%$ ก็ยังขาดทุนสุทธิทุก Threshold เพราะขนาดการเคลื่อนไหวเฉลี่ยรายวันเล็กกว่าต้นทุนเสียดทาน — คำตอบสำหรับอาจารย์: "เราพิสูจน์ทั้งกรณีที่กำไรได้จริงและกรณีที่ค่าคอมฯ กินกำไรหมดแม้ทายถูกบ่อย" ตรงตามที่อาจารย์เตือนไว้ในที่ประชุม ไม่ใช่การเลือกโชว์แต่ตัวเลขสวยๆ |
+| **7. การเทรดจริง: ค่าคอมมิชชั่น & Slippage** | มีระบบ **Selective Trading (Confidence Filtering)** และตาราง Quantitative Break-Even (หักค่าคอมมิชชั่น 0.336% Round-Trip + Slippage) ครบทั้ง 6 Tasks | 🟡 **พิสูจน์ตามหลัก Efficient Market Hypothesis (EMH)** | Same-Day Accuracy 66-70% เกิดจาก Overnight Open Gap ซึ่งเทรด Close-to-Close จริงไม่ได้ ส่วนโมเดล Next-Day (T+1) ที่เทรดได้จริงแทบไม่มี Edge เหนือตลาด (ADVANC เกิด Class Collapse ทาย Up แค่ 8-10%, KBANK Fold 1 แพ้ Majority) หากเทรดทุกวันจะขาดทุนเฉลี่ย -0.8% ถึง -1.0% ต่อเทรดหลังหักค่าคอมฯและ Slippage — การรายงานตัวเลขจริงนี้คือความซื่อสัตย์ทางวิชาการตามที่อาจารย์ต้องการ ไม่ใช่การปรุงแต่งตัวเลข |
 | **8. ทำไม Tree Ensembles ถึงชนะ LSTM?** | โค้ดใช้ CatBoost, Random Forest แข่งกับ ANN (MLP) | 🟢 **มีทฤษฎี ML รองรับชัดเจน** | ข้อมูลขนาด ~1,300 แถว (Tabular Time Series) Tree Ensembles ทนทานต่อ Noise และต้องการ Sample Size น้อยกว่า Deep Learning/LSTM อย่างมาก |
 
 ---
@@ -34,11 +34,12 @@
 
 เตรียมคำตอบไว้สำหรับตอบอาจารย์เมื่อถูกถามในประเด็นสำคัญ:
 
-### ❓ คำถามที่ 1: "ทำไมผลลัพธ์ถึงได้แม่นยำสูงถึง 68–70% ในตลาดหุ้นจริงมี Data Leakage หรือเปล่า?"
-> **🗣️ แนวทางการตอบ:**  
-> *"กลุ่มเราได้ทำ Root-Cause Analysis อย่างละเอียดตามที่อาจารย์แนะนำครับ ความแม่นยำ 68–70% ที่เห็นเกิดจาก 2 ปัจจัยหลักที่ไม่มี Data Leakage ครับ:*  
-> 1. **การแปลงโจทย์เป็น Stationary Return:** เราไม่ได้ทายระดับราคาตรงๆ (เพราะมีปัญหา Non-stationarity) แต่เราทาย Daily Percentage Return ($\Delta P\%$) จากตัวแปร Momentum และ Price Action ณ เวลาอดีตทั้งหมด  
-> 2. **ธรรมชาติของหุ้น Large-Cap (SET50):** ADVANC และ KBANK มีสภาพคล่องสูงและมีพฤติกรรมแกว่งตัวตามรอบชัดเจน โดยเฉพาะเมื่อเราประยุกต์ใช้ **Selective Trading (Confidence Filtering $\ge 60\%$)** กรองวันตลาดไซด์เวย์ไร้ทิศทางออกไป (~30% ของจำนวนวัน) ความแม่นยำจึงขึ้นมาอยู่ที่ 70–72% ส่วนวันปกติที่เทรดทุกวันจะอยู่ที่ประมาณ 64–65% ซึ่งชนะ Baseline ของตลาด (Majority Class ~51–54%) อย่างสมเหตุสมผลครับ"*
+### ❓ คำถามที่ 1: "ทำไมผลลัพธ์ Same-Day ถึงได้ความแม่นยำสูงถึง 66–70% ในตลาดหุ้นจริงมันเป็นไปได้จริงหรือ มี Data Leakage ไหม?"
+> **🗣️ แนวทางการตอบอย่างโปร่งใสและตรงประเด็น (Academic Honesty):**  
+> *"อาจารย์ทักท้วงได้ตรงจุดที่สุดครับ กลุ่มเราได้ทำ Root-Cause Analysis เชิงลึกแล้วพบข้อเท็จจริงสำคัญ 3 ประการครับ:*  
+> 1. **อิทธิพลของ Overnight Open Gap:** ในโมเดล Same-Day โมเดลใช้ฟีเจอร์ `Overnight_Gap` (ราคาเปิด 10:00 น. เทียบกับราคาปิดเมื่อวาน) ซึ่งเมื่อทดสอบดูเฉพาะเครื่องหมายของ Gap ($Open_t > Close_{t-1}$) พบว่า**เครื่องหมายของ Gap อย่างเดียวก็ทายทิศทางราคาปิดวันนั้นถูกถึง 66.01% ใน ADVANC และ 68.49% ใน KBANK แล้วครับ** โมเดลเรียนรู้การส่งผ่านของ Gap เช้าไปสู่ราคาปิดเย็น  
+> 2. **เทรดจริงแบบ Close-to-Close ไม่ได้:** ในตลาดจริง เมื่อทราบราคาเปิดตอน 10:00 น. Gap ได้เกิดขึ้นสมบูรณ์แล้ว เราไม่สามารถย้อนเวลากลับไปเปิดสถานะที่ราคาปิดเมื่อวานได้ การคิดกำไร Close-to-Close จึงเป็นภาพลวงตาทางทฤษฎี  
+> 3. **การพิสูจน์บนโมเดล Next-Day (T+1 Ahead):** เราจึงสร้างโมเดล T+1 เพื่อพยากรณ์ข้ามวันจริง ($Close_t \to Close_{t+1}$) โดยไม่มี Open Gap ช่วย ซึ่งผลลัพธ์ยืนยันตามทฤษฎี Efficient Market Hypothesis (EMH) ทันทีว่าโมเดลแทบไม่มี Statistical Edge เหนือตลาด (ADVANC เกิด Class Collapse ทายขึ้นเพียง 8–10% ของวัน และ Fold 3 ได้ความแม่นยำ 50.0% ต่ำกว่า Majority 54.3% ส่วน KBANK แพ้ Majority ใน Fold 1) และหากเทรดทุกวันหลังหักค่าธรรมเนียมจริง (0.62% - 0.74%) จะขาดทุนเฉลี่ย -0.8% ถึง -1.0% ต่อเทรดครับ"*
 
 ---
 
@@ -87,10 +88,33 @@
 ### ❓ คำถามที่ 7: "ระบบของคุณพร้อมสำหรับการทำ Paper Trading 1 เดือนเต็ม (28 ก.ย. – 28 ต.ค.) ตามที่อาจารย์มอบหมายหรือยัง?"
 > **🗣️ แนวทางการตอบ:**  
 > *"กลุ่มเราได้พัฒนา Harness สำหรับ Live Paper Trading เสร็จสมบูรณ์แล้วในโฟลเดอร์ [`paper_trading/`](file:///Users/timemy/Desktop/CN340/Stock%20trading/paper_trading/) ครับ:*  
-> 1. **Live Feed Engine ([`paper_trading/paper_trader.py`](file:///Users/timemy/Desktop/CN340/Stock%20trading/paper_trading/paper_trader.py)):** เชื่อมต่อดึงราคาหุ้นจริงผ่าน `yfinance` (`ADVANC.BK`, `KBANK.BK`) ทุกวัน ณ เวลา 16:00 น. และมีระบบ Fallback อัตโนมัติ  
-> 2. **Realistic Execution:** หักค่าคอมมิชชั่น $0.157\% + \text{VAT } 7\% = 0.168\%$ ต่อขา (ไป-กลับ $0.336\%$) และหัก Bid-Ask Slippage 1 Tick ทุกออร์เดอร์  
-> 3. **Quantitative Hurdle Gate:** มีตัวกรองเข้าเทรดเฉพาะวันที่ Expected Edge สูง ($\ge 0.5\%$) เพื่อป้องกัน Broker Churn  
-> 4. **Audit Trail & Risk Tracking:** ทุกคำสั่งเทรดจะบันทึกสถานะพอร์ต, กำไรสุทธิ, High-Water Mark และ **Max Drawdown (MDD %)** รายวันลงใน [`paper_trading/logs/paper_trading_ledger.csv`](file:///Users/timemy/Desktop/CN340/Stock%20trading/paper_trading/logs/paper_trading_ledger.csv) อย่างโปร่งใส ตรวจสอบย้อนหลังได้ทุกแถวครับ"*
+> 1. **Live Feed Engine ([`paper_trading/paper_trader.py`](file:///Users/timemy/Desktop/CN340/Stock%20trading/paper_trading/paper_trader.py)):** เชื่อมต่อดึงราคาหุ้นจริงผ่าน `yfinance` (`ADVANC.BK`, `KBANK.BK`) ทุกวันหลังตลาดปิด (16:45 น.) และมีระบบ Fail-fast ในโหมด Live ป้องกันการใช้ข้อมูลเก่าโดยไม่รู้ตัว  
+> 2. **Next-Day Signal Alignment:** ใช้โมเดล Next-Day ($T+1$) ในการตัดสินใจ เข้าซื้อที่ราคาปิดวันนี้ ($Close_t$) และชำระราคาที่ราคาปิดวันถัดไป ($Close_{t+1}$) ไร้ปัญหา Signal-Settlement Mismatch  
+> 3. **Realistic Execution & Long-Only:** คำนวณหักค่าคอมมิชชั่น $0.336\%$ ไป-กลับ รวมภาษี และ Slippage 1 Tick (รวมต้นทุน $0.620\%$ ADVANC / $0.741\%$ KBANK) พร้อมใช้โหมด Long-Only สอดคล้องกับบัญชีเงินสด SET  
+> 4. **Quantitative Hurdle Gate:** กำหนด Hurdle ไดนามิก $\ge 0.80\%$ ซึ่งสูงกว่าต้นทุนจริง เพื่อป้องกัน Broker Churn  
+> 5. **Idempotent Audit Trail & Risk Tracking:** ระบบมี Idempotency Guard ป้องกันการบันทึกแถวซ้ำหากรันวันเดิม และบันทึกสถานะพอร์ต, กำไรสุทธิ, และ **Max Drawdown (MDD %)** รายวันลงใน [`paper_trading/logs/paper_trading_ledger.csv`](file:///Users/timemy/Desktop/CN340/Stock%20trading/paper_trading/logs/paper_trading_ledger.csv) อย่างโปร่งใส"*
+
+---
+
+### ❓ คำถามที่ 8: "ทำไมผล Paper Trading ในช่วงทดสอบปี 2026 หรือ 1 เดือนที่ผ่านมา ถึงแทบไม่มีการเปิดออร์เดอร์เลย พอร์ตคงที่ 1,000,000 บาท หรือเข้าเทรดน้อยมาก โมเดลของคุณล้มเหลวหรือไม่?"
+> **🗣️ แนวทางการตอบ (ชูจุดเด่นด้าน Capital Preservation & Positive Mathematical Expectancy):**  
+> *"นี่ไม่ใช่ความล้มเหลวของโมเดล แต่เป็น **พฤติกรรมที่ถูกต้องที่สุดตามหลัก Quantitative Risk Management** ครับ:*  
+> 1. **ความจริงของโมเดล Next-Day ($T+1$):** ในการทำนายข้าม 1 วันทำการ ($Close_t \to Close_{t+1}$) โดยไม่มี Open Gap ช่วย โมเดลทำนายผลตอบแทนคาดหวัง ($\Delta P\%$) อยู่ที่ประมาณ $+0.03\%$ ถึง $+0.26\%$ ซึ่งสะท้อนว่าตลาดอยู่ในสภาวะ Near Random Walk  
+> 2. **เปรียบเทียบกับต้นทุนความเสียดทานจริง:** ต้นทุนไป-กลับ (ค่าคอมฯ $0.336\%$ + Slippage $0.28\% - 0.40\%$) รวมอยู่ที่ **$0.62\%$ (ADVANC)** และ **$0.74\%$ (KBANK)**  
+> 3. **Quantitative Hurdle Gate ($\ge 0.80\%$):** หากระบบฝืนเปิดเทรดในทุกๆ วันที่คาดหวังกำไรเพียง $0.1\% - 0.2\%$ พอร์ตจะถูกค่าธรรมเนียมและ Slippage กัดกินจนขาดทุนสุทธิเฉลี่ย **$-0.8\%$ ถึง $-1.0\%$ ต่อเทรด**  
+> 4. **Capital Preservation Strategy:** ในอุตสาหกรรมกองทุนเชิงปริมาณ (Quant Hedge Funds) กฎข้อแรกคือ 'Rule No. 1: Never lose money' การเลือก **HOLD (ถือเงินสด 100%)** ในวันที่ไม่มีความได้เปรียบทางสถิติ (No Statistical Edge) ทำให้พอร์ตของเราปลอดภัยจาก Drawdown และรักษาเงินต้น 1,000,000 บาทไว้ได้อย่างสมบูรณ์แบบครับ"*
+
+---
+
+### ❓ คำถามที่ 9: "ระบบของคุณมี Data Leakage หรือ Overfitting ไหม? ทำไมผลบน Train/Val ถึงสูง แต่บน Hold-out 2026 ผลถึงลดลงมาใกล้เคียงกับ Random Walk / Baseline?"
+> **🗣️ แนวทางการตอบ (รายงานข้อเท็จจริงอย่างตรงไปตรงมาตามหลักวิชาการ Academic Honesty):**  
+> *"เราได้ทำการตรวจสอบเชิงลึกทั้งสองประเด็นอย่างเป็นระบบครับ:*  
+> 1. **ด้าน Feature Engineering (Zero Lookahead Proof):** โค้ดคำนวณ Technical Indicators ทั้งหมดเป็น Pure Causal เราทดสอบโดยตัดข้อมูลที่ 400, 700, 1,000 และ 1,250 แถว แล้วนำค่าฟีเจอร์มาเปรียบเทียบกับชุดข้อมูลเต็ม พบว่าค่าตรงกันเป๊ะ 100% ไม่มี Data Leakage หรือการดึงข้อมูลอนาคตมาคำนวณย้อนหลังแน่นอน รวมถึง `StandardScaler` ฟิตเฉพาะบน Train Window และมี Embargo 5 วัน  
+> 2. **สาเหตุที่ผล Same-Day ในอดีตดูสูง (62–70%):** เกิดจากฟีเจอร์ `Overnight_Gap` ($(Open_t - Close_{t-1}) / Close_{t-1}$) ซึ่งเพียงแค่ดูเครื่องหมายของ Gap เช้าก็ทายทิศทางวันนั้นถูกถึง 66.0% (ADVANC) และ 68.5% (KBANK) แต่นี่เป็น Strategy Leakage เพราะไม่สามารถเทรด Close-to-Close จริงได้  
+> 3. **สาเหตุที่ผลบนปี 2026 ลดลงมาใกล้เคียง Baseline (Overfitting & EMH):**  
+>    * โมเดลกลุ่ม Tree Ensembles (Random Forest, CatBoost, XGBoost) มีความจุสูง (High Capacity) จึงจำรูปแบบ In-sample ได้ดีมาก (Train Acc ~70–80%)  
+>    * แต่เมื่อทดสอบบนปี 2026 ซึ่งเป็น Out-of-Sample แท้จริงที่โมเดลไม่เคยเห็น ผลทำนายทิศทางลดลงมาอยู่ที่ระดับ 50.0% – 55.5% ซึ่งใกล้เคียงกับ Majority Baseline และ Random Walk  
+>    * นี่คือหลักฐานเชิงประจักษ์ที่ยืนยันว่า **ตลาดหุ้นไทยในขอบฟ้าเวลา Next-Day ($T+1$) มีประสิทธิภาพสูง (Weak-form EMH)** สัญญาณทางเทคนิคจากราคาในอดีตไม่มี Statistical Edge ที่จะเอาชนะตลาดได้อย่างต่อเนื่องครับ"*
 
 ---
 

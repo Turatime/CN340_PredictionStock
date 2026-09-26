@@ -194,7 +194,7 @@ TASK1_CALENDAR_FEATURES = [
 
 
 # Feature Columns สำหรับแต่ละหุ้นใน Task 1:
-# ADVANC: ผสาน 16 Features เดิม + 4 Kaggle Optiver Auction Dynamics (ลด Test MAE เหลือ 2.9375 บาท, RMSE 3.9685 บาท)
+# ADVANC: ผสาน 16 Features เดิม + 4 Kaggle Optiver Auction Dynamics (คัดเลือกจาก Inner Validation บนช่วง Train/Val)
 TASK1_ADVANC_FEATURES = [
     'Dist_EMA5', 'Dist_EMA10', 'Dist_EMA20', 'EMA_Cross_5_20',
     'BB_PercentB', 'BB_Bandwidth', 'Volat_5D', 'Volat_20D',

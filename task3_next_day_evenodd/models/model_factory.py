@@ -53,8 +53,18 @@ def get_next_day_evenodd_models(ticker: str = "STOCK", random_state: int = 42) -
         n_jobs=-1
     )
 
+    log_reg = LogisticRegression(C=0.1, penalty='l2', max_iter=1000, random_state=random_state)
+    svc_clf = SVC(kernel='rbf', C=0.5, probability=True, random_state=random_state)
+
+    models = {
+        'ANN': ann_clf,
+        'RandomForest': rf_clf,
+        'LogisticRegression': log_reg,
+        'SVM': svc_clf
+    }
+
     if HAS_CATBOOST:
-        boost_clf = CatBoostClassifier(
+        models['CatBoost'] = CatBoostClassifier(
             iterations=200,
             depth=3,
             learning_rate=0.03,
@@ -63,7 +73,7 @@ def get_next_day_evenodd_models(ticker: str = "STOCK", random_state: int = 42) -
             random_state=random_state
         )
     elif HAS_XGBOOST:
-        boost_clf = XGBClassifier(
+        models['XGBoost'] = XGBClassifier(
             n_estimators=200,
             max_depth=3,
             learning_rate=0.02,
@@ -73,20 +83,11 @@ def get_next_day_evenodd_models(ticker: str = "STOCK", random_state: int = 42) -
             n_jobs=-1
         )
     else:
-        boost_clf = HistGradientBoostingClassifier(
+        models['GradientBoosting'] = HistGradientBoostingClassifier(
             max_iter=200,
             max_depth=3,
             learning_rate=0.02,
             random_state=random_state
         )
 
-    log_reg = LogisticRegression(C=0.1, penalty='l2', max_iter=1000, random_state=random_state)
-    svc_clf = SVC(kernel='rbf', C=0.5, probability=True, random_state=random_state)
-
-    return {
-        'ANN': ann_clf,
-        'RandomForest': rf_clf,
-        'GradientBoosting': boost_clf,
-        'LogisticRegression': log_reg,
-        'SVM': svc_clf
-    }
+    return models

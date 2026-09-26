@@ -186,11 +186,16 @@ def create_next_day_targets(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-def build_next_day_features(df: pd.DataFrame, tick_size: float = 1.00) -> pd.DataFrame:
+def build_next_day_features(df: pd.DataFrame, tick_size: float = 1.00, is_inference: bool = False) -> pd.DataFrame:
     """
     Pipeline รวมการสกัด Features ทั้งหมดสำหรับโมเดลทำนายข้าม 1 วัน
-    ตัดค่า NaN จากช่วง Rolling 20 วันแรกออก และตัดแถวสุดท้าย (เพราะยังไม่รู้ราคาพรุ่งนี้)
+    ตัดค่า NaN จากช่วง Rolling 20 วันแรกออก
+    ถ้า is_inference=False: สร้าง targets และตัดแถวสุดท้าย (เพราะยังไม่รู้ราคาพรุ่งนี้)
+    ถ้า is_inference=True: ไม่สร้าง target และไม่ตัดแถวสุดท้าย เพื่อนำแถวล่าสุดไป Inference
     """
+    if is_inference:
+        return build_next_day_inference_features(df, tick_size=tick_size)
+
     df = prepare_raw_dataframe(df)
     df = calculate_return_momentum_features(df)
     df = calculate_trend_moving_averages(df)
@@ -200,6 +205,22 @@ def build_next_day_features(df: pd.DataFrame, tick_size: float = 1.00) -> pd.Dat
     
     # ตัดแถวที่ติด NaN จากช่วง Warm-up 20 วันแรก และแถวสุดท้ายที่ไม่มีวันถัดไป
     df_clean = df.dropna().reset_index(drop=True)
+    return df_clean
+
+
+def build_next_day_inference_features(df: pd.DataFrame, tick_size: float = 1.00) -> pd.DataFrame:
+    """
+    Pipeline สกัด Features สำหรับ Inference / Paper Trading / Live Prediction
+    ไม่ผูก Targets และไม่ตัดแถวสุดท้ายทิ้ง ทำให้ df.iloc[[-1]] ได้ข้อมูลของแท่งวันล่าสุดจริง
+    """
+    df = prepare_raw_dataframe(df)
+    df = calculate_return_momentum_features(df)
+    df = calculate_trend_moving_averages(df)
+    df = calculate_volatility_and_candle_features(df, tick_size=tick_size)
+    df = calculate_volume_and_calendar_features(df)
+    
+    feature_cols = [c for c in NEXT_DAY_FEATURES if c in df.columns]
+    df_clean = df.dropna(subset=feature_cols).reset_index(drop=True)
     return df_clean
 
 
