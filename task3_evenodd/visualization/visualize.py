@@ -41,6 +41,7 @@ FEATURE_NAME_MAP = {
     'Price_Velocity': 'Price Velocity (Return Acceleration)',
     'Volat_5D': '5-Day Historical Volatility %',
     'ATR_14': 'ATR 14 Days (Average True Range)',
+    'ATR_14_Pct': 'ATR 14 Days % (Normalized Volatility)',
     'BB_Bandwidth': 'Bollinger Band Bandwidth %',
     'Adj_Overnight_Gap': 'Dividend-Adjusted Overnight Gap %',
     'Reversal_Pressure': 'ATC Reversal Pressure (VWAP × Shadows)',

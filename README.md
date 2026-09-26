@@ -118,16 +118,16 @@ Stock trading/
 > 💡 **หมายเหตุทางเทคนิคและสถิติ (Data Hygiene Note):**  
 > * ตัวแปร `Price_1600` ในโค้ดกลุ่ม Same-Day นิยามจากราคาปิดวันก่อนหน้า (`Close.shift(1)`) ร่วมกับราคาเปิดเช้าวันนี้ (`Open`) เพื่อเป็นเกณฑ์ Benchmark เชิงทดลอง มิใช่ Intraday Feed สด  
 > * ความแม่นยำ ~62–70% ใน Same-Day เกิดจากอิทธิพลของ Overnight Gap ซึ่งสะท้อนการแกว่งตัวระหว่างวัน แต่ไม่สามารถนำมาตั้งคำสั่งซื้อขายจริงที่ราคาปิดได้ (Strategy Leakage)  
-> * **Task 3 (Even/Odd):** ชุดข้อมูลในอดีตเป็น Dividend-Adjusted Price ทำให้เศษทศนิยมไม่ใช่ราคา Tick บนกระดาน SET แบบดิบ ผลการทดสอบจึงเป็นหลักฐานเชิงประจักษ์ (Null Hypothesis Test) ว่าราคาปิดระดับเศษสตางค์เป็น Pure Microstructure Noise และไม่ได้ถูกนำมาใช้เป็นสัญญาณหลักในการเทรดจริง
+> * **Task 3 (Even/Odd):** เนื่องจาก Target คำนวณจากราคาที่ถูกปรับสัดส่วนเงินปันผล (Adjusted Price) จึงไม่ได้สะท้อนราคา Tick ซื้อขายจริงบนกระดาน SET ผลการทดสอบจึงไม่มีความหมายเชิงตลาดจริง (No Real Market Meaning) และไม่ได้ถูกนำมาใช้เปิดสถานะในระบบเทรดจริง
 
 | โจทย์ (Task) | หุ้น | Baseline เปรียบเทียบ | โมเดลชนะเลิศ (Adaptive WFV) | ผลการทดสอบเฉลี่ย (Mean ± Std) | ไฮไลท์และกลยุทธ์ทำกำไร (Quant Insights) |
 | :--- | :--- | :--- | :--- | :---: | :--- |
 | **Task 1: ทำนายราคาปิดจริง (Exact Price)** | **ADVANC** | Naive RMSE: 3.659 บ. | 🏆 **RandomForest / Ridge** | **RMSE: 3.299 ± 0.98 บ.** (MAE: 2.432 บ.) | 🟢 **Direction Acc (pooled) = 62.92%** เอาชนะ Naive RMSE ได้ +0.35 บ. | อัตราความแม่นยำ 62-66% ได้อิทธิพลจาก Overnight Open Gap ซึ่งสะท้อนการแกว่งตัวระหว่างวัน |
 | **Task 1: ทำนายราคาปิดจริง (Exact Price)** | **KBANK** | Naive RMSE: 1.967 บ. | 🏆 **Ridge / CatBoost** | **RMSE: 1.655 ± 0.79 บ.** (MAE: 1.194 บ.) | 🟢 **Direction Acc (pooled) = 65.85%** เอาชนะ Naive RMSE ได้ +0.28 บ. | Selective ยังขาดทุนสุทธิ เพราะ Tick Size สัมพัทธ์สูงกว่า ADVANC มาก |
-| **Task 2: ทิศทางราคา (Direction Up/Down)** | **ADVANC** | Random 50% / Naive Majority 59.1% | 🏆 **StackingEnsemble / XGBoost** | **Acc: 65.94 ± 9.46%** (F1: 53.88%) | 🟢 **Pooled Acc = 66.15%** ใกล้เคียงกับ Benchmark ของ Open Gap Sign (66.01%) |
-| **Task 2: ทิศทางราคา (Direction Up/Down)** | **KBANK** | Random 50% / Naive Majority 58.0% | 🏆 **RandomForest / XGBoost / LogReg** | **Acc: 69.43 ± 8.42%** (F1: 61.62%) | 🟢 **Pooled Acc = 69.85%** ใกล้เคียงกับ Benchmark ของ Open Gap Sign (68.49%) |
-| **Task 3: ราคาลงท้าย คู่/คี่ (Even/Odd)** | **ADVANC** | Random 50% / Naive Majority 54.2% | 🏆 **CatBoost / ANN** | **Acc: 48.98 ± 5.37%** (F1: 57.03%) | 🟡 **Pooled Acc = 48.46%** ต่ำกว่า Random 50/50 เล็กน้อย (-1.54%) ยืนยัน Microstructure Noise |
-| **Task 3: ราคาลงท้าย คู่/คี่ (Even/Odd)** | **KBANK** | Random 50% / Naive Majority 41.7% | 🏆 **ANN / XGBoost / RandomForest** | **Acc: 48.06 ± 0.86%** (F1: 41.95%) | 🟡 **Pooled Acc = 48.15%** ต่ำกว่า Random 50/50 เล็กน้อย (-1.85%) ยืนยัน Microstructure Noise |
+| **Task 2: ทิศทางราคา (Direction Up/Down)** | **ADVANC** | Random 50% / Naive Majority 59.1% | 🏆 **Stacking / CatBoost / XGBoost** | **Acc: 67.37 ± 8.19%** (F1: 54.37%) | 🟢 **Pooled Acc = 67.54%** ได้อิทธิพลจาก Overnight Open Gap |
+| **Task 2: ทิศทางราคา (Direction Up/Down)** | **KBANK** | Random 50% / Naive Majority 58.0% | 🏆 **LogReg / RandomForest / ANN** | **Acc: 64.60 ± 5.76%** (F1: 56.55%) | 🟢 **Pooled Acc = 65.23%** ได้อิทธิพลจาก Overnight Open Gap |
+| **Task 3: ราคาลงท้าย คู่/คี่ (Even/Odd)** | **ADVANC** | Random 50% / Naive Majority 54.2% | 🏆 **RandomForest / ANN / LogReg** | **Acc: 51.53 ± 1.70%** (F1: 62.63%) | 🟡 **Pooled Acc = 51.38%** ใกล้เคียง Random 50/50 คำนวณบน Adjusted Price จึงไม่มีความหมายเชิงตลาดจริง |
+| **Task 3: ราคาลงท้าย คู่/คี่ (Even/Odd)** | **KBANK** | Random 50% / Naive Majority 41.7% | 🏆 **LogReg / XGBoost / ANN** | **Acc: 48.57 ± 5.90%** (F1: 53.82%) | 🟡 **Pooled Acc = 48.00%** ต่ำกว่า Random 50/50 คำนวณบน Adjusted Price จึงไม่มีความหมายเชิงตลาดจริง |
 
 ---
 

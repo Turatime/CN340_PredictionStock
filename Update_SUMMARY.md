@@ -537,4 +537,31 @@ Stock trading/
   * **Hypothesis Testing เทียบกับ Majority Baseline ($p > 0.05$)**
   * **การถือเงินสด 100% ภายใต้ Hurdle Gate $\ge 0.80\%$ (Capital Preservation)** เพื่อป้องกันแรงเสียดทานจากการเปิดเทรด (Friction Drag -0.75% ถึง -1.00% ต่อเทรด) และรักษาระดับ Drawdown ที่ 0.00%
 
+---
+
+## 🚀 21. Update 18: Retraining Same-Day Models, ATR_14_Pct Integration & Dependency Pinning
+
+### 🔹 21.1 การผูกตัวแปร `ATR_14_Pct` เข้ากับรายการ Feature Columns จริง
+* แก้ไข `TASK3_ADVANC_FEATURES` และ `TASK3_KBANK_FEATURES` ใน [`task3_evenodd/features/task_features.py`](file:///Users/timemy/Desktop/CN340/Stock%20trading/task3_evenodd/features/task_features.py) จากเดิมที่ยังเรียกคีย์ `'ATR_14'` (หน่วยบาทแท้จริง) เปลี่ยนมาเรียก `'ATR_14_Pct'` (เปอร์เซ็นต์ความผันผวนไร้มิติ) ทำให้ไม่มีฟีเจอร์ใดในระบบที่หลุดช่วง Train อีกต่อไป
+* เพิ่มการแมปชื่อตัวแปรใน `FEATURE_NAME_MAP` ของ [`task3_evenodd/visualization/visualize.py`](file:///Users/timemy/Desktop/CN340/Stock%20trading/task3_evenodd/visualization/visualize.py)
+
+### 🔹 21.2 รันการฝึกสอนและประเมินผลใหม่ (Model Retraining & Artifact Synchronization)
+* รัน [`task2_direction/run.py`](file:///Users/timemy/Desktop/CN340/Stock%20trading/task2_direction/run.py) บนฟีเจอร์ Rolling 20D VWAP:
+  * **ADVANC:** Mean Test Acc = 67.37 ± 8.19% (Pooled = 67.54%)
+  * **KBANK:** Mean Test Acc = 64.60 ± 5.76% (Pooled = 65.23%)
+  * อัปเดต Model Artifacts: `models/ADVANC_task2_direction_model.pkl` และ `models/KBANK_task2_direction_model.pkl`
+* รัน [`task3_evenodd/run.py`](file:///Users/timemy/Desktop/CN340/Stock%20trading/task3_evenodd/run.py) บนฟีเจอร์ Rolling 20D VWAP และ `ATR_14_Pct`:
+  * **ADVANC:** Mean Test Acc = 51.53 ± 1.70% (Pooled = 51.38%)
+  * **KBANK:** Mean Test Acc = 48.57 ± 5.90% (Pooled = 48.00%)
+  * อัปเดต Model Artifacts: `models/ADVANC_task3_evenodd_model.pkl` และ `models/KBANK_task3_evenodd_model.pkl`
+* ซิงโครไนซ์ตารางผลลัพธ์ใน `README.md`, `CN340_PROJECT_REPORT.md`, `task2_direction/README.md`, และ `task3_evenodd/README.md` ให้ตรงกับผลการรันจริง 100%
+
+### 🔹 21.3 การระบุเวอร์ชันแพ็กเกจแบบล็อกตายตัว (Strict Dependency Pinning)
+* แก้ไข [`requirements.txt`](file:///Users/timemy/Desktop/CN340/Stock%20trading/requirements.txt) จาก `>=` เป็น `==` ตรงตามเวอร์ชันสภาพแวดล้อมจริง (`pandas==3.0.5`, `numpy==2.5.2`, `scikit-learn==1.9.0`, `xgboost==3.4.1`, `catboost==1.2.10`, `joblib==1.5.3`, `yfinance==1.7.0`) ขจัดปัญหา Pickle Deserialization Incompatibility
+
+### 🔹 21.4 การปรับแก้ความหมายทางตลาดของ Task 3 และ Brier Score
+* ระบุชัดเจนในทุกเอกสารว่า Target ของ Task 3 คำนวณจากราคา Adjusted จึงไม่มีความหมายเชิงตลาดจริง (No Real Market Meaning)
+* ระบุค่า Brier Score ที่ 0.245 – 0.266 ซึ่งแย่กว่า Base Rate คงที่ (0.240 – 0.249) เล็กน้อย สะท้อนความยากในการทำนายแบบ Calibrated Probabilities
+
+
 

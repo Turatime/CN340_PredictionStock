@@ -194,10 +194,10 @@ Step 17: ใส่ครบทุกตัว (All Features)  --> Val Acc = 64.8
 | :--- | :--- | :--- | :--- | :---: | :--- |
 | **Task 1: ราคาปิด (Price Regression)** | **ADVANC** | Naive RMSE: 3.659 บ. | 🏆 **RandomForest / Ridge** | **RMSE: 3.299 ± 0.98 บ.** (MAE: 2.432 บ.) | เอาชนะ Naive RMSE ได้ +0.35 บ. (Direction Acc pooled = 62.92%) |
 | **Task 1: ราคาปิด (Price Regression)** | **KBANK** | Naive RMSE: 1.967 บ. | 🏆 **Ridge / CatBoost** | **RMSE: 1.655 ± 0.79 บ.** (MAE: 1.194 บ.) | เอาชนะ Naive RMSE ได้ +0.28 บ. (Direction Acc pooled = 65.85%) |
-| **Task 2: ทิศทางราคา (Direction)** | **ADVANC** | Majority Baseline: 59.1% | 🏆 **Stacking / XGBoost** | **Acc: 65.94 ± 9.46%** (F1: 53.88%) | Pooled Acc = 66.15% ใกล้เคียงกับ Benchmark ของ Open Gap Sign (66.01%) |
-| **Task 2: ทิศทางราคา (Direction)** | **KBANK** | Majority Baseline: 58.0% | 🏆 **RandomForest / XGBoost** | **Acc: 69.43 ± 8.42%** (F1: 61.62%) | Pooled Acc = 69.85% ใกล้เคียงกับ Benchmark ของ Open Gap Sign (68.49%) |
-| **Task 3: ราคาลงท้าย คู่/คี่ (Even/Odd)** | **ADVANC** | Random 50% / Majority: 54.2% | 🏆 **CatBoost / ANN** | **Acc: 48.98 ± 5.37%** (F1: 57.03%) | Pooled Acc = 48.46% ต่ำกว่า Random 50/50 เล็กน้อย (-1.54%) ยืนยัน Microstructure Noise |
-| **Task 3: ราคาลงท้าย คู่/คี่ (Even/Odd)** | **KBANK** | Random 50% / Majority: 41.7% | 🏆 **ANN / XGBoost / RF** | **Acc: 48.06 ± 0.86%** (F1: 41.95%) | Pooled Acc = 48.15% ต่ำกว่า Random 50/50 เล็กน้อย (-1.85%) ยืนยัน Microstructure Noise |
+| **Task 2: ทิศทางราคา (Direction)** | **ADVANC** | Majority Baseline: 59.1% | 🏆 **Stacking / CatBoost / XGBoost** | **Acc: 67.37 ± 8.19%** (F1: 54.37%) | Pooled Acc = 67.54% ได้อิทธิพลจาก Overnight Open Gap |
+| **Task 2: ทิศทางราคา (Direction)** | **KBANK** | Majority Baseline: 58.0% | 🏆 **LogReg / RandomForest / ANN** | **Acc: 64.60 ± 5.76%** (F1: 56.55%) | Pooled Acc = 65.23% ได้อิทธิพลจาก Overnight Open Gap |
+| **Task 3: ราคาลงท้าย คู่/คี่ (Even/Odd)** | **ADVANC** | Random 50% / Majority: 54.2% | 🏆 **RandomForest / ANN / LogReg** | **Acc: 51.53 ± 1.70%** (F1: 62.63%) | Pooled Acc = 51.38% ใกล้เคียง Random 50/50 คำนวณบน Adjusted Price จึงไม่มีความหมายเชิงตลาดจริง |
+| **Task 3: ราคาลงท้าย คู่/คี่ (Even/Odd)** | **KBANK** | Random 50% / Majority: 41.7% | 🏆 **LogReg / XGBoost / ANN** | **Acc: 48.57 ± 5.90%** (F1: 53.82%) | Pooled Acc = 48.00% ต่ำกว่า Random 50/50 คำนวณบน Adjusted Price จึงไม่มีความหมายเชิงตลาดจริง |
 
 ##### 🔹 กลุ่มที่ 2: Next-Day Tasks (ระบบเทรดจริง: พยากรณ์ล่วงหน้า 1 วันทำการเต็ม $T+1$ อิง Daily Bar สิ้นวัน $t$)
 > 🛡️ **การประเมินผลเชิงปริมาณขั้นสูง (Advanced Econometric & Risk Evaluation):**  
@@ -221,8 +221,7 @@ Step 17: ใส่ครบทุกตัว (All Features)  --> Val Acc = 64.8
 
 #### 10.2 การพิสูจน์ Zero Data Leakage และการวิเคราะห์ Overfitting ตามความเป็นจริง
 * **Zero Feature Leakage (Technical Verification):** การคำนวณ Technical Indicators ทั้งหมดเป็น Pure Causal เราพิสูจน์โดยการทดสอบตัดข้อมูลที่ 400, 700, 1,000 และ 1,250 แถว แล้วเปรียบเทียบค่าฟีเจอร์กับชุดข้อมูลเต็ม พบว่าค่าตรงกัน 100% ไม่มี Lookahead รั่วไหล, `StandardScaler` ฟิตเฉพาะบน Train Window และมี Embargo 5 วัน
-* **Overfitting & Market Efficiency Reality:** โมเดลกลุ่ม Tree Ensembles มี High Model Capacity จึงจดจำรูปแบบ In-sample ได้ดี (Train Acc ~70–80%) แต่เมื่อทดสอบบนข้อมูลปี 2026 ซึ่งเป็นช่วงเวลาที่โมเดล Fold 3 ไม่เคยเห็น ผลการทำนายลดลงมาอยู่ที่ระดับ 50.0% – 55.5% ใกล้เคียงกับ Majority Baseline และ Random Walk ซึ่งสะท้อนว่าตลาดหุ้นไทยในขอบฟ้าเวลา Next-Day ($T+1$) มีประสิทธิภาพสูง (EMH) และสัญญาณในอดีตไม่ได้สร้างความได้เปรียบทางสถิติอย่างยั่งยืน
-* **Advanced Metrics Confirmation:** ในการวัดผลแบบปราศจากภาพลวงตาของ Class Imbalance พบว่า Balanced Accuracy = 50.0% – 51.5%, AUC = 0.48 – 0.52, MCC = 0.01 – 0.03 และ Brier Score ใกล้เคียง Base Rate ข้อมูลเชิงประจักษ์เหล่านี้ยืนยันว่าการตั้งค่า Dynamic Hurdle Gate $\ge 0.80\%$ ในระบบ Paper Trading เพื่อ Hold เงินสด 100% คือการบริหารความเสี่ยงระดับสถาบันที่ช่วยรักษาเงินทุน 1,000,000 บาทได้ดีที่สุด
+* **Advanced Metrics Confirmation:** ในการวัดผลแบบปราศจากภาพลวงตาของ Class Imbalance พบว่า Balanced Accuracy = 50.0% – 51.5%, AUC = 0.48 – 0.52, MCC = 0.01 – 0.03, Brier Score = 0.245 – 0.266 (แย่กว่า Constant Base Rate ที่ 0.240 – 0.249 เล็กน้อย) และ Task 3 เนื่องจากคำนวณจากราคา Adjusted จึงไม่มีความหมายเชิงตลาดจริง ข้อมูลเชิงประจักษ์เหล่านี้ยืนยันว่าการตั้งค่า Dynamic Hurdle Gate $\ge 0.80\%$ ในระบบ Paper Trading เพื่อ Hold เงินสด 100% คือการบริหารความเสี่ยงระดับสถาบันที่ช่วยรักษาเงินทุน 1,000,000 บาทได้ดีที่สุด
 
 ---
 
