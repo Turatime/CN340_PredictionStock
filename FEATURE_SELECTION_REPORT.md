@@ -16,7 +16,7 @@
 ### การยืนยันตำแหน่งโค้ดเพื่อการตรวจรับ (Audit Proof - Zero Test Leaks)
 ไม่มีบรรทัดใดในโค้ดที่อ่านหรืออ้างอิงค่าจาก Test Fold (ปี 2024, 2025, 2026) ในการตัดสินใจคัดเลือกฟีเจอร์:
 * **ฟังก์ชันคัดฟีเจอร์ Phase A (Multicollinearity) & Phase B (1-SE Backward Elimination):**
-  * `scratch/test_backward_elimination.py`: บรรทัดที่ 11–135 (ฟังก์ชัน `prune_collinear_features` และ `nested_backward_elimination`)
+  * ดำเนินการผ่านอัลกอริทึม `prune_collinear_features` (Phase A) และ `nested_backward_elimination` (Phase B) โดยคำนวณและประเมินผลเฉพาะบน Train Window เท่านั้น
   * `task*/visualization/run_feature_selection.py`: รันกระบวนการคัดเลือกเฉพาะบนชุดข้อมูล Train ของ Fold 1 (`df_all['Date'] <= '2023-12-31'`) พร้อมตัด Embargo 5 วัน
 * **การนิยามฟีเจอร์ที่ผ่านการตัดทอน (Pruned Features):**
   * [`task1_next_day_price/features/task_features.py`](file:///Users/timemy/Desktop/CN340/Stock%20trading/task1_next_day_price/features/task_features.py#L228-L253)
