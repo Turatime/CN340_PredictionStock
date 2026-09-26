@@ -194,24 +194,20 @@ TASK1_CALENDAR_FEATURES = [
 ]
 
 
-# Feature Columns สำหรับแต่ละหุ้นใน Task 1:
-# ADVANC: ผสาน 16 Features เดิม + 4 Kaggle Optiver Auction Dynamics (คัดเลือกจาก Inner Validation บนช่วง Train/Val)
+# Feature Columns สำหรับแต่ละหุ้นใน Task 1 (ผ่าน 1-SE Backward Elimination บน Train Window):
 TASK1_ADVANC_FEATURES = [
-    'Dist_EMA5', 'Dist_EMA10', 'Dist_EMA20', 'EMA_Cross_5_20',
-    'BB_PercentB', 'BB_Bandwidth', 'Volat_5D', 'Volat_20D',
-    'Lag1_Return', 'Lag2_Return', 'Lag3_Return', 'ROC_1D', 'ROC_3D',
-    'Overnight_Gap', 'Intraday_Return', 'Price_Velocity',
-    'Market_Urgency', 'Vol_Regime_Ratio', 'Price_Acceleration', 'VWAP_Slope'
+    'Volat_5D',
+    'Volat_20D',
+    'Overnight_Gap',
+    'Vol_Regime_Ratio'
 ]
 
 
-# KBANK: คัดกรอง Noise ตัดตัวแปรซ้ำซ้อนออก แล้วเน้น Trend, Momentum, Moving Averages และ Volatility
 TASK1_KBANK_FEATURES = [
-    'Dist_EMA5', 'Dist_EMA10', 'Dist_EMA20', 'EMA_Cross_5_20',
-    'BB_PercentB', 'BB_Bandwidth', 'Volat_5D', 'Volat_20D',
-    'Lag1_Return', 'Lag2_Return', 'Lag3_Return', 'ROC_1D', 'ROC_3D',
-    'Overnight_Gap', 'Intraday_Return', 'Price_Velocity',
-    'Price_vs_SMA5', 'Price_vs_SMA20', 'ROC_5D', 'ROC_10D'
+    'Volat_20D',
+    'ROC_1D',
+    'Overnight_Gap',
+    'Price_vs_SMA5'
 ]
 
 

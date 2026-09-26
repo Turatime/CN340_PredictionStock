@@ -139,7 +139,7 @@ def run_task2_full_pipeline(ticker: str, full_csv: str = None, tick_size: float 
         X_in_tr_scaled = inner_scaler.fit_transform(X_in_tr)
         X_in_val_scaled = inner_scaler.transform(X_in_val)
 
-        models_dict = get_task2_models(ticker=ticker)
+        models_dict = get_task2_models(ticker=ticker, random_state=42 + f_idx)
         inner_val_acc = {}
 
         for name, model in models_dict.items():
@@ -172,7 +172,7 @@ def run_task2_full_pipeline(ticker: str, full_csv: str = None, tick_size: float 
         winner_pred_dir = None
         winner_prob_up = None
 
-        for name, model in get_task2_models(ticker=ticker).items():
+        for name, model in get_task2_models(ticker=ticker, random_state=42 + f_idx).items():
             X_tr_fit = X_full_tr_scaled if name in ['ANN', 'SVM', 'LogisticRegression'] else X_full_tr
             X_te_eval = X_te_scaled if name in ['ANN', 'SVM', 'LogisticRegression'] else X_te
 

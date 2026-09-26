@@ -119,19 +119,31 @@ def build_next_day_inference_features(df: pd.DataFrame, tick_size: float = 1.00)
     return df.dropna(subset=feature_cols).reset_index(drop=True)
 
 
-NEXT_DAY_EO_FEATURES = [
-    'Current_EvenOdd', 'Lag1_EvenOdd', 'Lag2_EvenOdd', 'Lag3_EvenOdd',
-    'Rolling_Even_Ratio_5D', 'Rolling_Even_Ratio_20D',
-    'Price_Fractional', 'Tick_Spread',
-    'Norm_Intraday_Range', 'Volat_5D', 'Volat_20D',
-    'ROC_1D', 'Intraday_Return',
-    'Upper_Shadow', 'Lower_Shadow', 'Vol_Ratio_5D',
-    'Day_of_Week', 'Is_Monday', 'Is_Friday', 'Is_Dividend_Season', 'Is_Month_End'
+# รายการ Features ที่ผ่านการคัดเลือกด้วย 1-SE Backward Elimination บน Train Window (Fold 1: 2021-2023)
+NEXT_DAY_EO_ADVANC_FEATURES = [
+    'Current_EvenOdd',
+    'Rolling_Even_Ratio_5D',
+    'Lower_Shadow',
+    'Day_of_Week'
 ]
+
+NEXT_DAY_EO_KBANK_FEATURES = [
+    'Lower_Shadow',
+    'Vol_Ratio_5D',
+    'Day_of_Week',
+    'Is_Friday'
+]
+
+NEXT_DAY_EO_FEATURES = list(set(NEXT_DAY_EO_ADVANC_FEATURES + NEXT_DAY_EO_KBANK_FEATURES))
 
 
 def get_feature_columns(ticker: str) -> list:
-    return NEXT_DAY_EO_FEATURES
+    """คืนค่าลิสต์ Features สำหรับ Next-Day EvenOdd Prediction แยกรายหุ้นตามผล 1-SE Backward Elimination"""
+    if "ADVANC" in str(ticker).upper():
+        return NEXT_DAY_EO_ADVANC_FEATURES
+    elif "KBANK" in str(ticker).upper():
+        return NEXT_DAY_EO_KBANK_FEATURES
+    return NEXT_DAY_EO_ADVANC_FEATURES
 
 
 def export_feature_data_dictionary(df_features: pd.DataFrame, feature_cols: list, output_path: str):

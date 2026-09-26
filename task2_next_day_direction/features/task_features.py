@@ -183,23 +183,31 @@ def build_next_day_inference_features(df: pd.DataFrame, tick_size: float = 1.00)
     return df.dropna(subset=feature_cols).reset_index(drop=True)
 
 
-NEXT_DAY_DIR_FEATURES = [
-    'ROC_1D', 'ROC_3D', 'ROC_5D', 'ROC_10D',
-    'Intraday_Return', 'Overnight_Gap',
-    'Lag1_Return', 'Lag2_Return', 'Lag3_Return', 'Price_Velocity',
-    'Dist_EMA5', 'Dist_EMA10', 'Dist_EMA20', 'EMA_Cross_5_20',
-    'Price_vs_SMA5', 'Price_vs_SMA20',
-    'BB_PercentB', 'BB_Bandwidth',
-    'Volat_5D', 'Volat_20D', 'Vol_Regime_Ratio', 'Norm_Intraday_Range',
-    'Upper_Shadow', 'Lower_Shadow',
-    'RSI_14', 'MACD_Hist',
-    'Vol_Ratio_5D', 'Market_Urgency',
-    'Is_Monday', 'Is_Friday', 'Is_Dividend_Season', 'Is_Month_End'
+# รายการ Features ที่ผ่านการคัดเลือกด้วย 1-SE Backward Elimination บน Train Window (Fold 1: 2021-2023)
+NEXT_DAY_DIR_ADVANC_FEATURES = [
+    'Overnight_Gap',
+    'Lag1_Return',
+    'RSI_14',
+    'Is_Friday'
 ]
+
+NEXT_DAY_DIR_KBANK_FEATURES = [
+    'Overnight_Gap',
+    'Lag2_Return',
+    'BB_PercentB',
+    'RSI_14'
+]
+
+NEXT_DAY_DIR_FEATURES = list(set(NEXT_DAY_DIR_ADVANC_FEATURES + NEXT_DAY_DIR_KBANK_FEATURES))
 
 
 def get_feature_columns(ticker: str) -> list:
-    return NEXT_DAY_DIR_FEATURES
+    """คืนค่าลิสต์ Features สำหรับ Next-Day Direction Prediction แยกรายหุ้นตามผล 1-SE Backward Elimination"""
+    if "ADVANC" in str(ticker).upper():
+        return NEXT_DAY_DIR_ADVANC_FEATURES
+    elif "KBANK" in str(ticker).upper():
+        return NEXT_DAY_DIR_KBANK_FEATURES
+    return NEXT_DAY_DIR_ADVANC_FEATURES
 
 
 def export_feature_data_dictionary(df_features: pd.DataFrame, feature_cols: list, output_path: str):

@@ -183,18 +183,19 @@ TASK3_CALENDAR_FEATURES = [
 ]
 
 
-# Feature Columns สำหรับแต่ละหุ้นใน Task 3 (Pruned: พร้อมฟีเจอร์แก้ Sideways, ATC Reversal และ Dividend Dilution)
+# Feature Columns สำหรับแต่ละหุ้นใน Task 3 (ผ่าน 1-SE Backward Elimination บน Train Window):
 TASK3_ADVANC_FEATURES = [
-    'Spread_VWAP', 'Vol_Ratio_5D', 'Upper_Shadow', 'Lower_Shadow',
-    'Adj_Overnight_Gap', 'Intraday_Return', 'Price_Velocity', 'Volat_5D', 'ATR_14_Pct',
-    'BB_Bandwidth', 'RSI_14', 'Reversal_Pressure', 'Is_Dividend_Season', 'Is_Month_End'
+    'Upper_Shadow',
+    'Adj_Overnight_Gap',
+    'BB_Bandwidth',
+    'Is_Dividend_Season'
 ]
 
 TASK3_KBANK_FEATURES = [
-    'Spread_VWAP', 'Vol_Ratio_5D', 'Shadow_Ratio',
-    'Norm_Intraday_Range', 'Garman_Klass_Vol', 'ATR_14_Pct',
-    'Upper_Shadow', 'Lower_Shadow', 'Adj_Overnight_Gap', 'Intraday_Return',
-    'Reversal_Pressure', 'Is_Dividend_Season', 'Is_Month_End'
+    'Spread_VWAP',
+    'Vol_Ratio_5D',
+    'Adj_Overnight_Gap',
+    'Reversal_Pressure'
 ]
 
 

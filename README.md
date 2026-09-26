@@ -122,29 +122,29 @@ Stock trading/
 
 | โจทย์ (Task) | หุ้น | Baseline เปรียบเทียบ | โมเดลชนะเลิศ (Adaptive WFV) | ผลการทดสอบเฉลี่ย (Mean ± Std) | ไฮไลท์และกลยุทธ์ทำกำไร (Quant Insights) |
 | :--- | :--- | :--- | :--- | :---: | :--- |
-| **Task 1: ทำนายราคาปิดจริง (Exact Price)** | **ADVANC** | Naive RMSE: 3.659 บ. | 🏆 **RandomForest / Ridge** | **RMSE: 3.299 ± 0.98 บ.** (MAE: 2.432 บ.) | 🟢 **Direction Acc (pooled) = 62.92%** เอาชนะ Naive RMSE ได้ +0.35 บ. | อัตราความแม่นยำ 62-66% ได้อิทธิพลจาก Overnight Open Gap ซึ่งสะท้อนการแกว่งตัวระหว่างวัน |
-| **Task 1: ทำนายราคาปิดจริง (Exact Price)** | **KBANK** | Naive RMSE: 1.967 บ. | 🏆 **Ridge / CatBoost** | **RMSE: 1.655 ± 0.79 บ.** (MAE: 1.194 บ.) | 🟢 **Direction Acc (pooled) = 65.85%** เอาชนะ Naive RMSE ได้ +0.28 บ. | Selective ยังขาดทุนสุทธิ เพราะ Tick Size สัมพัทธ์สูงกว่า ADVANC มาก |
-| **Task 2: ทิศทางราคา (Direction Up/Down)** | **ADVANC** | Random 50% / Naive Majority 59.1% | 🏆 **Stacking / CatBoost / XGBoost** | **Acc: 67.37 ± 8.19%** (F1: 54.37%) | 🟢 **Pooled Acc = 67.54%** ได้อิทธิพลจาก Overnight Open Gap |
-| **Task 2: ทิศทางราคา (Direction Up/Down)** | **KBANK** | Random 50% / Naive Majority 58.0% | 🏆 **LogReg / RandomForest / ANN** | **Acc: 64.60 ± 5.76%** (F1: 56.55%) | 🟢 **Pooled Acc = 65.23%** ได้อิทธิพลจาก Overnight Open Gap |
-| **Task 3: ราคาลงท้าย คู่/คี่ (Even/Odd)** | **ADVANC** | Random 50% / Naive Majority 54.2% | 🏆 **RandomForest / ANN / LogReg** | **Acc: 51.53 ± 1.70%** (F1: 62.63%) | 🟡 **Pooled Acc = 51.38%** ใกล้เคียง Random 50/50 คำนวณบน Adjusted Price จึงไม่มีความหมายเชิงตลาดจริง |
-| **Task 3: ราคาลงท้าย คู่/คี่ (Even/Odd)** | **KBANK** | Random 50% / Naive Majority 41.7% | 🏆 **LogReg / XGBoost / ANN** | **Acc: 48.57 ± 5.90%** (F1: 53.82%) | 🟡 **Pooled Acc = 48.00%** ต่ำกว่า Random 50/50 คำนวณบน Adjusted Price จึงไม่มีความหมายเชิงตลาดจริง |
+| **Task 1: ทำนายราคาปิดจริง (Exact Price)** | **ADVANC** | Naive RMSE: 3.659 บ. | 🏆 **Ridge** | **RMSE: 3.30 ± 0.94 บ.** (MAE: 2.274 บ.) | 🟢 **Direction Acc (pooled) = 59.38%** เอาชนะ Naive RMSE ได้ +0.36 บ. | อัตราความแม่นยำได้อิทธิพลจาก Overnight Open Gap ซึ่งสะท้อนการแกว่งตัวระหว่างวัน |
+| **Task 1: ทำนายราคาปิดจริง (Exact Price)** | **KBANK** | Naive RMSE: 1.967 บ. | 🏆 **Ridge / XGBoost** | **RMSE: 1.65 ± 0.79 บ.** (MAE: 1.114 บ.) | 🟢 **Direction Acc (pooled) = 69.54%** เอาชนะ Naive RMSE ได้ +0.32 บ. | Selective ยังขาดทุนสุทธิ เพราะ Tick Size สัมพัทธ์สูงกว่า ADVANC มาก |
+| **Task 2: ทิศทางราคา (Direction Up/Down)** | **ADVANC** | Random 50% / Naive Majority 59.1% | 🏆 **XGBoost / Stacking** | **Acc: 65.46 ± 6.25%** (F1: 52.04%) | 🟢 **Pooled Acc = 65.69%** ได้อิทธิพลจาก Overnight Open Gap |
+| **Task 2: ทิศทางราคา (Direction Up/Down)** | **KBANK** | Random 50% / Naive Majority 58.0% | 🏆 **Stacking / RandomForest / ANN** | **Acc: 68.96 ± 7.32%** (F1: 60.59%) | 🟢 **Pooled Acc = 69.38%** ได้อิทธิพลจาก Overnight Open Gap |
+| **Task 3: ราคาลงท้าย คู่/คี่ (Even/Odd)** | **ADVANC** | Random 50% / Naive Majority 54.2% | 🏆 **CatBoost / SVM / LogReg** | **Acc: 54.16 ± 3.60%** (F1: 67.40%) | 🟡 **Pooled Acc = 54.62%** ใกล้เคียง Random 50/50 คำนวณบน Adjusted Price จึงไม่มีความหมายเชิงตลาดจริง |
+| **Task 3: ราคาลงท้าย คู่/คี่ (Even/Odd)** | **KBANK** | Random 50% / Naive Majority 41.7% | 🏆 **SVM / LogReg / ANN** | **Acc: 45.53 ± 1.13%** (F1: 41.97%) | 🟡 **Pooled Acc = 45.54%** ต่ำกว่า Random 50/50 คำนวณบน Adjusted Price จึงไม่มีความหมายเชิงตลาดจริง |
 
 ---
 
 ### 🔹 กลุ่มที่ 2: Next-Day Tasks (ระบบเทรดจริง: พยากรณ์ล่วงหน้า 1 วันทำการเต็ม $T+1$ อิง Daily Bar สิ้นวัน $t$)
 > 🛡️ **การประเมินผลเชิงปริมาณขั้นสูง (Advanced Econometric & Risk Evaluation):**  
-> * **Balanced Accuracy & AUC:** โมเดลทิศทาง Next-Day มี Balanced Accuracy อยู่ที่ 50.0% – 51.5% และ ROC-AUC อยู่ที่ 0.48 – 0.52 ยืนยันว่าไม่มีความได้เปรียบเหนือบังเอิญอย่างมีนัยสำคัญ ($p > 0.05$ เทียบกับ Majority Baseline)  
-> * **Out-of-Sample Return $R^2$:** อยู่ในช่วง $-0.39$ ถึง $+0.006$ สะท้อนทฤษฎี Efficient Market Hypothesis (Weak-form EMH)  
+> * **Balanced Accuracy & AUC:** โมเดลทิศทาง Next-Day มี Balanced Accuracy อยู่ที่ 48.4% – 50.2% และ ROC-AUC อยู่ที่ 0.51 – 0.52 ยืนยันว่าไม่มีความได้เปรียบเหนือบังเอิญอย่างมีนัยสำคัญ ($p > 0.05$ เทียบกับ Majority Baseline)  
+> * **Out-of-Sample Return $R^2$:** อยู่ในช่วง $-0.023$ ถึง $-0.003$ สะท้อนทฤษฎี Efficient Market Hypothesis (Weak-form EMH)  
 > * **Friction Hurdle Gate ($\ge 0.80\%$):** หากเปิดออเดอร์ทุกวันจะขาดทุนจากค่าคอมฯ และ Slippage เฉลี่ย -0.75% ถึง -1.00% ต่อเทรด ระบบจึงกำหนด Hurdle เพื่อ **HOLD เงินสด 100% (Capital Preservation)** รักษาระดับ Max Drawdown = 0.00% ปกป้องเงินทุน 1,000,000 บาท
 
 | โจทย์ (Task) | หุ้น | Baseline เปรียบเทียบ | โมเดลชนะเลิศ (Adaptive WFV) | ผลการทดสอบเฉลี่ย (Mean ± Std) | ไฮไลท์และกลยุทธ์ทำกำไร (Quant Insights) |
 | :--- | :--- | :--- | :--- | :---: | :--- |
-| **Task 1: ราคาปิดวันถัดไป (T+1 Close Price)** | **ADVANC** | Naive RMSE: 3.662 บ. | 🏆 **RandomForest / Ridge** | **RMSE: 3.711 ± 1.089 บ.** (MAE: 2.708 บ.) | 🟡 Pooled RMSE ใกล้เคียง Naive (-0.05 บ.) — ทำนายราคาข้ามคืน (T+1) ยากกว่า Same-Day ชัดเจน |
-| **Task 1: ราคาปิดวันถัดไป (T+1 Close Price)** | **KBANK** | Naive RMSE: 1.969 บ. | 🏆 **RandomForest** | **RMSE: 1.973 ± 0.670 บ.** (MAE: 1.386 บ.) | 🟡 Pooled RMSE แทบเท่า Naive (-0.004 บ.) — ใกล้เคียง Random Walk บนขอบฟ้าเวลา T+1 |
-| **Task 2: ทิศทางวันถัดไป (T+1 Up/Down)** | **ADVANC** | Random 50% / Naive Majority 59.2% | 🏆 **RandomForest** | **Acc: 57.49 ± 7.73%** (F1: 14.64%) | 🔴 เกิด Class Collapse (ทาย Up เพียง 8-10% ของวัน) ใน Fold 3 ได้ 50.0% ต่ำกว่า Majority Baseline (54.3%) หากเทรดทุกวันหักต้นทุนขาดทุนเฉลี่ย -0.8% ถึง -1.0% ต่อเทรด |
-| **Task 2: ทิศทางวันถัดไป (T+1 Up/Down)** | **KBANK** | Random 50% / Naive Majority 57.9% | 🏆 **ANN / RandomForest / LogReg** | **Acc: 56.43 ± 1.08%** (F1: 26.85%) | 🟡 ชนะ Majority เล็กน้อยใน Fold 2-3 แต่แพ้ใน Fold 1 (57.6% vs 65.0%) หากเทรดทุกวันหักต้นทุนติดลบเฉลี่ย -0.8% ถึง -1.0% ต่อเทรด |
-| **Task 3: คู่/คี่วันถัดไป (T+1 Even/Odd)** | **ADVANC** | Random 50% / Naive Majority 54.3% | 🏆 **ANN / LogReg / SVM** | **Acc: 52.32 ± 1.84%** (F1: 60.03%) | 🟡 Pooled Acc 52.08% ใกล้เคียง Random 50/50 ยืนยัน Microstructure Noise |
-| **Task 3: คู่/คี่วันถัดไป (T+1 Even/Odd)** | **KBANK** | Random 50% / Naive Majority 41.8% | 🏆 **CatBoost / ANN** | **Acc: 50.40 ± 5.54%** (F1: 55.93%) | 🟡 Pooled Acc 50.08% แทบเท่า Random 50/50 พอดี — พิสูจน์ว่าเป็น Pure Noise |
+| **Task 1: ราคาปิดวันถัดไป (T+1 Close Price)** | **ADVANC** | Naive RMSE: 3.662 บ. | 🏆 **Ridge** | **RMSE: 3.71 ± 1.04 บ.** (MAE: 2.601 บ.) | 🟡 Pooled RMSE ใกล้เคียง Naive (-0.05 บ.) — ทำนายราคาข้ามคืน (T+1) ยากกว่า Same-Day ชัดเจน |
+| **Task 1: ราคาปิดวันถัดไป (T+1 Close Price)** | **KBANK** | Naive RMSE: 1.969 บ. | 🏆 **Ridge / RandomForest** | **RMSE: 1.99 ± 0.70 บ.** (MAE: 1.316 บ.) | 🟡 Pooled RMSE แทบเท่า Naive (-0.02 บ.) — ใกล้เคียง Random Walk บนขอบฟ้าเวลา T+1 |
+| **Task 2: ทิศทางวันถัดไป (T+1 Up/Down)** | **ADVANC** | Random 50% / Naive Majority 59.2% | 🏆 **SVM** | **Acc: 56.18 ± 5.78%** (F1: 8.50%) | 🔴 เกิด Class Collapse (ทาย Up เพียงเล็กน้อย) ใน Fold 3 ได้ 50.6% ต่ำกว่า Majority Baseline (54.3%) หากเทรดทุกวันหักต้นทุนขาดทุนเฉลี่ย -0.8% ถึง -1.0% ต่อเทรด |
+| **Task 2: ทิศทางวันถัดไป (T+1 Up/Down)** | **KBANK** | Random 50% / Naive Majority 57.9% | 🏆 **ANN** | **Acc: 56.37 ± 5.10%** (F1: 16.67%) | 🟡 ชนะ Majority เล็กน้อยใน Fold 2-3 แต่แพ้ใน Fold 1 (62.1% vs 65.0%) หากเทรดทุกวันหักต้นทุนติดลบเฉลี่ย -0.8% ถึง -1.0% ต่อเทรด |
+| **Task 3: คู่/คี่วันถัดไป (T+1 Even/Odd)** | **ADVANC** | Random 50% / Naive Majority 54.3% | 🏆 **ANN** | **Acc: 54.45 ± 3.10%** (F1: 65.57%) | 🟡 Pooled Acc 54.70% ใกล้เคียง Random 50/50 ยืนยัน Microstructure Noise |
+| **Task 3: คู่/คี่วันถัดไป (T+1 Even/Odd)** | **KBANK** | Random 50% / Naive Majority 41.8% | 🏆 **CatBoost / RandomForest / SVM** | **Acc: 47.27 ± 1.43%** (F1: 45.26%) | 🟡 Pooled Acc 47.46% ใกล้เคียง Random 50/50 พอดี — พิสูจน์ว่าเป็น Pure Noise |
 
 ---
 
