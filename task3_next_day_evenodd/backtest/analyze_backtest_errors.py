@@ -148,7 +148,7 @@ def analyze_next_day_evenodd_errors_for_ticker(ticker: str, test_csv: str = None
     print(f"  -> สัดส่วนแทบจะเท่ากับ 50.0% / 50.0% บ่งชี้ชัดเจนว่าเป็น Microstructure Noise ตามทฤษฎีการเงิน ✅")
 
     # Quantitative Break-Even, Commission, Slippage & Max Drawdown (MDD) Simulation (Digital Parity Contract)
-    initial_capital = 1_000_000
+    initial_capital = 100_000
     comm_pct_roundtrip = 0.157 * 1.07 * 2
     approx_price = 240.0 if 'ADVANC' in ticker else 150.0
     slippage_pct = (tick_size / approx_price) * 100.0
@@ -159,7 +159,7 @@ def analyze_next_day_evenodd_errors_for_ticker(ticker: str, test_csv: str = None
 
     print(f"\n💰 QUANTITATIVE BREAK-EVEN, COMMISSION & MAX DRAWDOWN (MDD) SIMULATION (DIGITAL PARITY CONTRACT):")
     print(f"  (Commission: 0.157% + VAT 7% = 0.168% per side | Round-Trip = {comm_pct_roundtrip:.3f}% | Slippage = 1 Tick ({tick_size:.2f} บ. = {slippage_pct:.3f}%))")
-    print(f"  (Portfolio Capital Assumption = 1,000,000 THB | Contract: 1:1 Payout ±1.0% per trade | Execution: Overnight Hold)")
+    print(f"  (Portfolio Capital Assumption = 100,000 THB | Contract: 1:1 Payout ±1.0% per trade | Execution: Overnight Hold)")
     print(f"  --------------------------------------------------------------------------------------------------------------------------------------")
     print(f"  Confidence Threshold | Trades | Skipped | Win Rate | Net Return (%) | Net PnL (บาท) | Max Drawdown (MDD) | Broker Fees (บ.) | Status")
     print(f"  --------------------------------------------------------------------------------------------------------------------------------------")

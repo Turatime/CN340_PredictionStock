@@ -12,7 +12,7 @@ Task 1 (Next-Day): Diagnostic Error Analysis & Financial Break-Even Evaluation:
 3. Quantitative Break-Even Point (BEP) & Real Costs Analysis:
    - Commission 0.157% + VAT 7% = 0.168% per side (Round-Trip = 0.336%)
    - Slippage: 1 Tick (0.50 บาท KBANK, 1.00 บาท ADVANC)
-   - คำนวณ Break-Even Win Rate % และจำลองเงินทุน 1,000,000 บาท
+   - คำนวณ Break-Even Win Rate % และจำลองเงินทุน 100,000 บาท
    - พิสูจน์ว่าทำไมเทรดทุกวันจะโดนค่าคอมกิน แต่ Selective Trading จะชนะตลาด
 4. บันทึกไฟล์ CSV รายงานผลรายวันลง task1_next_day_price/backtest/
 -------------------------------------------------------------------------
@@ -210,11 +210,11 @@ def analyze_next_day_errors_for_ticker(ticker: str, test_csv: str = None, output
     comm_pct_roundtrip = 0.157 * 1.07 * 2  # 0.336%
     slippage_pct = (tick_size / close_curr.mean()) * 100
     total_friction_pct = comm_pct_roundtrip + slippage_pct
-    initial_capital = 1_000_000
+    initial_capital = 100_000
 
     print(f"\n💰 QUANTITATIVE BREAK-EVEN, COMMISSION & MAX DRAWDOWN (MDD) SIMULATION:")
     print(f"  (Commission: 0.157% + VAT 7% = 0.168% per side | Round-Trip = {comm_pct_roundtrip:.3f}% | Slippage = 1 Tick ({tick_size:.2f} บ. = {slippage_pct:.3f}%))")
-    print(f"  (Portfolio Capital Assumption = 1,000,000 THB | Execution: Overnight Hold (Close_t -> Close_t+1))")
+    print(f"  (Portfolio Capital Assumption = 100,000 THB | Execution: Overnight Hold (Close_t -> Close_t+1))")
     print(f"  --------------------------------------------------------------------------------------------------------------------------------------")
     print(f"  Return Hurdle | Trades | Skipped | Win Rate | Net Return (%) | Net PnL (บาท) | Max Drawdown (MDD) | Broker Fees (บ.) | Status")
     print(f"  --------------------------------------------------------------------------------------------------------------------------------------")

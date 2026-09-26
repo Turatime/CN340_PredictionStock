@@ -231,7 +231,7 @@ def plot_cumulative_pnl_break_even(report_df: pd.DataFrame, ticker: str, output_
     close_curr = report_df['Close_Current'].values
     actual_ret_pct = report_df['Actual_Return_%'].values
     prob_up = report_df['Prob_Up'].values
-    initial_cap = 1_000_000
+    initial_cap = 100_000
 
     conf_levels = [
         ('All Days (P >= 0.50 Long / P < 0.50 Short)', 0.50, '#e0533c', '--'),

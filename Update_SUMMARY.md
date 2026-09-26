@@ -512,7 +512,7 @@ Stock trading/
 * ลบคอมเมนต์ที่อ้างอิงถึง Test MAE ใน `task1_price/features/task_features.py:197` เพื่อรักษาความเป็นอิสระระหว่างกระบวนการทดลองและชุดทดสอบ Out-of-Sample
 
 ### 🔹 19.4 กลยุทธ์การตอบอาจารย์: Capital Preservation & Overfitting Audit
-* เพิ่มข้อชี้แจงใน `ADVISOR_DEFENSE_AND_AUDIT_GUIDE.md` (คำถามที่ 8 และ 9) อธิบายว่าทำไมพอร์ตจึงคงที่ 1,000,000 บาท (การถือเงินสดในวันที่ Expected Return ต่ำกว่า Friction Cost 0.62% - 0.74% คือการตัดสินใจที่ถูกต้องตามหลัก Quant เพื่อป้องกันการขาดทุนสะสม) พร้อมรายงานการตรวจสอบ Causal Features vs Overfitting บน Hold-out 2026 อย่างตรงไปตรงมา
+* เพิ่มข้อชี้แจงใน `ADVISOR_DEFENSE_AND_AUDIT_GUIDE.md` (คำถามที่ 8 และ 9) อธิบายว่าทำไมพอร์ตจึงคงที่ 100,000 บาท (การถือเงินสดในวันที่ Expected Return ต่ำกว่า Friction Cost 0.62% - 0.74% คือการตัดสินใจที่ถูกต้องตามหลัก Quant เพื่อป้องกันการขาดทุนสะสม) พร้อมรายงานการตรวจสอบ Causal Features vs Overfitting บน Hold-out 2026 อย่างตรงไปตรงมา
 
 ---
 

@@ -11,7 +11,7 @@ Task 2 (Next-Day): Diagnostic Error Analysis & Financial Break-Even Audit
 3. Quantitative Break-Even Point (BEP) & Commission Audit:
    - Commission 0.157% + VAT 7% = 0.168% (Round-Trip = 0.336%) + Slippage 1 Tick
    - Confidence Filtering: P(Up) >= 0.55 or P(Up) >= 0.60
-   - จำลองพอร์ต 1,000,000 บาท
+   - จำลองพอร์ต 100,000 บาท
 -------------------------------------------------------------------------
 """
 
@@ -175,7 +175,7 @@ def analyze_next_day_direction_errors_for_ticker(ticker: str, test_csv: str = No
     print(f"  -------------------------------------------------------------------------")
 
     # Financial Break-Even & Trading Simulation with Max Drawdown (MDD)
-    initial_capital = 1_000_000
+    initial_capital = 100_000
     comm_pct_roundtrip = 0.157 * 1.07 * 2
     slippage_pct = (tick_size / close_curr.mean()) * 100
     total_friction_pct = comm_pct_roundtrip + slippage_pct
@@ -183,7 +183,7 @@ def analyze_next_day_direction_errors_for_ticker(ticker: str, test_csv: str = No
 
     print(f"\n💰 QUANTITATIVE BREAK-EVEN, COMMISSION & MAX DRAWDOWN (MDD) SIMULATION:")
     print(f"  (Commission: 0.157% + VAT 7% = 0.168% per side | Round-Trip = {comm_pct_roundtrip:.3f}% | Slippage = 1 Tick ({tick_size:.2f} บ. = {slippage_pct:.3f}%))")
-    print(f"  (Portfolio Capital Assumption = 1,000,000 THB | Execution: Overnight Hold (Close_t -> Close_t+1))")
+    print(f"  (Portfolio Capital Assumption = 100,000 THB | Execution: Overnight Hold (Close_t -> Close_t+1))")
     print(f"  --------------------------------------------------------------------------------------------------------------------------------------")
     print(f"  Confidence Threshold | Trades | Skipped | Win Rate | Net Return (%) | Net PnL (บาท) | Max Drawdown (MDD) | Broker Fees (บ.) | Status")
     print(f"  --------------------------------------------------------------------------------------------------------------------------------------")

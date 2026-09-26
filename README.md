@@ -135,7 +135,7 @@ Stock trading/
 > 🛡️ **การประเมินผลเชิงปริมาณขั้นสูง (Advanced Econometric & Risk Evaluation):**  
 > * **Balanced Accuracy & AUC:** โมเดลทิศทาง Next-Day มี Balanced Accuracy อยู่ที่ 48.4% – 50.2% และ ROC-AUC อยู่ที่ 0.51 – 0.52 ยืนยันว่าไม่มีความได้เปรียบเหนือบังเอิญอย่างมีนัยสำคัญ ($p > 0.05$ เทียบกับ Majority Baseline)  
 > * **Out-of-Sample Return $R^2$:** อยู่ในช่วง $-0.023$ ถึง $-0.003$ สะท้อนทฤษฎี Efficient Market Hypothesis (Weak-form EMH)  
-> * **Friction Hurdle Gate ($\ge 0.80\%$):** หากเปิดออเดอร์ทุกวันจะขาดทุนจากค่าคอมฯ และ Slippage เฉลี่ย -0.75% ถึง -1.00% ต่อเทรด ระบบจึงกำหนด Hurdle เพื่อ **HOLD เงินสด 100% (Capital Preservation)** รักษาระดับ Max Drawdown = 0.00% ปกป้องเงินทุน 1,000,000 บาท
+> * **Friction Hurdle Gate ($\ge 0.80\%$):** หากเปิดออเดอร์ทุกวันจะขาดทุนจากค่าคอมฯ และ Slippage เฉลี่ย -0.75% ถึง -1.00% ต่อเทรด ระบบจึงกำหนด Hurdle เพื่อ **HOLD เงินสด 100% (Capital Preservation)** รักษาระดับ Max Drawdown = 0.00% ปกป้องเงินทุน 100,000 บาท
 
 | โจทย์ (Task) | หุ้น | Baseline เปรียบเทียบ | โมเดลชนะเลิศ (Adaptive WFV) | ผลการทดสอบเฉลี่ย (Mean ± Std) | ไฮไลท์และกลยุทธ์ทำกำไร (Quant Insights) |
 | :--- | :--- | :--- | :--- | :---: | :--- |

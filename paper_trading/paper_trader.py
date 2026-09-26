@@ -185,7 +185,7 @@ def save_pending_trades(pending: dict) -> None:
         json.dump(pending, f, indent=2)
 
 
-def reset_paper_trading_ledger(initial_capital: float = 1_000_000.0):
+def reset_paper_trading_ledger(initial_capital: float = 100_000.0):
     """Clean all paper trading logs, pending trades, and portfolio state for a fresh start."""
     import json
     if os.path.exists(LEDGER_CSV):
@@ -219,7 +219,7 @@ def reset_paper_trading_ledger(initial_capital: float = 1_000_000.0):
     print(f" 🧹 Successfully wiped and reset paper trading logs at {LOGS_DIR} (Capital: {initial_capital:,.2f} THB).")
 
 
-def load_or_init_portfolio(initial_capital: float = 1_000_000.0) -> dict:
+def load_or_init_portfolio(initial_capital: float = 100_000.0) -> dict:
     """Load persistent portfolio ledger state (Equity, Cash, High-Water Mark, MDD)."""
     import json
     if os.path.exists(PORTFOLIO_STATE_FILE):
@@ -288,7 +288,7 @@ def is_already_recorded_in_ledger(ticker: str, trade_date: str) -> bool:
         return False
 
 
-def run_paper_trading(ticker: str, mode: str = "simulate", hurdle: float = 0.80, capital: float = 1_000_000.0, allow_short: bool = False, force: bool = False):
+def run_paper_trading(ticker: str, mode: str = "simulate", hurdle: float = 0.80, capital: float = 100_000.0, allow_short: bool = False, force: bool = False):
     """Execute trading decision engine for a specific stock."""
     print(f"\n{'='*80}")
     print(f"🚀 [PAPER TRADING ENGINE] PROCESSING TICKER: {ticker} (Mode: {mode.upper()})")
@@ -580,7 +580,7 @@ def main():
     parser.add_argument("--ticker", type=str, default="ALL", choices=["ADVANC", "KBANK", "ALL"], help="Stock symbol to trade")
     parser.add_argument("--mode", type=str, default="simulate", choices=["simulate", "live"], help="Execution mode ('simulate' with CSV fallback or 'live' with yfinance)")
     parser.add_argument("--hurdle", type=float, default=0.80, help="Minimum Expected Return Hurdle %% to execute (default: 0.80%%)")
-    parser.add_argument("--capital", type=float, default=1_000_000.0, help="Initial Portfolio Capital in THB (default: 1,000,000)")
+    parser.add_argument("--capital", type=float, default=100_000.0, help="Initial Portfolio Capital in THB (default: 100,000)")
     parser.add_argument("--allow-short", action="store_true", help="Enable short selling (assumes institutional SBL / TFEX Single Stock Futures; default is Long-Only)")
     parser.add_argument("--force", action="store_true", help="Force appending ledger entry even if this market bar date is already recorded")
     parser.add_argument("--reset", action="store_true", help="Reset all trade logs, pending orders, and portfolio state to initial capital")

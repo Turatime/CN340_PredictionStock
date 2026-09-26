@@ -229,7 +229,7 @@ def analyze_price_errors_for_ticker(ticker: str, test_csv: str = None, oos_df: p
     print(f"  -------------------------------------------------------------------------")
 
     # 9. การวิเคราะห์ Quantitative Break-Even, Commission, Slippage & Max Drawdown (MDD)
-    initial_capital = 1_000_000
+    initial_capital = 100_000
     comm_pct_roundtrip = 0.157 * 1.07 * 2
     avg_price = float(np.mean(y_test_price))
     slippage_pct = (tick_size / avg_price) * 100.0
@@ -240,7 +240,7 @@ def analyze_price_errors_for_ticker(ticker: str, test_csv: str = None, oos_df: p
 
     print(f"\n💰 QUANTITATIVE BREAK-EVEN, COMMISSION & MAX DRAWDOWN (MDD) SIMULATION:")
     print(f"  (Commission: 0.157% + VAT 7% = 0.168% per side | Round-Trip = {comm_pct_roundtrip:.3f}% | Slippage = 1 Tick ({tick_size:.2f} บ. = {slippage_pct:.3f}%))")
-    print(f"  (Portfolio Capital Assumption = 1,000,000 THB | Execution: 16:00 -> 16:30 ATC)")
+    print(f"  (Portfolio Capital Assumption = 100,000 THB | Execution: 16:00 -> 16:30 ATC)")
     print(f"  --------------------------------------------------------------------------------------------------------------------------------------")
     print(f"  Return Hurdle | Trades | Skipped | Win Rate | Net Return (%) | Net PnL (บาท) | Max Drawdown (MDD) | Broker Fees (บ.) | Status")
     print(f"  --------------------------------------------------------------------------------------------------------------------------------------")

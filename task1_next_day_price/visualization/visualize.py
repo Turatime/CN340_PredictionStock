@@ -242,8 +242,8 @@ def plot_cumulative_pnl_break_even(report_df: pd.DataFrame, ticker: str, output_
     actual_ret_pct = (close_next - close_curr) / close_curr * 100
     pred_ret_pct = report_df['Pred_Return_%'].values
 
-    # Base capital = 1,000,000 THB
-    initial_cap = 1_000_000
+    # Base capital = 100,000 THB
+    initial_cap = 100_000
 
     for hurdle, color, style in zip(hurdles, colors, styles):
         mask = (np.abs(pred_ret_pct) >= hurdle)
