@@ -46,7 +46,8 @@ TRAIN_END = "2023-12-31"
 FOLD_TRAIN_WINDOWS = [("2021-01-01", "2023-12-31"), ("2022-01-01", "2024-12-31"), ("2023-01-01", "2025-12-31")]
 EMBARGO_DAYS = 5
 CORR_THRESHOLD = 0.88
-TICK_SIZES = {"ADVANC": 1.00, "KBANK": 0.50}
+# ให้ตรงกับค่าที่ task*/run.py ใช้ตอน Train (มีผลเฉพาะฟีเจอร์ Tick_Spread)
+TICK_SIZES = {"ADVANC": 0.50, "KBANK": 1.00}
 
 # ฟีเจอร์หลักที่ไม่อนุญาตให้ตัดออก (Morning Gap Anchor)
 PROTECTED_FEATURES = {"Overnight_Gap", "Adj_Overnight_Gap"}

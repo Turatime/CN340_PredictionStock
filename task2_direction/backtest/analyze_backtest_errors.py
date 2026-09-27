@@ -38,6 +38,7 @@ if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
 from features.task_features import build_features, get_feature_columns
+from set_market_rules import average_slippage_pct
 
 
 def classify_direction_error_reason(row, vol_threshold_75: float = 15.0) -> str:
@@ -228,15 +229,14 @@ def analyze_direction_errors_for_ticker(ticker: str, test_csv: str = None, oos_d
     initial_capital = 100_000
     comm_pct_roundtrip = 0.157 * 1.07 * 2
     # Estimate average price for tick slippage
-    approx_price = 240.0 if 'ADVANC' in ticker else 150.0
-    slippage_pct = (tick_size / approx_price) * 100.0
+    slippage_pct = average_slippage_pct(ticker, report_df['Date'])
     total_friction_pct = comm_pct_roundtrip + slippage_pct
     # ผลตอบแทนจริงของการเทรด (เข้า ณ Close_prev / 16:00 -> ออก ณ Close ปิดจริง)
     # ห้ามใช้ Intraday_Return_% (Open -> Price_1600) เพราะเป็นช่วงเวลาที่ต่างกันคนละช่วงกับสถานะที่ถือ
     actual_returns = report_df['Actual_Return_%'].values if 'Actual_Return_%' in report_df.columns else np.zeros(total_days)
 
     print(f"\n💰 QUANTITATIVE BREAK-EVEN, COMMISSION & MAX DRAWDOWN (MDD) SIMULATION:")
-    print(f"  (Commission: 0.157% + VAT 7% = 0.168% per side | Round-Trip = {comm_pct_roundtrip:.3f}% | Slippage = 1 Tick ({tick_size:.2f} บ. = {slippage_pct:.3f}%))")
+    print(f"  (Commission: 0.157% + VAT 7% = 0.168% per side | Round-Trip = {comm_pct_roundtrip:.3f}% | Slippage = 1 Tick ตามตาราง SET รายวัน = เฉลี่ย {slippage_pct:.3f}%))")
     print(f"  (Portfolio Capital Assumption = 100,000 THB | Execution: 16:00 -> 16:30 ATC)")
     print(f"  --------------------------------------------------------------------------------------------------------------------------------------")
     print(f"  Confidence Threshold | Trades | Skipped | Win Rate | Net Return (%) | Net PnL (บาท) | Max Drawdown (MDD) | Broker Fees (บ.) | Status")

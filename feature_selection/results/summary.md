@@ -12,5 +12,5 @@
 | task1_next_day_price | KBANK | Return MAE | 32 | 26 | **2** | 0.0095 | 0.0089 | `Overnight_Gap`, `Price_Velocity` |
 | task2_next_day_direction | ADVANC | Log-Loss | 32 | 25 | **12** | 0.6958 | 0.6674 | `Overnight_Gap`, `Lag1_Return`, `Lag3_Return`, `Price_Velocity`, `BB_Bandwidth`, `Volat_5D`, `Volat_20D`, `RSI_14`, `MACD_Hist`, `Vol_Ratio_5D`, `Is_Friday`, `Is_Month_End` |
 | task2_next_day_direction | KBANK | Log-Loss | 32 | 26 | **7** | 0.7134 | 0.6906 | `ROC_5D`, `Overnight_Gap`, `Lag2_Return`, `BB_PercentB`, `Upper_Shadow`, `RSI_14`, `MACD_Hist` |
-| task3_next_day_evenodd | ADVANC | Log-Loss | 21 | 20 | **4** | 0.7057 | 0.6811 | `Current_EvenOdd`, `Rolling_Even_Ratio_5D`, `Lower_Shadow`, `Day_of_Week` |
-| task3_next_day_evenodd | KBANK | Log-Loss | 21 | 20 | **2** | 0.7325 | 0.6874 | `Lower_Shadow`, `Vol_Ratio_5D` |
+| task3_next_day_evenodd | ADVANC | Log-Loss | 21 | 19 | **5** | 0.7043 | 0.6841 | `Lag1_EvenOdd`, `Lag2_EvenOdd`, `Lag3_EvenOdd`, `Rolling_Even_Ratio_5D`, `Lower_Shadow` |
+| task3_next_day_evenodd | KBANK | Log-Loss | 21 | 21 | **7** | 0.7308 | 0.6873 | `Price_Fractional`, `Tick_Spread`, `Lower_Shadow`, `Vol_Ratio_5D`, `Day_of_Week`, `Is_Friday`, `Is_Month_End` |

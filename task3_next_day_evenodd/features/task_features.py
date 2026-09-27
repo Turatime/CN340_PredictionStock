@@ -133,15 +133,21 @@ NEXT_DAY_EO_CANDIDATE_FEATURES = [
 
 # รายการ Features ที่คัดด้วย feature_selection/select_features.py (Backward Elimination จุด Min Validation Loss บน Fold 1 Train 2021-2023)
 NEXT_DAY_EO_ADVANC_FEATURES = [
-    'Current_EvenOdd',
+    'Lag1_EvenOdd',
+    'Lag2_EvenOdd',
+    'Lag3_EvenOdd',
     'Rolling_Even_Ratio_5D',
-    'Lower_Shadow',
-    'Day_of_Week'
+    'Lower_Shadow'
 ]
 
 NEXT_DAY_EO_KBANK_FEATURES = [
+    'Price_Fractional',
+    'Tick_Spread',
     'Lower_Shadow',
-    'Vol_Ratio_5D'
+    'Vol_Ratio_5D',
+    'Day_of_Week',
+    'Is_Friday',
+    'Is_Month_End'
 ]
 
 NEXT_DAY_EO_FEATURES = list(set(NEXT_DAY_EO_ADVANC_FEATURES + NEXT_DAY_EO_KBANK_FEATURES))

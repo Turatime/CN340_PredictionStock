@@ -47,7 +47,7 @@ python3 feature_selection/select_features.py --stability  # รันซ้ำ�
 | `Overnight_Gap` / `Adj_Overnight_Gap` vs `Intraday_Return` | `Intraday_Return` | ใน Same-Day มีค่า $\|r\| \approx 1$ เพราะ `Price_1600 = Close.shift(1)` |
 | `Dist_EMA5/10/20` vs `Price_vs_SMA5/20` | `Dist_EMA*` | วัดระยะห่างจากเส้นค่าเฉลี่ยแบบเดียวกัน |
 | `Garman_Klass_Vol` vs `Parkinson_Vol` | `Parkinson_Vol` | Volatility Estimator ซ้อนกัน |
-| `Price_Fractional` vs `Tick_Spread` | `Tick_Spread` | KBANK Tick คงที่ 0.50 ทำให้ $r = 1.00$ |
+| `Price_Fractional` vs `Tick_Spread` | `Tick_Spread` | มีกฎไว้ แต่ไม่ถูกใช้จริงเพราะด้วย Tick 1.00 (KBANK) / 0.50 (ADVANC) สองตัวนี้มี $\|r\| < 0.88$ |
 | `ROC_1D` vs `VWAP_Slope` | `VWAP_Slope` | |
 | `Norm_Intraday_Range` vs `Market_Urgency` | `Market_Urgency` | |
 | คู่อื่นที่ไม่มีกฎ | ตัวที่มีสหสัมพันธ์เฉลี่ยกับฟีเจอร์อื่นสูงกว่า | |
@@ -73,8 +73,8 @@ python3 feature_selection/select_features.py --stability  # รันซ้ำ�
 | Next-Day Price (T1) | KBANK | 32 | 26 | **2** | MAE 0.0095 → 0.0089 | `Overnight_Gap`, `Price_Velocity` |
 | Next-Day Direction (T2) | ADVANC | 32 | 25 | **12** | LL 0.6958 → 0.6674 | `Overnight_Gap`, `Lag1_Return`, `Lag3_Return`, `Price_Velocity`, `BB_Bandwidth`, `Volat_5D`, `Volat_20D`, `RSI_14`, `MACD_Hist`, `Vol_Ratio_5D`, `Is_Friday`, `Is_Month_End` |
 | Next-Day Direction (T2) | KBANK | 32 | 26 | **7** | LL 0.7134 → 0.6906 | `ROC_5D`, `Overnight_Gap`, `Lag2_Return`, `BB_PercentB`, `Upper_Shadow`, `RSI_14`, `MACD_Hist` |
-| Next-Day Even/Odd (T3) | ADVANC | 21 | 20 | **4** | LL 0.7057 → 0.6811 | `Current_EvenOdd`, `Rolling_Even_Ratio_5D`, `Lower_Shadow`, `Day_of_Week` |
-| Next-Day Even/Odd (T3) | KBANK | 21 | 20 | **2** | LL 0.7325 → 0.6874 | `Lower_Shadow`, `Vol_Ratio_5D` |
+| Next-Day Even/Odd (T3) | ADVANC | 21 | 19 | **5** | LL 0.7043 → 0.6841 | `Lag1_EvenOdd`, `Lag2_EvenOdd`, `Lag3_EvenOdd`, `Rolling_Even_Ratio_5D`, `Lower_Shadow` |
+| Next-Day Even/Odd (T3) | KBANK | 21 | 21 | **7** | LL 0.7308 → 0.6873 | `Price_Fractional`, `Tick_Spread`, `Lower_Shadow`, `Vol_Ratio_5D`, `Day_of_Week`, `Is_Friday`, `Is_Month_End` |
 
 (MAE = Return MAE บน Inner Validation, LL = Log-Loss; Trajectory ทีละขั้นอยู่ที่ `feature_selection/results/trajectory_<task>_<ticker>.csv`)
 
@@ -109,8 +109,8 @@ python3 feature_selection/select_features.py --stability  # รันซ้ำ�
 | Next-Day T1 | KBANK | 2 / 1 / 6 | — |
 | Next-Day T2 | ADVANC | 12 / 6 / 5 | `Lag1_Return`, `Price_Velocity`, `MACD_Hist` 2/3 |
 | Next-Day T2 | KBANK | 7 / 10 / 11 | `MACD_Hist` 3/3, `Lag2_Return`, `Upper_Shadow` 2/3 |
-| Next-Day T3 | ADVANC | 4 / 8 / 5 | `Rolling_Even_Ratio_5D` 3/3, `Current_EvenOdd` 2/3 |
-| Next-Day T3 | KBANK | 2 / 4 / 3 | `Lower_Shadow` 2/3 |
+| Next-Day T3 | ADVANC | 5 / 7 / 5 | `Rolling_Even_Ratio_5D` 3/3, `Lag2_EvenOdd` 2/3, `Lag3_EvenOdd` 2/3 |
+| Next-Day T3 | KBANK | 7 / 4 / 3 | `Lower_Shadow` 2/3 |
 
 **การตีความ:**
 * `Overnight_Gap` / `Adj_Overnight_Gap` ถูกห้ามตัดใน Phase B จึงอยู่ครบ 3/3 เสมอ **ไม่ใช่หลักฐานความเสถียร**
@@ -135,16 +135,31 @@ python3 feature_selection/select_features.py --stability  # รันซ้ำ�
 | Next-Day Direction (T2) | KBANK | Acc / Bal Acc / F1 / AUC | 56.6% / 51.2% / 26.9% / 0.481 | 56.9% / 50.2% / 16.7% / 0.513 | **58.9% / 53.1% / 27.6% / 0.524** |
 | Same-Day Even/Odd (T3) | ADVANC | Acc / Bal Acc | 51.4% / 49.2% | 54.6% / 51.6% | **54.3% / 51.7%** |
 | Same-Day Even/Odd (T3) | KBANK | Acc / Bal Acc | 48.0% / 48.9% | 45.5% / 45.3% | **45.5% / 45.3%** |
-| Next-Day Even/Odd (T3) | ADVANC | Acc / Bal Acc | 52.1% / 50.7% | 54.7% / 52.3% | **54.7% / 52.3%** |
-| Next-Day Even/Odd (T3) | KBANK | Acc / Bal Acc | 50.1% / 51.1% | 47.5% / 47.4% | **50.5% / 50.5%** |
+| Next-Day Even/Odd (T3) | ADVANC | Acc / Bal Acc | 52.1% / 50.7% | 54.7% / 52.3% | **54.2% / 52.3%** |
+| Next-Day Even/Odd (T3) | KBANK | Acc / Bal Acc | 50.1% / 51.1% | 47.5% / 47.4% | **48.8% / 48.8%** |
 
-(Same-Day T3 KBANK และ Next-Day T3 ADVANC ได้ชุดฟีเจอร์เดียวกับเวอร์ชัน 4 ตัว ผลจึงเท่ากัน)
+(Same-Day T3 KBANK ได้ชุดฟีเจอร์เดียวกับเวอร์ชัน 4 ตัว ผลจึงเท่ากัน)
 
 ---
 
-## 💡 6. ข้อสรุปที่ตรงไปตรงมา
+## 🛡️ 6. ผลการตรวจ Data Leakage, Overfitting และต้นทุนการเทรด
+
+| หัวข้อ | วิธีตรวจ | ผล |
+| :--- | :--- | :--- |
+| Lookahead ในฟีเจอร์ | คำนวณฟีเจอร์จากข้อมูลที่ตัดที่ 400/700/1,000/1,250 แถว เทียบกับข้อมูลเต็ม (ทั้ง 6 Tasks × 2 หุ้น) | ✅ ต่างกัน 0.0 ทุกค่า |
+| Same-Row Leakage (Same-Day) | เปลี่ยน Close/High/Low/Volume ของวันที่ทำนาย แล้วดูว่าฟีเจอร์วันนั้นเปลี่ยนไหม | ✅ ไม่เปลี่ยน (ใช้แค่ Open ของวันนั้น = Strategy Leakage ที่ระบุไว้แล้ว) |
+| Normalization | `StandardScaler` fit เฉพาะ Train ของแต่ละ Fold, ใช้เฉพาะ ANN/SVM/LogReg/Ridge; paper trader ใช้ชุดโมเดลเดียวกัน | ✅ ถูกต้อง |
+| Feature Selection | ใช้เฉพาะ Fold 1 Train (≤ 2023-12-31 ตัด Embargo 5 วัน) | ✅ ไม่แตะ Test |
+| Overfitting | เทียบ Train vs Test ของโมเดล Fold 3 ที่ใช้จริง | ⚠️ โมเดลเชิงเส้นช่องว่างเล็ก แต่ Tree ช่องว่างใหญ่: Next-Day Direction KBANK CatBoost 81.7% → 53.0%, ADVANC RandomForest 68.3% → 51.2%, Same-Day Direction KBANK CatBoost 80.5% → 67.9% |
+| Break-Even / Slippage | Slippage 1 Tick ตามตาราง SET รายวัน (0.25–0.50%/วัน) + ค่าคอม 0.336% | ✅ ต้นทุนเฉลี่ย 0.68% (ADVANC) / 0.70% (KBANK) ต่อรอบ; Next-Day ทุก Task ขาดทุนหลังหักต้นทุน |
+
+> **หมายเหตุเรื่อง Tick Size ของฟีเจอร์:** ฟีเจอร์ `Tick_Spread` ใช้ Tick คงที่ (ADVANC 0.50 / KBANK 1.00) ให้ตรงกับ `task*/run.py` และ paper trader (แก้ให้ใช้ค่าเดียวกันแล้ว) เวอร์ชันก่อนหน้าของสคริปต์คัดเลือกใช้ค่าสลับกัน ทำให้ชุดฟีเจอร์ Next-Day Even/Odd เปลี่ยนไปเมื่อแก้ ซึ่งยืนยันว่า Task นี้ไม่มีสัญญาณจริง ชุดฟีเจอร์จึงอ่อนไหวต่อการเปลี่ยนแปลงเล็กน้อย
+
+---
+
+## 💡 7. ข้อสรุปที่ตรงไปตรงมา
 
 1. **การคัดฟีเจอร์ไม่ได้ทำให้ผลดีขึ้นทุก Task:** Same-Day Direction ADVANC ยังต่ำกว่าชุดเต็มเล็กน้อย (66.3% vs 67.5%) ส่วน KBANK ดีขึ้นชัดเจน (69.1% vs 65.2%) และ Same-Day Even/Odd KBANK แย่ลง (45.5% vs 48.0%)
 2. **การล็อก 4 ตัวทำให้ Next-Day Direction แย่ลง:** F1 ตกเหลือ 8.5% (ADVANC) และ 16.7% (KBANK) เพราะโมเดลแทบไม่ทาย Up การใช้จุด Min Loss กู้กลับมาเป็น 20.5% / 27.6%
-3. **Next-Day ยังไม่มี Edge เหนือตลาด ไม่ว่าจะเลือกฟีเจอร์แบบไหน:** Balanced Accuracy 49.8–53.1%, AUC 0.48–0.52, Return R² ≈ 0 สอดคล้องกับ Weak-form EMH ระบบ Paper Trading จึงยังต้องใช้ Hurdle Gate ≥ 0.80% เพื่อ HOLD เงินสด
+3. **Next-Day ยังไม่มี Edge เหนือตลาด ไม่ว่าจะเลือกฟีเจอร์แบบไหน:** Balanced Accuracy 48.8–53.1%, AUC 0.47–0.52, Return R² ≈ 0 สอดคล้องกับ Weak-form EMH ระบบ Paper Trading จึงยังต้องใช้ Hurdle Gate ≥ 0.80% เพื่อ HOLD เงินสด
 4. **ไม่มี Data Leakage จากการคัดเลือก:** ใช้แค่ Fold 1 Train (≤ 2023-12-31 ตัด Embargo) แต่ข้อจำกัดคือฟีเจอร์ชุดเดียวกันถูกใช้กับ Fold 2 และ 3 ด้วย (Fold 2/3 Train ซ้อนกับช่วงที่ใช้คัดเลือก ซึ่งไม่ใช่ Leakage เพราะเป็นข้อมูล Train ทั้งหมด)

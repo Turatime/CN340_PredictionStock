@@ -153,7 +153,7 @@ k=1                 --> Log-Loss แย่ลงต่อเนื่อง
   * **ADVANC:** Win Rate ของการเปิดสถานะเพิ่มขึ้นจาก 67.57% สู่ **73.44%** 🚀 (เมื่อ Confidence $\ge 60\%$)
   * **KBANK:** Win Rate ของการเปิดสถานะเพิ่มขึ้นจาก 69.73% สู่ **73.98%** 🚀 (เมื่อ Confidence $\ge 65\%$)
 * **ข้อกำหนด Hurdle Rate เพื่อความอยู่รอดจริง:**
-  * ต้นทุนความเสียดทานจริง (Transaction Friction) ไป-กลับ อยู่ที่ **~0.62% (ADVANC)** และ **~0.74% (KBANK)** (ค่าคอมมิชชั่น $0.336\%$ รวมภาษี + Slippage 1-2 Ticks)
+  * ต้นทุนความเสียดทานจริง (Transaction Friction) ไป-กลับ อยู่ที่ **~0.68% (ADVANC)** และ **~0.70% (KBANK)** เฉลี่ยช่วงทดสอบ (ค่าคอมมิชชั่น $0.336\%$ รวมภาษี + Slippage 1 Tick ตามตาราง SET)
   * ระบบจึงต้องกำหนด Hurdle ขั้นต่ำไว้ที่ **$\ge 0.80\%$** เพื่อให้แน่ใจว่ากำไรคาดหวังครอบคลุมต้นทุนจริงทั้งหมด ไม่เปิดเทรดในสัญญาณที่กำไรคาดหวังต่ำกว่าต้นทุน
 
 
@@ -202,22 +202,24 @@ k=1                 --> Log-Loss แย่ลงต่อเนื่อง
 > 🛡️ **การประเมินผลเชิงปริมาณขั้นสูง (Advanced Econometric & Risk Evaluation):**  
 > * **Balanced Accuracy & AUC:** โมเดลทิศทาง Next-Day มี Balanced Accuracy อยู่ที่ 49.8% – 53.1% และ ROC-AUC อยู่ที่ 0.48 – 0.52 ยืนยันว่าไม่มีความได้เปรียบเหนือบังเอิญอย่างมีนัยสำคัญ ($p > 0.05$ เทียบกับ Majority Baseline)  
 > * **Out-of-Sample Return $R^2$:** อยู่ในช่วง $-0.059$ ถึง $0.000$ (ราย Fold; Pooled: ADVANC $-0.025$ / KBANK $-0.008$) สะท้อนทฤษฎี Efficient Market Hypothesis (Weak-form EMH)  
-> * **Friction Hurdle Gate ($\ge 0.80\%$):** หากเปิดออเดอร์ทุกวันจะขาดทุนจากค่าคอมฯ และ Slippage เฉลี่ย -0.75% ถึง -1.00% ต่อเทรด ระบบจึงกำหนด Hurdle เพื่อ **HOLD เงินสด 100% (Capital Preservation)** รักษาระดับ Max Drawdown = 0.00% ปกป้องเงินทุน 100,000 บาท
+> * **Friction Hurdle Gate ($\ge 0.80\%$):** หากเปิดออเดอร์ทุกวันจะขาดทุนจากค่าคอมฯ และ Slippage เฉลี่ย -0.6% ถึง -0.8% ต่อเทรด ระบบจึงกำหนด Hurdle เพื่อ **HOLD เงินสด 100% (Capital Preservation)** รักษาระดับ Max Drawdown = 0.00% ปกป้องเงินทุน 100,000 บาท
 
 | โจทย์ (Task) | หุ้น | Baseline เปรียบเทียบ | โมเดลชนะเลิศ (Adaptive WFV) | ผลการทดสอบเฉลี่ย (Mean ± Std) | ไฮไลท์เชิงปริมาณ & ข้อค้นพบทางสถิติ |
 | :--- | :--- | :--- | :--- | :---: | :--- |
 | **Task 1: ราคาปิด T+1 (Price)** | **ADVANC** | Naive RMSE: 3.662 บ. | 🏆 **RandomForest / CatBoost / Ridge** | **RMSE: 3.705 ± 1.039 บ.** (MAE: 2.586 บ.) | Pooled RMSE ใกล้เคียง Naive (-0.04 บ.) ทำนายราคาข้ามคืนยากกว่า Same-Day อย่างมีนัยสำคัญ |
 | **Task 1: ราคาปิด T+1 (Price)** | **KBANK** | Naive RMSE: 1.969 บ. | 🏆 **Ridge / Ridge / Ridge** | **RMSE: 1.964 ± 0.672 บ.** (MAE: 1.296 บ.) | Pooled RMSE แทบเท่า Naive (+0.006 บ.) ใกล้เคียง Random Walk บนขอบฟ้าเวลา T+1 |
 | **Task 2: ทิศทาง T+1 (Direction)** | **ADVANC** | Majority Baseline: 59.2% | 🏆 **LogReg / SVM / RandomForest** | **Acc: 56.24 ± 5.77%** (F1: 20.45%) | 🔴 Recall ฝั่ง Up เพียง 7–29% และแพ้ Majority Baseline ทั้ง 3 Fold (Fold 3: 51.2% vs 54.3%) |
-| **Task 2: ทิศทาง T+1 (Direction)** | **KBANK** | Majority Baseline: 57.9% | 🏆 **RandomForest / CatBoost / CatBoost** | **Acc: 58.23 ± 5.87%** (F1: 27.64%) | 🟡 ชนะ Majority เฉพาะ Fold 2 (57.0% vs 55.0%) แพ้ใน Fold 1 และ 3 (64.6% vs 65.0%, 53.0% vs 53.7%) หักต้นทุนแล้วขาดทุนเฉลี่ย -0.8% ถึง -1.0% |
-| **Task 3: คู่/คี่ T+1 (Even/Odd)** | **ADVANC** | Majority Baseline: 54.3% | 🏆 **CatBoost / LogReg / ANN** | **Acc: 54.45 ± 3.10%** (F1: 65.57%) | Pooled Acc = 54.70% ใกล้เคียง Random 50/50 พอดี ยืนยันสถานะ Pure Noise |
-| **Task 3: คู่/คี่ T+1 (Even/Odd)** | **KBANK** | Majority Baseline: 41.8% | 🏆 **CatBoost / RandomForest / RandomForest** | **Acc: 50.54 ± 3.40%** (F1: 48.64%) | Pooled Acc = 50.54% ใกล้เคียง Random 50/50 พอดี ยืนยันสถานะ Pure Noise |
+| **Task 2: ทิศทาง T+1 (Direction)** | **KBANK** | Majority Baseline: 57.9% | 🏆 **RandomForest / CatBoost / CatBoost** | **Acc: 58.23 ± 5.87%** (F1: 27.64%) | 🟡 ชนะ Majority เฉพาะ Fold 2 (57.0% vs 55.0%) แพ้ใน Fold 1 และ 3 (64.6% vs 65.0%, 53.0% vs 53.7%) หักต้นทุนแล้วขาดทุนเฉลี่ย -0.6% ถึง -0.8% |
+| **Task 3: คู่/คี่ T+1 (Even/Odd)** | **ADVANC** | Majority Baseline: 54.3% | 🏆 **CatBoost / CatBoost / LogReg** | **Acc: 54.18 ± 3.03%** (F1: 63.74%) | Pooled Acc = 54.24% ใกล้เคียง Random 50/50 พอดี ยืนยันสถานะ Pure Noise |
+| **Task 3: คู่/คี่ T+1 (Even/Odd)** | **KBANK** | Majority Baseline: 41.8% | 🏆 **CatBoost / CatBoost / SVM** | **Acc: 48.77 ± 3.24%** (F1: 46.45%) | Pooled Acc = 48.84% ใกล้เคียง Random 50/50 พอดี ยืนยันสถานะ Pure Noise |
 
 4. **ภาพรายงานการคัดเลือกฟีเจอร์:** `feature_selection/results/trajectory_<task>_<ticker>.csv` และ `task*/plots/*_rfe_importance_efficiency.png`
 
 #### 10.2 การพิสูจน์ Zero Data Leakage และการวิเคราะห์ Overfitting ตามความเป็นจริง
 * **Zero Feature Leakage (Technical Verification):** การคำนวณ Technical Indicators ทั้งหมดเป็น Pure Causal เราพิสูจน์โดยการทดสอบตัดข้อมูลที่ 400, 700, 1,000 และ 1,250 แถว แล้วเปรียบเทียบค่าฟีเจอร์กับชุดข้อมูลเต็ม พบว่าค่าตรงกัน 100% ไม่มี Lookahead รั่วไหล, `StandardScaler` ฟิตเฉพาะบน Train Window และมี Embargo 5 วัน
-* **Advanced Metrics Confirmation:** ในการวัดผลแบบปราศจากภาพลวงตาของ Class Imbalance พบว่า Balanced Accuracy = 50.0% – 51.5%, AUC = 0.48 – 0.52, MCC = 0.01 – 0.03, Brier Score = 0.245 – 0.266 (แย่กว่า Constant Base Rate ที่ 0.240 – 0.249 เล็กน้อย) และ Task 3 เนื่องจากคำนวณจากราคา Adjusted จึงไม่มีความหมายเชิงตลาดจริง ข้อมูลเชิงประจักษ์เหล่านี้ยืนยันว่าการตั้งค่า Dynamic Hurdle Gate $\ge 0.80\%$ ในระบบ Paper Trading เพื่อ Hold เงินสด 100% คือการบริหารความเสี่ยงระดับสถาบันที่ช่วยรักษาเงินทุน 100,000 บาทได้ดีที่สุด
+* **Same-Row Leakage Test (Same-Day):** ทดสอบเปลี่ยนค่า Close/High/Low/Volume ของวันที่ต้องทำนาย พบว่าฟีเจอร์ของวันนั้นไม่เปลี่ยน (ใช้แค่ราคา Open ของวันนั้น ซึ่งเป็น Strategy Leakage ที่ระบุไว้แล้ว)
+* **Overfitting (Train vs Test ของโมเดล Fold 3 ที่ใช้จริง):** โมเดลเชิงเส้นมีช่องว่างเล็ก (เช่น Same-Day Direction ADVANC LogReg: 67.8% → 62.4%) แต่โมเดล Tree มีช่องว่างใหญ่ เช่น Next-Day Direction KBANK CatBoost 81.7% → 53.0% และ ADVANC RandomForest 68.3% → 51.2% การคัดฟีเจอร์ลดความซับซ้อนของ Input แต่ไม่ได้จำกัดความจุของโมเดล Tree
+* **Advanced Metrics Confirmation:** ในการวัดผลแบบปราศจากภาพลวงตาของ Class Imbalance พบว่า Balanced Accuracy (Pooled) = 49.8% – 53.1%, AUC = 0.48 – 0.52, MCC = -0.005 – 0.085, Brier Score ราย Fold = 0.231 – 0.270 (แย่กว่า Constant Base Rate ที่ 0.219 – 0.249 ในทุก Fold) และ Task 3 เนื่องจากคำนวณจากราคา Adjusted จึงไม่มีความหมายเชิงตลาดจริง ข้อมูลเชิงประจักษ์เหล่านี้ยืนยันว่าการตั้งค่า Dynamic Hurdle Gate $\ge 0.80\%$ ในระบบ Paper Trading เพื่อ Hold เงินสด 100% คือการบริหารความเสี่ยงระดับสถาบันที่ช่วยรักษาเงินทุน 100,000 บาทได้ดีที่สุด
 
 ---
 
@@ -241,14 +243,14 @@ k=1                 --> Log-Loss แย่ลงต่อเนื่อง
    * เมื่อตัด Lookahead และ Open Gap ออก แล้วพยากรณ์ข้าม 1 วันทำการ ($Close_t \to Close_{t+1}$) โมเดลแทบไม่มี Statistical Edge เหนือตลาด:
      * **ADVANC:** ทำนายว่า Up เพียง 7–24% ของวันในแต่ละ Fold (เฉลี่ย 14%) และแพ้ Majority Baseline ทั้ง 3 Fold (Fold 3: 51.2% vs 54.3%)
      * **KBANK:** ดีกว่า Majority เล็กน้อยเฉพาะ Fold 2 (57.0% vs 55.0%) แต่แพ้ใน Fold 1 (64.6% vs 65.0%) และ Fold 3 (53.0% vs 53.7%)
-     * **ผลกระทบของ Transaction Costs:** หากเปิดเทรดทุกวันโดยไม่มีตัวกรอง เมื่อหักค่าคอมมิชชั่นไป-กลับ ($0.336\%$) และ Slippage 1–2 Ticks (~0.28% - 0.40%) จะมีผลขาดทุนสุทธิเฉลี่ย **-0.8% ถึง -1.0% ต่อเทรด**
+     * **ผลกระทบของ Transaction Costs:** หากเปิดเทรดทุกวันโดยไม่มีตัวกรอง เมื่อหักค่าคอมมิชชั่นไป-กลับ ($0.336\%$) และ Slippage 1 Tick ตามตาราง SET (~0.25% - 0.50%) จะมีผลขาดทุนสุทธิเฉลี่ย **-0.6% ถึง -0.8% ต่อเทรด**
      * การตั้งค่า Hurdle Rate ขั้นต่ำให้สูงกว่าต้นทุนความเสียดทานจริง ($\ge 0.80\%$) จึงเป็นเงื่อนไขบังคับเพื่อความปลอดภัยของเงินทุน
 7. **สถาปัตยกรรมระบบ Paper Trading ที่สอดคล้องกับกลไกตลาดจริง ([paper_trading/](paper_trading/)):**
    * ปรับปรุง `paper_trading/paper_trader.py` ให้ใช้สัญญาณจากโมเดล Next-Day ($T+1$) เท่านั้น โดยแสดง Same-Day เป็นเพียงข้อมูลเปรียบเทียบในอดีต (Retrospective Diagnostics)
    * ซิงโครไนซ์วันส่งคำสั่งและวันประเมินผล: ส่งคำสั่ง ณ ราคาปิดวันนี้ ($Close_t$) และชำระราคาที่ราคาปิดวันทำการถัดไป ($Close_{t+1}$)
    * **Fail-fast ในโหมด Live:** หาก Yahoo Finance ส่งข้อมูลไม่ครบหรือเชื่อมต่อไม่ได้ ระบบจะแจ้งเตือนและปฏิเสธการทำงาน (Raise Error) ทันที โดยไม่ fallback ไปใช้ข้อมูลเก่าของ 28 ส.ค. แบบเงียบๆ เพื่อป้องกันการบันทึกประวัติเพี้ยน
    * **Idempotency Guard:** ตรวจสอบประวัติใน Ledger หากวันทำการนั้นถูกบันทึกไปแล้ว จะไม่เขียนแถวซ้ำซ้อน
-   * **Capital Preservation Strategy:** กำหนด Hurdle Rate ขั้นต่ำ $\ge 0.80\%$ สูงกว่าต้นทุนความเสียดทานไป-กลับจริง (~0.62% ADVANC / ~0.74% KBANK) ในวันที่ผลตอบแทนคาดหวังต่ำ ระบบจะเลือก **HOLD (ถือเงินสด 100%)** เพื่อรักษาเงินต้น 100,000 บาท ไม่ให้ถูก Transaction Drag กัดกิน
+   * **Capital Preservation Strategy:** กำหนด Hurdle Rate ขั้นต่ำ $\ge 0.80\%$ สูงกว่าต้นทุนความเสียดทานไป-กลับจริง (เฉลี่ย ~0.68% ADVANC / ~0.70% KBANK) ในวันที่ผลตอบแทนคาดหวังต่ำ ระบบจะเลือก **HOLD (ถือเงินสด 100%)** เพื่อรักษาเงินต้น 100,000 บาท ไม่ให้ถูก Transaction Drag กัดกิน
    * รองรับโหมด Long-Only เป็นค่าเริ่มต้น (สะท้อนข้อจำกัดของบัญชีเงินสด SET ที่ห้าม Naked Shorting)
    * เพิ่มการตรวจสอบสถานะเวลาทำการตลาดหุ้นไทย (แจ้งเตือนอย่างเด่นชัดหากสั่งรันระหว่างเวลา 10:00–16:40 น. ว่าแท่งราคายังไม่เสร็จสิ้น)
    * เพิ่มคำสั่ง `--reset` เพื่อล้างสมุดบัญชีจำลอง พร้อมสำหรับการแข่งขันจริง 1 เดือน (28 ก.ย. – 28 ต.ค.)

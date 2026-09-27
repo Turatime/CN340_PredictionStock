@@ -33,6 +33,7 @@ if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
 from features.task_features import build_next_day_features, get_feature_columns
+from set_market_rules import average_slippage_pct
 
 
 def classify_direction_error_reason(row) -> str:
@@ -177,12 +178,12 @@ def analyze_next_day_direction_errors_for_ticker(ticker: str, test_csv: str = No
     # Financial Break-Even & Trading Simulation with Max Drawdown (MDD)
     initial_capital = 100_000
     comm_pct_roundtrip = 0.157 * 1.07 * 2
-    slippage_pct = (tick_size / close_curr.mean()) * 100
+    slippage_pct = average_slippage_pct(ticker, report_df['Date'])
     total_friction_pct = comm_pct_roundtrip + slippage_pct
     actual_returns = report_df['Actual_Return_%'].values
 
     print(f"\n💰 QUANTITATIVE BREAK-EVEN, COMMISSION & MAX DRAWDOWN (MDD) SIMULATION:")
-    print(f"  (Commission: 0.157% + VAT 7% = 0.168% per side | Round-Trip = {comm_pct_roundtrip:.3f}% | Slippage = 1 Tick ({tick_size:.2f} บ. = {slippage_pct:.3f}%))")
+    print(f"  (Commission: 0.157% + VAT 7% = 0.168% per side | Round-Trip = {comm_pct_roundtrip:.3f}% | Slippage = 1 Tick ตามตาราง SET รายวัน = เฉลี่ย {slippage_pct:.3f}%))")
     print(f"  (Portfolio Capital Assumption = 100,000 THB | Execution: Overnight Hold (Close_t -> Close_t+1))")
     print(f"  --------------------------------------------------------------------------------------------------------------------------------------")
     print(f"  Confidence Threshold | Trades | Skipped | Win Rate | Net Return (%) | Net PnL (บาท) | Max Drawdown (MDD) | Broker Fees (บ.) | Status")

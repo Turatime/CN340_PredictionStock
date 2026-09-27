@@ -233,32 +233,37 @@
       "metric": "Log-Loss",
       "n_candidates": 21,
       "phase_a_dropped": [
+        "Tick_Spread",
         "ROC_1D"
       ],
-      "n_after_phase_a": 20,
-      "baseline_score": 0.705683503316263,
-      "selected_score": 0.6810628454964989,
-      "selected_se": 0.008884654474569844,
+      "n_after_phase_a": 19,
+      "baseline_score": 0.7042972899892758,
+      "selected_score": 0.6840611575472909,
+      "selected_se": 0.008665133353158558,
       "selected_features": [
-        "Current_EvenOdd",
+        "Lag1_EvenOdd",
+        "Lag2_EvenOdd",
+        "Lag3_EvenOdd",
         "Rolling_Even_Ratio_5D",
-        "Lower_Shadow",
-        "Day_of_Week"
+        "Lower_Shadow"
       ]
     },
     "KBANK": {
       "metric": "Log-Loss",
       "n_candidates": 21,
-      "phase_a_dropped": [
-        "Tick_Spread"
-      ],
-      "n_after_phase_a": 20,
-      "baseline_score": 0.7324809216822114,
-      "selected_score": 0.6873938687110649,
-      "selected_se": 0.004934346206377209,
+      "phase_a_dropped": [],
+      "n_after_phase_a": 21,
+      "baseline_score": 0.7308167235320001,
+      "selected_score": 0.68728261750035,
+      "selected_se": 0.008043928793014334,
       "selected_features": [
+        "Price_Fractional",
+        "Tick_Spread",
         "Lower_Shadow",
-        "Vol_Ratio_5D"
+        "Vol_Ratio_5D",
+        "Day_of_Week",
+        "Is_Friday",
+        "Is_Month_End"
       ]
     }
   }

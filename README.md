@@ -135,16 +135,16 @@ Stock trading/
 > 🛡️ **การประเมินผลเชิงปริมาณขั้นสูง (Advanced Econometric & Risk Evaluation):**  
 > * **Balanced Accuracy & AUC:** โมเดลทิศทาง Next-Day มี Balanced Accuracy อยู่ที่ 49.8% – 53.1% และ ROC-AUC อยู่ที่ 0.48 – 0.52 ยืนยันว่าไม่มีความได้เปรียบเหนือบังเอิญอย่างมีนัยสำคัญ ($p > 0.05$ เทียบกับ Majority Baseline)  
 > * **Out-of-Sample Return $R^2$:** อยู่ในช่วง $-0.059$ ถึง $0.000$ (ราย Fold; Pooled: ADVANC $-0.025$ / KBANK $-0.008$) สะท้อนทฤษฎี Efficient Market Hypothesis (Weak-form EMH)  
-> * **Friction Hurdle Gate ($\ge 0.80\%$):** หากเปิดออเดอร์ทุกวันจะขาดทุนจากค่าคอมฯ และ Slippage เฉลี่ย -0.75% ถึง -1.00% ต่อเทรด ระบบจึงกำหนด Hurdle เพื่อ **HOLD เงินสด 100% (Capital Preservation)** รักษาระดับ Max Drawdown = 0.00% ปกป้องเงินทุน 100,000 บาท
+> * **Friction Hurdle Gate ($\ge 0.80\%$):** หากเปิดออเดอร์ทุกวันจะขาดทุนจากค่าคอมฯ และ Slippage เฉลี่ย -0.6% ถึง -0.8% ต่อเทรด ระบบจึงกำหนด Hurdle เพื่อ **HOLD เงินสด 100% (Capital Preservation)** รักษาระดับ Max Drawdown = 0.00% ปกป้องเงินทุน 100,000 บาท
 
 | โจทย์ (Task) | หุ้น | Baseline เปรียบเทียบ | โมเดลชนะเลิศ (Adaptive WFV) | ผลการทดสอบเฉลี่ย (Mean ± Std) | ไฮไลท์และกลยุทธ์ทำกำไร (Quant Insights) |
 | :--- | :--- | :--- | :--- | :---: | :--- |
 | **Task 1: ราคาปิดวันถัดไป (T+1 Close Price)** | **ADVANC** | Naive RMSE: 3.662 บ. | 🏆 **RandomForest / CatBoost / Ridge** | **RMSE: 3.71 ± 1.04 บ.** (MAE: 2.586 บ.) | 🟡 Pooled RMSE ใกล้เคียง Naive (-0.04 บ.) — ทำนายราคาข้ามคืน (T+1) ยากกว่า Same-Day ชัดเจน |
 | **Task 1: ราคาปิดวันถัดไป (T+1 Close Price)** | **KBANK** | Naive RMSE: 1.969 บ. | 🏆 **Ridge / Ridge / Ridge** | **RMSE: 1.96 ± 0.67 บ.** (MAE: 1.296 บ.) | 🟡 Pooled RMSE แทบเท่า Naive (+0.006 บ.) — ใกล้เคียง Random Walk บนขอบฟ้าเวลา T+1 |
-| **Task 2: ทิศทางวันถัดไป (T+1 Up/Down)** | **ADVANC** | Random 50% / Naive Majority 59.2% | 🏆 **LogReg / SVM / RandomForest** | **Acc: 56.24 ± 5.77%** (F1: 20.45%) | 🔴 ทาย Up เพียง 14% ของวัน และแพ้ Majority Baseline ทั้ง 3 Fold (62.6% vs 67.5%, 55.0% vs 55.8%, 51.2% vs 54.3%) หากเทรดทุกวันหักต้นทุนขาดทุนเฉลี่ย -0.8% ถึง -1.0% ต่อเทรด |
-| **Task 2: ทิศทางวันถัดไป (T+1 Up/Down)** | **KBANK** | Random 50% / Naive Majority 57.9% | 🏆 **RandomForest / CatBoost / CatBoost** | **Acc: 58.23 ± 5.87%** (F1: 27.64%) | 🟡 ชนะ Majority เฉพาะ Fold 2 (57.0% vs 55.0%) แพ้ใน Fold 1 และ 3 (64.6% vs 65.0%, 53.0% vs 53.7%) หากเทรดทุกวันหักต้นทุนติดลบเฉลี่ย -0.8% ถึง -1.0% ต่อเทรด |
-| **Task 3: คู่/คี่วันถัดไป (T+1 Even/Odd)** | **ADVANC** | Random 50% / Naive Majority 54.3% | 🏆 **CatBoost / LogReg / ANN** | **Acc: 54.45 ± 3.10%** (F1: 65.57%) | 🟡 Pooled Acc 54.70% ใกล้เคียง Random 50/50 ยืนยัน Microstructure Noise |
-| **Task 3: คู่/คี่วันถัดไป (T+1 Even/Odd)** | **KBANK** | Random 50% / Naive Majority 41.8% | 🏆 **CatBoost / RandomForest / RandomForest** | **Acc: 50.54 ± 3.40%** (F1: 48.64%) | 🟡 Pooled Acc 50.54% ใกล้เคียง Random 50/50 พอดี — พิสูจน์ว่าเป็น Pure Noise |
+| **Task 2: ทิศทางวันถัดไป (T+1 Up/Down)** | **ADVANC** | Random 50% / Naive Majority 59.2% | 🏆 **LogReg / SVM / RandomForest** | **Acc: 56.24 ± 5.77%** (F1: 20.45%) | 🔴 ทาย Up เพียง 14% ของวัน และแพ้ Majority Baseline ทั้ง 3 Fold (62.6% vs 67.5%, 55.0% vs 55.8%, 51.2% vs 54.3%) หากเทรดทุกวันหักต้นทุนขาดทุนเฉลี่ย -0.6% ถึง -0.8% ต่อเทรด |
+| **Task 2: ทิศทางวันถัดไป (T+1 Up/Down)** | **KBANK** | Random 50% / Naive Majority 57.9% | 🏆 **RandomForest / CatBoost / CatBoost** | **Acc: 58.23 ± 5.87%** (F1: 27.64%) | 🟡 ชนะ Majority เฉพาะ Fold 2 (57.0% vs 55.0%) แพ้ใน Fold 1 และ 3 (64.6% vs 65.0%, 53.0% vs 53.7%) หากเทรดทุกวันหักต้นทุนติดลบเฉลี่ย -0.6% ถึง -0.8% ต่อเทรด |
+| **Task 3: คู่/คี่วันถัดไป (T+1 Even/Odd)** | **ADVANC** | Random 50% / Naive Majority 54.3% | 🏆 **CatBoost / CatBoost / LogReg** | **Acc: 54.18 ± 3.03%** (F1: 63.74%) | 🟡 Pooled Acc 54.24% ใกล้เคียง Random 50/50 ยืนยัน Microstructure Noise |
+| **Task 3: คู่/คี่วันถัดไป (T+1 Even/Odd)** | **KBANK** | Random 50% / Naive Majority 41.8% | 🏆 **CatBoost / CatBoost / SVM** | **Acc: 48.77 ± 3.24%** (F1: 46.45%) | 🟡 Pooled Acc 48.84% ใกล้เคียง Random 50/50 พอดี — พิสูจน์ว่าเป็น Pure Noise |
 
 ---
 
@@ -185,7 +185,7 @@ python3 paper_trading/paper_trader.py --reset                        # ล้า
    * เมื่อปรับโจทย์เป็นการทำนายข้าม 1 วันทำการ ($Close_t \to Close_{t+1}$) โดยไม่มี Open Gap เข้ามาช่วย โมเดลแทบไม่มี Statistical Edge เหนือตลาด สอดคล้องกับทฤษฎี Efficient Market Hypothesis (EMH):
      - **ADVANC:** โมเดลทำนายว่าขึ้น (Up) เพียง 7–24% ของวันทำการในแต่ละ Fold (เฉลี่ย 14%) และแพ้ Majority Baseline ทั้ง 3 Fold (Fold 3: 51.2% เทียบ 54.3%)
      - **KBANK:** ชนะ Majority เล็กน้อยเฉพาะ Fold 2 (57.0% เทียบ 55.0%) แต่แพ้ใน Fold 1 (64.6% เทียบ 65.0%) และ Fold 3 (53.0% เทียบ 53.7%)
-     - **ผลกระทบจากค่าธรรมเนียม:** หากเข้าเทรดทุกวันแล้วหักค่าคอมมิชชั่น 0.336% Round-trip รวมทั้ง Slippage 1-2 Ticks (0.28% - 0.79%) จะมีผลขาดทุนสุทธิเฉลี่ย **-0.8% ถึง -1.0% ต่อเทรด**
+     - **ผลกระทบจากค่าธรรมเนียม:** หากเข้าเทรดทุกวันแล้วหักค่าคอมมิชชั่น 0.336% Round-trip รวมทั้ง Slippage 1 Tick ตามตาราง SET (0.25% - 0.50% ต่อวันตามระดับราคา) จะมีผลขาดทุนสุทธิเฉลี่ย **-0.6% ถึง -0.8% ต่อเทรด**
      - **ความจำเป็นของ Hurdle:** เพื่อความอยู่รอดของพอร์ต จึงต้องตั้ง Hurdle ขั้นต่ำให้สูงกว่าต้นทุนเสียดทานจริง ($\ge 0.80\%$) และเทรดเฉพาะวันที่มีความมั่นใจสูงเท่านั้น
 3. **Microstructure Noise vs Market Efficiency (ตอบข้อซักถามอาจารย์):**
    * ความแม่นยำ 62–70% ใน Same-Day เกิดจากการได้รับอิทธิพลของโมเมนตัมช่วงเปิดตลาด (`Overnight_Gap`) ซึ่งสะท้อนการปรับราคาตามข้อมูลข่าวสารก่อนตลาดเปิด แต่เมื่อเปลี่ยนเป็นขอบฟ้าเวลา Next-Day ($T+1$) หรือ Task 3 (เลขคู่/คี่) จะพบว่าราคาเคลื่อนไหวแบบ Near Random Walk (50/50) สอดคล้องกับทฤษฎี Efficient Market Hypothesis (EMH) และการจับคู่ราคาปิด ATC ระดับช่องสตางค์ถูกขับเคลื่อนด้วยสภาวะ Microstructure Noise สุ่มระหว่างผู้ซื้อและผู้ขาย
@@ -195,7 +195,7 @@ python3 paper_trading/paper_trader.py --reset                        # ล้า
 5. **Transaction Cost Realities, Break-Even & Max Drawdown (MDD %):**
    * ระบบคำนวณและแสดงตาราง Quantitative Break-Even Point หักต้นทุนความเสียดทานจริงครบทั้ง 6 Tasks:
      - **ค่าคอมมิชชั่นโบรกเกอร์:** $0.157\% + \text{VAT } 7\% = 0.168\%$ ต่อขา (ไป-กลับ $0.336\%$)
-     - **Bid-Ask Slippage:** หัก $1\text{ Tick}$ ทุกออร์เดอร์ ($0.50$ บ. บน ADVANC, $1.00$ บ. บน KBANK) รวมไป-กลับประมาณ $0.62\%$ - $0.74\%$
+     - **Bid-Ask Slippage:** หัก $1\text{ Tick}$ ทุกออร์เดอร์ ตามตาราง Tick ของ SET รายวัน (0.50 บ. เมื่อราคา 100–200 บ., 1.00 บ. เมื่อ 200–400 บ.) รวมต้นทุนไป-กลับเฉลี่ยช่วงทดสอบ $0.68\%$ (ADVANC) / $0.70\%$ (KBANK)
      - **Max Drawdown (MDD %):** ติดตามค่าการย่อตัวสูงสุดของ Equity Curve อย่างเข้มงวด
      - **Paper Trading Module ([`paper_trading/`](paper_trading/)):** บันทึกคำสั่งและ Audit Trail รายวันลงใน [`paper_trading_ledger.csv`](paper_trading/logs/paper_trading_ledger.csv)
 

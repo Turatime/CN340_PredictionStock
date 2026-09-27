@@ -43,31 +43,31 @@
 ### 🔹 หุ้น ADVANC (Out-of-Sample รวม 649 วันเทรด: 2024 - 2026)
 | Fold / ช่วงเวลา | สภาวะตลาด | โมเดลผู้ชนะ (Inner Val) | Test Acc (%) | F1-Score (%) | Precision (%) | Recall (%) | Naive Majority (%) |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Fold 1 (2024)** | Recovery & Inflation Shock | 🏆 CatBoost | **58.02%** | **67.10%** | 55.61% | 84.55% | 50.62% |
-| **Fold 2 (2025)** | Bear to Bull Transition | 🏆 LogisticRegression | **52.89%** | **62.75%** | 58.90% | 67.13% | 59.09% |
-| **Fold 3 (2026)** | High Interest & Late Bull | 🏆 ANN | **52.44%** | **67.23%** | 52.98% | 91.95% | 53.05% |
-| **⭐ Mean ± Std** | **ภาพรวม 3 สภาวะตลาด** | **Adaptive Winner** | **54.45 ± 3.10%** | **65.69%** | **55.83%** | **81.21%** | **54.25%** |
+| **Fold 1 (2024)** | Recovery & Inflation Shock | 🏆 CatBoost | **51.44%** | **62.42%** | 51.31% | 79.67% | 50.62% |
+| **Fold 2 (2025)** | Bear to Bull Transition | 🏆 CatBoost | **57.44%** | **62.55%** | 65.15% | 60.14% | 59.09% |
+| **Fold 3 (2026)** | High Interest & Late Bull | 🏆 LogisticRegression | **53.66%** | **66.96%** | 53.85% | 88.51% | 53.05% |
+| **⭐ Mean ± Std** | **ภาพรวม 3 สภาวะตลาด** | **Adaptive Winner** | **54.18 ± 3.03%** | **63.97%** | **56.77%** | **76.11%** | **54.25%** |
 
-* ผลการทดสอบรวม OOS 649 วัน: **Accuracy = 54.70%**, **F1 = 65.57%** (เหนือกว่า Baseline 50% เล็กน้อย แต่ใกล้เคียง Majority 54.3%)
+* ผลการทดสอบรวม OOS 649 วัน: **Accuracy = 54.24%**, **F1 = 63.74%** (เหนือกว่า Baseline 50% เล็กน้อย แต่ใกล้เคียง Majority 54.3%)
 
 ---
 
 ### 🔹 หุ้น KBANK (Out-of-Sample รวม 649 วันเทรด: 2024 - 2026)
 | Fold / ช่วงเวลา | สภาวะตลาด | โมเดลผู้ชนะ (Inner Val) | Test Acc (%) | F1-Score (%) | Precision (%) | Recall (%) | Naive Majority (%) |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Fold 1 (2024)** | Recovery & Inflation Shock | 🏆 CatBoost | **53.91%** | **46.67%** | 38.58% | 59.04% | 34.16% |
-| **Fold 2 (2025)** | Bear to Bull Transition | 🏆 RandomForest | **47.11%** | **44.83%** | 50.49% | 40.31% | 46.69% |
-| **Fold 3 (2026)** | High Interest & Late Bull | 🏆 RandomForest | **50.61%** | **55.74%** | 55.43% | 56.04% | 44.51% |
-| **⭐ Mean ± Std** | **ภาพรวม 3 สภาวะตลาด** | **Adaptive Winner** | **50.54 ± 3.40%** | **49.08%** | **48.17%** | **51.80%** | **41.79%** |
+| **Fold 1 (2024)** | Recovery & Inflation Shock | 🏆 CatBoost | **52.26%** | **46.79%** | 37.78% | 61.45% | 34.16% |
+| **Fold 2 (2025)** | Bear to Bull Transition | 🏆 CatBoost | **45.87%** | **40.18%** | 48.89% | 34.11% | 46.69% |
+| **Fold 3 (2026)** | High Interest & Late Bull | 🏆 SVM | **48.17%** | **53.55%** | 53.26% | 53.85% | 44.51% |
+| **⭐ Mean ± Std** | **ภาพรวม 3 สภาวะตลาด** | **Adaptive Winner** | **48.77 ± 3.24%** | **46.84%** | **46.64%** | **49.80%** | **41.79%** |
 
-* ผลการทดสอบรวม OOS 649 วัน: **Accuracy = 50.54%**, **F1 = 48.64%**
+* ผลการทดสอบรวม OOS 649 วัน: **Accuracy = 48.84%**, **F1 = 46.45%**
 
 ---
 
 ## 🔬 4. Features สำคัญใน Task 3 Next-Day
 > **ฟีเจอร์ที่ใช้จริงหลังคัดเลือก** (จาก [`feature_selection/select_features.py`](../feature_selection/select_features.py), รายละเอียดใน [`FEATURE_SELECTION_REPORT.md`](../FEATURE_SELECTION_REPORT.md)):
-> * **ADVANC (4 ตัว):** `Current_EvenOdd`, `Rolling_Even_Ratio_5D`, `Lower_Shadow`, `Day_of_Week`
-> * **KBANK (2 ตัว):** `Lower_Shadow`, `Vol_Ratio_5D`
+> * **ADVANC (5 ตัว):** `Lag1_EvenOdd`, `Lag2_EvenOdd`, `Lag3_EvenOdd`, `Rolling_Even_Ratio_5D`, `Lower_Shadow`
+> * **KBANK (7 ตัว):** `Price_Fractional`, `Tick_Spread`, `Lower_Shadow`, `Vol_Ratio_5D`, `Day_of_Week`, `Is_Friday`, `Is_Month_End`
 
 Candidate Features ก่อนคัดเลือก 21 ตัว สร้างจากข้อมูลที่มีอยู่ ณ สิ้นวัน $t$ เท่านั้น:
 * **Autoregressive Parity Dynamics:** `Current_EvenOdd`, `Lag1_EvenOdd`, `Lag2_EvenOdd`, `Lag3_EvenOdd`, `Rolling_Even_Ratio_5D`

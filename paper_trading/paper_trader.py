@@ -360,13 +360,15 @@ def run_paper_trading(ticker: str, mode: str = "simulate", hurdle: float = 0.80,
             df_settle.to_csv(LEDGER_CSV, mode='a', header=False, index=False)
 
     # 2. Build Features using dedicated inference builders (PRESERVES LAST ROW!)
-    df_feats_t1_next = build_task1_next_features(df_raw, tick_size=tick_size)
-    df_feats_t2_next = build_task2_next_features(df_raw, tick_size=tick_size)
-    df_feats_t3_next = build_task3_next_features(df_raw, tick_size=tick_size)
+    # ฟีเจอร์ต้องใช้ Tick คงที่ชุดเดียวกับตอน Train (task*/run.py) ส่วน tick_size ตามราคาใช้คิด Slippage เท่านั้น
+    feature_tick_size = get_tick_size(ticker)
+    df_feats_t1_next = build_task1_next_features(df_raw, tick_size=feature_tick_size)
+    df_feats_t2_next = build_task2_next_features(df_raw, tick_size=feature_tick_size)
+    df_feats_t3_next = build_task3_next_features(df_raw, tick_size=feature_tick_size)
 
     # Optional: same-day features for diagnostic display
-    df_feats_t1_sameday = build_task1_features(df_raw, tick_size=tick_size)
-    df_feats_t2_sameday = build_task2_features(df_raw, tick_size=tick_size)
+    df_feats_t1_sameday = build_task1_features(df_raw, tick_size=feature_tick_size)
+    df_feats_t2_sameday = build_task2_features(df_raw, tick_size=feature_tick_size)
 
     # Verify that the last row of inference features matches trade_date
     feat_date_t1 = df_feats_t1_next['Date'].iloc[-1]
