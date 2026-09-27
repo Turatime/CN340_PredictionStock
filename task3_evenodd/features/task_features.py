@@ -183,10 +183,26 @@ TASK3_CALENDAR_FEATURES = [
 ]
 
 
-# Feature Columns สำหรับแต่ละหุ้นใน Task 3 (ผ่าน 1-SE Backward Elimination บน Train Window):
+# ชุด Candidate Features เต็มก่อนการคัดเลือก (Input ของ feature_selection/select_features.py)
+TASK3_ADVANC_CANDIDATE_FEATURES = [
+    'Spread_VWAP', 'Vol_Ratio_5D', 'Upper_Shadow', 'Lower_Shadow',
+    'Adj_Overnight_Gap', 'Intraday_Return', 'Price_Velocity', 'Volat_5D', 'ATR_14_Pct',
+    'BB_Bandwidth', 'RSI_14', 'Reversal_Pressure', 'Is_Dividend_Season', 'Is_Month_End'
+]
+
+TASK3_KBANK_CANDIDATE_FEATURES = [
+    'Spread_VWAP', 'Vol_Ratio_5D', 'Shadow_Ratio',
+    'Norm_Intraday_Range', 'Garman_Klass_Vol', 'ATR_14_Pct',
+    'Upper_Shadow', 'Lower_Shadow', 'Adj_Overnight_Gap', 'Intraday_Return',
+    'Reversal_Pressure', 'Is_Dividend_Season', 'Is_Month_End'
+]
+
+
+# Feature Columns สำหรับแต่ละหุ้นใน Task 3 (คัดด้วย feature_selection/select_features.py: Backward Elimination จุด Min Validation Loss บน Fold 1 Train):
 TASK3_ADVANC_FEATURES = [
     'Upper_Shadow',
     'Adj_Overnight_Gap',
+    'Price_Velocity',
     'BB_Bandwidth',
     'Is_Dividend_Season'
 ]

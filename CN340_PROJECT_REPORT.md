@@ -65,23 +65,25 @@
   * **รอบที่ 1:** ลองตัดออกทีละ 1 ตัว ดูว่าถ้าตัดตัวไหนออกแล้วคะแนนรวมของระบบยังดีเท่าเดิม หรือดีขึ้นกว่าเดิม (เพราะตัวนั้นเป็นขยะ/Noise) $\rightarrow$ ตัดทิ้ง เหลือ 16 ตัว
   * **รอบถัดๆ ไป:** ตัดออกทีละตัว จนกระทั่งถ้าตัดออกอีกตัวหนึ่งแล้ว คะแนนร่วงฮวบ (Performance Drop) $\rightarrow$ หยุดทันที! ได้ชุดฟีเจอร์ที่กระชับและทรงพลังที่สุด (Parsimonious Model)
 
-#### 5.3 ผลการทดลองจริง: Features Efficiency Curve
-จากการรันสคริปต์ `run_feature_selection.py` บนข้อมูลจริงของหุ้น **KBANK** ผลลัพธ์ที่ได้แสดงเส้นทางของความแม่นยำอย่างชัดเจน:
+#### 5.3 ผลการทดลองจริง: Backward Elimination บน Train Window (Fold 1)
+การคัดเลือกจริงทำด้วยสคริปต์เดียวครอบคลุมทั้ง 6 Tasks: [`feature_selection/select_features.py`](feature_selection/select_features.py) (รายละเอียดเต็มใน [`FEATURE_SELECTION_REPORT.md`](FEATURE_SELECTION_REPORT.md))
+
+* **Phase A:** ตัดฟีเจอร์ที่ซ้ำซ้อนกัน ($|r| \ge 0.88$) คำนวณบน Train ของ Fold 1 (2021–2023) เท่านั้น
+* **Phase B:** Backward Elimination ตัดทีละตัวจนเหลือ 1 ตัว วัดผลบน 3 Inner Expanding Splits (Embargo 5 วัน) ด้วย Proxy Model (Ridge / Logistic Regression) แล้ว **เลือกจุดที่ Validation Loss เฉลี่ยต่ำที่สุด** (ไม่มีการล็อกจำนวนขั้นต่ำ)
+
+ตัวอย่าง Task 2 Next-Day ADVANC (Log-Loss บน Inner Validation):
 
 ```
-[KBANK] Forward Selection Trajectory:
-Step  1: Added Intraday_Return       --> Val Acc = 64.29%
-Step  6: Added MACD_Hist             --> Val Acc = 65.93%
-Step  7: Added Lag1_Return           --> Val Acc = 67.03%
-Step 10: Added RSI_14                --> Val Acc = 68.13% 🌟 [Plateau Peak: จุดประสิทธิภาพสูงสุด!]
-Step 11: Added Spread_VWAP           --> Val Acc = 68.13% (คะแนนคงที่ Plateau)
-Step 12: Added ROC_3D                --> Val Acc = 67.58% (เริ่มลดลง)
-Step 15: Added ROC_1D                --> Val Acc = 65.38% ⚠️ [Overfitting: Noise เริ่มดึงคะแนนร่วง]
-Step 17: ใส่ครบทุกตัว (All Features)  --> Val Acc = 64.84%
+k=25 (หลัง Phase A) --> Log-Loss = 0.6958
+k=20                --> Log-Loss = 0.6795
+k=15                --> Log-Loss = 0.6679
+k=12                --> Log-Loss = 0.6674 🌟 [จุดต่ำสุด: เลือกชุดนี้]
+k=8                 --> Log-Loss = 0.6682
+k=4                 --> Log-Loss = 0.6708
+k=1                 --> Log-Loss แย่ลงต่อเนื่อง
 ```
 
-> **ข้อสรุปสำคัญเรื่อง "Features Efficiency":**
-> ผลการทดลองพิสูจน์ให้เห็นเชิงประจักษ์ว่า **การใช้เพียง 10 Features ให้ความแม่นยำสูงที่สุดถึง 68.13%** แต่หากฝืนใส่ครบทั้ง 17 Features ความแม่นยำกลับลดลงเหลือ **64.84%** นี่คือหลักฐานชัดเจนว่าการทำ Feature Selection ช่วยตัด Noise และเพิ่ม Efficiency ของโมเดลได้อย่างแท้จริง
+> **ข้อสรุป:** จำนวนฟีเจอร์ที่ดีที่สุดแตกต่างกันตาม Task และหุ้น (2–12 ตัว จากเดิม 13–32 ตัว) การใส่ฟีเจอร์ครบทุกตัวให้ Validation Loss แย่กว่าชุดที่คัดแล้วในทุก Task
 
 ---
 
@@ -123,11 +125,9 @@ Step 17: ใส่ครบทุกตัว (All Features)  --> Val Acc = 64.8
 
 รูปภาพผลการทดลองทั้งหมดถูกบันทึกไว้ในโฟลเดอร์ `plots/` ของแต่ละ Task:
 
-1. **Features Efficiency Curves (Forward Selection vs Backward Elimination):**
-   * แต่ละ Task มีสคริปต์ `run_feature_selection.py` แยกอิสระเฉพาะงานของตนเอง
-   * `task1_price/plots/KBANK_feature_selection_efficiency.png` (วัดด้วย RMSE เป็นบาท)
-   * `task2_direction/plots/KBANK_feature_selection_efficiency.png` (วัดด้วย Accuracy %)
-   * `task3_evenodd/plots/KBANK_feature_selection_efficiency.png` (วัดด้วย Accuracy %)
+1. **Feature Selection Results & RFE Efficiency Curves:**
+   * ผลการคัดเลือก (Trajectory ทีละขั้น + ตารางก่อน/หลัง): `feature_selection/results/`
+   * `task*/plots/{ADVANC,KBANK}_rfe_importance_efficiency.png` (ลำดับความสำคัญของฟีเจอร์ชุดสุดท้ายในแต่ละ Task)
 2. **Model Benchmark Comparisons (เปรียบเทียบทุกโมเดล พร้อมเส้นประ Random 50/50 Baseline):**
    * `task1_price/plots/KBANK_model_comparison.png`
    * `task2_direction/plots/KBANK_model_comparison.png`
@@ -174,14 +174,13 @@ Step 17: ใส่ครบทุกตัว (All Features)  --> Val Acc = 64.8
 
 ### 10. การวินิจฉัยและตัดสัญญาณรบกวนเชิงลึก (Feature Noise Auditing & Pruning)
 
-เพื่อให้ได้คะแนนการทำนายดีที่สุดบนชุดทดสอบจริง (Out-of-Sample Test Set) โดยปราศจาก **Data Leakage** และ **Overfitting** จึงได้นำระเบียบวิธีคัดกรอง Noise 4 ระดับมาประยุกต์ใช้ผ่าน [audit_feature_noise.py](file:///Users/timemy/Desktop/CN340/Stock%20trading/audit_feature_noise.py):
+เพื่อลด Overfitting โดยไม่แตะข้อมูล Test (2024–2026) การตัดฟีเจอร์ทั้งหมดทำบน Train Window ของ Fold 1 ผ่าน [`feature_selection/select_features.py`](feature_selection/select_features.py):
 
 #### 10.1 ผลการวินิจฉัย Noise และการตัดฟีเจอร์ซ้ำซ้อน
-1. **Multicollinearity Removal ($|r| \ge 0.85$):**
-   * ตัด `Parkinson_Vol` และ `Intraday_Range` ที่มีความสัมพันธ์ซ้ำซ้อน $100\%$ ($r=1.000$) กับตัวแปรความผันผวนอื่น
-   * ตัด `CCI_20` ($r=0.978$ กับ `BB_PercentB`) และ `Stoch_D` ($r=0.899$ กับ `Stoch_K`) ในงานทำนายทิศทาง
-2. **Leave-One-Out (Drop-Column) Degradation Test:**
-   * ตัวแปรที่เมื่อตัดออกแล้วทำให้ Validation Error ลดลงอย่างชัดเจน (Harmful Noise) เช่น `ATR_14` ใน Task 1 และ `Intraday_Range` ใน Task 2 & 3 ถูกตัดออกอย่างเป็นระบบ
+1. **Multicollinearity Removal ($|r| \ge 0.88$):**
+   * ตัด `Intraday_Return` (ซ้ำกับ `Overnight_Gap`/`Adj_Overnight_Gap`), `Dist_EMA5/10/20` (ซ้ำกับ `Price_vs_SMA5/20`), `Parkinson_Vol` (ซ้ำกับ `Garman_Klass_Vol`), `Tick_Spread` (ซ้ำกับ `Price_Fractional`), `VWAP_Slope` (ซ้ำกับ `ROC_1D`)
+2. **Backward Elimination (Min Validation Loss):**
+   * ตัดทีละตัวบน 3 Inner Walk-Forward Splits และเลือกจุดที่ Loss เฉลี่ยต่ำที่สุด ได้ 2–12 ฟีเจอร์ต่อ Task (ตารางเต็มใน `feature_selection/results/summary.md`)
 3. **ตารางสรุปผลการทดสอบอย่างเป็นทางการ: 3-Fold Walk-Forward Validation (649 – 650 วันเทรด Out-of-Sample):**
 
 ##### 🔹 กลุ่มที่ 1: Same-Day Tasks (Benchmark: ราคาปิดเมื่อวาน + ราคาเปิดเช้าวันนี้ ทำนายราคาปิด 16:30 น.)
@@ -192,32 +191,29 @@ Step 17: ใส่ครบทุกตัว (All Features)  --> Val Acc = 64.8
 
 | โจทย์ (Task) | หุ้น | Baseline เปรียบเทียบ | โมเดลชนะเลิศ (Adaptive WFV) | ผลการทดสอบเฉลี่ย (Mean ± Std) | ไฮไลท์เชิงปริมาณ & ข้อค้นพบทางสถิติ |
 | :--- | :--- | :--- | :--- | :---: | :--- |
-| **Task 1: ราคาปิด (Price Regression)** | **ADVANC** | Naive RMSE: 3.659 บ. | 🏆 **Ridge** | **RMSE: 3.299 ± 0.94 บ.** (MAE: 2.274 บ.) | เอาชนะ Naive RMSE ได้ +0.36 บ. (Direction Acc pooled = 59.38%) |
-| **Task 1: ราคาปิด (Price Regression)** | **KBANK** | Naive RMSE: 1.967 บ. | 🏆 **Ridge / XGBoost** | **RMSE: 1.652 ± 0.79 บ.** (MAE: 1.114 บ.) | เอาชนะ Naive RMSE ได้ +0.32 บ. (Direction Acc pooled = 69.69%) |
-| **Task 2: ทิศทางราคา (Direction)** | **ADVANC** | Majority Baseline: 59.1% | 🏆 **XGBoost / LogReg / LogReg** | **Acc: 65.46 ± 6.25%** (F1: 52.04%) | Pooled Acc = 65.69% ได้อิทธิพลจาก Overnight Open Gap |
-| **Task 2: ทิศทางราคา (Direction)** | **KBANK** | Majority Baseline: 58.0% | 🏆 **Stacking / RandomForest / ANN** | **Acc: 68.96 ± 7.32%** (F1: 60.59%) | Pooled Acc = 69.38% ได้อิทธิพลจาก Overnight Open Gap |
-| **Task 3: ราคาลงท้าย คู่/คี่ (Even/Odd)** | **ADVANC** | Random 50% / Majority: 54.2% | 🏆 **LogReg / XGBoost / XGBoost** | **Acc: 54.16 ± 3.60%** (F1: 67.40%) | Pooled Acc = 54.62% ใกล้เคียง Random 50/50 คำนวณบน Adjusted Price จึงไม่มีความหมายเชิงตลาดจริง |
+| **Task 1: ราคาปิด (Price Regression)** | **ADVANC** | Naive RMSE: 3.659 บ. | 🏆 **Ridge / CatBoost / Ridge** | **RMSE: 3.308 ± 0.94 บ.** (MAE: 2.296 บ.) | เอาชนะ Naive RMSE ได้ +0.34 บ. (Direction Acc pooled = 62.15%) |
+| **Task 1: ราคาปิด (Price Regression)** | **KBANK** | Naive RMSE: 1.967 บ. | 🏆 **Ridge / Ridge / XGBoost** | **RMSE: 1.649 ± 0.79 บ.** (MAE: 1.110 บ.) | เอาชนะ Naive RMSE ได้ +0.28 บ. (Direction Acc pooled = 70.92%) |
+| **Task 2: ทิศทางราคา (Direction)** | **ADVANC** | Majority Baseline: 59.1% | 🏆 **RandomForest / XGBoost / LogReg** | **Acc: 65.88 ± 7.88%** (F1: 53.70%) | Pooled Acc = 66.31% ได้อิทธิพลจาก Overnight Open Gap |
+| **Task 2: ทิศทางราคา (Direction)** | **KBANK** | Majority Baseline: 58.0% | 🏆 **XGBoost / XGBoost / CatBoost** | **Acc: 68.94 ± 8.77%** (F1: 58.90%) | Pooled Acc = 69.08% ได้อิทธิพลจาก Overnight Open Gap |
+| **Task 3: ราคาลงท้าย คู่/คี่ (Even/Odd)** | **ADVANC** | Random 50% / Majority: 54.2% | 🏆 **LogReg / XGBoost / CatBoost** | **Acc: 53.82 ± 3.60%** (F1: 66.06%) | Pooled Acc = 54.31% ใกล้เคียง Random 50/50 คำนวณบน Adjusted Price จึงไม่มีความหมายเชิงตลาดจริง |
 | **Task 3: ราคาลงท้าย คู่/คี่ (Even/Odd)** | **KBANK** | Random 50% / Majority: 41.7% | 🏆 **SVM / LogReg / ANN** | **Acc: 45.53 ± 1.13%** (F1: 41.97%) | Pooled Acc = 45.54% ต่ำกว่า Random 50/50 คำนวณบน Adjusted Price จึงไม่มีความหมายเชิงตลาดจริง |
 
 ##### 🔹 กลุ่มที่ 2: Next-Day Tasks (ระบบเทรดจริง: พยากรณ์ล่วงหน้า 1 วันทำการเต็ม $T+1$ อิง Daily Bar สิ้นวัน $t$)
 > 🛡️ **การประเมินผลเชิงปริมาณขั้นสูง (Advanced Econometric & Risk Evaluation):**  
-> * **Balanced Accuracy & AUC:** โมเดลทิศทาง Next-Day มี Balanced Accuracy อยู่ที่ 48.4% – 50.2% และ ROC-AUC อยู่ที่ 0.51 – 0.52 ยืนยันว่าไม่มีความได้เปรียบเหนือบังเอิญอย่างมีนัยสำคัญ ($p > 0.05$ เทียบกับ Majority Baseline)  
-> * **Out-of-Sample Return $R^2$:** อยู่ในช่วง $-0.062$ ถึง $+0.006$ (ราย Fold; Pooled: ADVANC $-0.030$ / KBANK $-0.025$) สะท้อนทฤษฎี Efficient Market Hypothesis (Weak-form EMH)  
+> * **Balanced Accuracy & AUC:** โมเดลทิศทาง Next-Day มี Balanced Accuracy อยู่ที่ 49.8% – 53.1% และ ROC-AUC อยู่ที่ 0.48 – 0.52 ยืนยันว่าไม่มีความได้เปรียบเหนือบังเอิญอย่างมีนัยสำคัญ ($p > 0.05$ เทียบกับ Majority Baseline)  
+> * **Out-of-Sample Return $R^2$:** อยู่ในช่วง $-0.059$ ถึง $0.000$ (ราย Fold; Pooled: ADVANC $-0.025$ / KBANK $-0.008$) สะท้อนทฤษฎี Efficient Market Hypothesis (Weak-form EMH)  
 > * **Friction Hurdle Gate ($\ge 0.80\%$):** หากเปิดออเดอร์ทุกวันจะขาดทุนจากค่าคอมฯ และ Slippage เฉลี่ย -0.75% ถึง -1.00% ต่อเทรด ระบบจึงกำหนด Hurdle เพื่อ **HOLD เงินสด 100% (Capital Preservation)** รักษาระดับ Max Drawdown = 0.00% ปกป้องเงินทุน 100,000 บาท
 
 | โจทย์ (Task) | หุ้น | Baseline เปรียบเทียบ | โมเดลชนะเลิศ (Adaptive WFV) | ผลการทดสอบเฉลี่ย (Mean ± Std) | ไฮไลท์เชิงปริมาณ & ข้อค้นพบทางสถิติ |
 | :--- | :--- | :--- | :--- | :---: | :--- |
-| **Task 1: ราคาปิด T+1 (Price)** | **ADVANC** | Naive RMSE: 3.662 บ. | 🏆 **RandomForest / CatBoost / Ridge** | **RMSE: 3.714 ± 1.043 บ.** (MAE: 2.601 บ.) | Pooled RMSE ใกล้เคียง Naive (-0.05 บ.) ทำนายราคาข้ามคืนยากกว่า Same-Day อย่างมีนัยสำคัญ |
-| **Task 1: ราคาปิด T+1 (Price)** | **KBANK** | Naive RMSE: 1.969 บ. | 🏆 **Ridge / RandomForest** | **RMSE: 1.987 ± 0.700 บ.** (MAE: 1.316 บ.) | Pooled RMSE แทบเท่า Naive (-0.02 บ.) ใกล้เคียง Random Walk บนขอบฟ้าเวลา T+1 |
-| **Task 2: ทิศทาง T+1 (Direction)** | **ADVANC** | Majority Baseline: 59.2% | 🏆 **LogReg / ANN / SVM** | **Acc: 56.18 ± 5.78%** (F1: 8.50%) | 🔴 เกิด Class Collapse (Recall ฝั่ง Up เพียง 1-14%) Fold 3 ได้ 50.6% ต่ำกว่า Majority Baseline (54.3%) |
-| **Task 2: ทิศทาง T+1 (Direction)** | **KBANK** | Majority Baseline: 57.9% | 🏆 **CatBoost / RandomForest / ANN** | **Acc: 56.37 ± 5.10%** (F1: 16.67%) | 🔴 แพ้ Majority Baseline ทั้ง 3 Fold (62.1% vs 65.0%, 54.5% vs 55.0%, 52.4% vs 53.7%) หักต้นทุนแล้วขาดทุนเฉลี่ย -0.8% ถึง -1.0% |
+| **Task 1: ราคาปิด T+1 (Price)** | **ADVANC** | Naive RMSE: 3.662 บ. | 🏆 **RandomForest / CatBoost / Ridge** | **RMSE: 3.705 ± 1.039 บ.** (MAE: 2.586 บ.) | Pooled RMSE ใกล้เคียง Naive (-0.04 บ.) ทำนายราคาข้ามคืนยากกว่า Same-Day อย่างมีนัยสำคัญ |
+| **Task 1: ราคาปิด T+1 (Price)** | **KBANK** | Naive RMSE: 1.969 บ. | 🏆 **Ridge / Ridge / Ridge** | **RMSE: 1.964 ± 0.672 บ.** (MAE: 1.296 บ.) | Pooled RMSE แทบเท่า Naive (+0.006 บ.) ใกล้เคียง Random Walk บนขอบฟ้าเวลา T+1 |
+| **Task 2: ทิศทาง T+1 (Direction)** | **ADVANC** | Majority Baseline: 59.2% | 🏆 **LogReg / SVM / RandomForest** | **Acc: 56.24 ± 5.77%** (F1: 20.45%) | 🔴 Recall ฝั่ง Up เพียง 7–29% และแพ้ Majority Baseline ทั้ง 3 Fold (Fold 3: 51.2% vs 54.3%) |
+| **Task 2: ทิศทาง T+1 (Direction)** | **KBANK** | Majority Baseline: 57.9% | 🏆 **RandomForest / CatBoost / CatBoost** | **Acc: 58.23 ± 5.87%** (F1: 27.64%) | 🟡 ชนะ Majority เฉพาะ Fold 2 (57.0% vs 55.0%) แพ้ใน Fold 1 และ 3 (64.6% vs 65.0%, 53.0% vs 53.7%) หักต้นทุนแล้วขาดทุนเฉลี่ย -0.8% ถึง -1.0% |
 | **Task 3: คู่/คี่ T+1 (Even/Odd)** | **ADVANC** | Majority Baseline: 54.3% | 🏆 **CatBoost / LogReg / ANN** | **Acc: 54.45 ± 3.10%** (F1: 65.57%) | Pooled Acc = 54.70% ใกล้เคียง Random 50/50 พอดี ยืนยันสถานะ Pure Noise |
-| **Task 3: คู่/คี่ T+1 (Even/Odd)** | **KBANK** | Majority Baseline: 41.8% | 🏆 **CatBoost / RandomForest / SVM** | **Acc: 47.27 ± 1.43%** (F1: 45.26%) | Pooled Acc = 47.46% ใกล้เคียง Random 50/50 พอดี ยืนยันสถานะ Pure Noise |
+| **Task 3: คู่/คี่ T+1 (Even/Odd)** | **KBANK** | Majority Baseline: 41.8% | 🏆 **CatBoost / RandomForest / RandomForest** | **Acc: 50.54 ± 3.40%** (F1: 48.64%) | Pooled Acc = 50.54% ใกล้เคียง Random 50/50 พอดี ยืนยันสถานะ Pure Noise |
 
-4. **ภาพรายงานการวินิจฉัย Feature Noise & Redundancy (Visual Diagnostic Reports):**
-   * **Task 1 (Price Regression):** [ADVANC Feature Noise Audit](file:///Users/timemy/Desktop/CN340/Stock%20trading/task1_price/plots/ADVANC_feature_noise_audit.png) | [KBANK Feature Noise Audit](file:///Users/timemy/Desktop/CN340/Stock%20trading/task1_price/plots/KBANK_feature_noise_audit.png)
-   * **Task 2 (Direction Classification):** [ADVANC Feature Noise Audit](file:///Users/timemy/Desktop/CN340/Stock%20trading/task2_direction/plots/ADVANC_feature_noise_audit.png) | [KBANK Feature Noise Audit](file:///Users/timemy/Desktop/CN340/Stock%20trading/task2_direction/plots/KBANK_feature_noise_audit.png)
-   * **Task 3 (Even/Odd Parity Classification):** [ADVANC Feature Noise Audit](file:///Users/timemy/Desktop/CN340/Stock%20trading/task3_evenodd/plots/ADVANC_feature_noise_audit.png) | [KBANK Feature Noise Audit](file:///Users/timemy/Desktop/CN340/Stock%20trading/task3_evenodd/plots/KBANK_feature_noise_audit.png)
+4. **ภาพรายงานการคัดเลือกฟีเจอร์:** `feature_selection/results/trajectory_<task>_<ticker>.csv` และ `task*/plots/*_rfe_importance_efficiency.png`
 
 #### 10.2 การพิสูจน์ Zero Data Leakage และการวิเคราะห์ Overfitting ตามความเป็นจริง
 * **Zero Feature Leakage (Technical Verification):** การคำนวณ Technical Indicators ทั้งหมดเป็น Pure Causal เราพิสูจน์โดยการทดสอบตัดข้อมูลที่ 400, 700, 1,000 และ 1,250 แถว แล้วเปรียบเทียบค่าฟีเจอร์กับชุดข้อมูลเต็ม พบว่าค่าตรงกัน 100% ไม่มี Lookahead รั่วไหล, `StandardScaler` ฟิตเฉพาะบน Train Window และมี Embargo 5 วัน
@@ -231,7 +227,7 @@ Step 17: ใส่ครบทุกตัว (All Features)  --> Val Acc = 64.8
    * ลบการใช้ `.bfill()` ใน 20 วันแรกของชุดทดสอบออกทั้งหมด โดยใช้ pure `df.dropna().reset_index(drop=True)` สอดคล้องกับข้อกำหนดในหมวดที่ 2 บรรทัดที่ 25 อย่างเคร่งครัด
    * ป้องกันปัญหา Look-ahead Bias จากการย้อนเติมค่าในอดีต ทำให้โมเดลประเมินบนข้อมูลที่เป็นธรรมชาติและโปร่งใสที่สุด
 2. **การซิงโครไนซ์ Tick Size ในขั้นตอน SFS & SBE:**
-   * ปรับพารามิเตอร์จำลองราคาให้ตรงตามกฎตลาดหลักทรัพย์ (SET): **ADVANC = 0.50 บาท** และ **KBANK = 1.00 บาท**
+   * ปรับพารามิเตอร์จำลองราคาให้ตรงตามกฎตลาดหลักทรัพย์ (SET): **ADVANC = 1.00 บาท** และ **KBANK = 0.50 บาท**
    * กราฟ Features Efficiency Curves มีแกน X และลำดับการคัดเลือกสอดคล้องกับชุดฟีเจอร์ไฟนอล 100%
 3. **การวิเคราะห์การกระจายความสำคัญของ Volatility Estimators:**
    * ฟีเจอร์ประเภท Undirected ($\ge 0$) เช่น `Garman_Klass_Vol` ลดทอนคะแนน Importance ลงเนื่องจากความซ้ำซ้อนกับ `Parkinson_Vol` ($r=0.965$) และการที่โมเดลเทน้ำหนักไปที่ฟีเจอร์ Directional Momentum (`Overnight_Gap`, `Intraday_Return`, `Upper_Shadow`) และ Absolute Price Level Buffer (`ATR_14`) แทน เพื่อให้ตอบโจทย์การทำนายทิศทางและราคาปิดแท้จริงได้อย่างแม่นยำสูงสุด
@@ -243,8 +239,8 @@ Step 17: ใส่ครบทุกตัว (All Features)  --> Val Acc = 64.8
    * สัญญาณดังกล่าวไม่สามารถนำไปเทรด Close-to-Close จริงได้ เพราะ ณ เวลาที่ทราบราคาเปิด Gap ได้เกิดขึ้นไปแล้ว การคิดผลตอบแทนจาก Close เมื่อวานจึงเป็นการคิดผลตอบแทนก่อนเวลาเทรดจริง ดังนั้นในการเทรดจริงจึงต้องใช้โมเดล Next-Day เท่านั้น
 6. **การประเมินโมเดล Next-Day ($T+1$) ตามทฤษฎี Efficient Market Hypothesis (EMH):**
    * เมื่อตัด Lookahead และ Open Gap ออก แล้วพยากรณ์ข้าม 1 วันทำการ ($Close_t \to Close_{t+1}$) โมเดลแทบไม่มี Statistical Edge เหนือตลาด:
-     * **ADVANC:** เกิดปรากฏการณ์ Class Collapse (ทำนายว่า Up เพียง 8–10% ของวัน) ใน Fold 3 ได้ความแม่นยำ 50.0% ซึ่งต่ำกว่า Majority Baseline (54.3%)
-     * **KBANK:** ดีกว่า Majority เพียงเล็กน้อยใน Fold 2–3 แต่แพ้ใน Fold 1 (57.6% vs 65.0%)
+     * **ADVANC:** ทำนายว่า Up เพียง 7–24% ของวันในแต่ละ Fold (เฉลี่ย 14%) และแพ้ Majority Baseline ทั้ง 3 Fold (Fold 3: 51.2% vs 54.3%)
+     * **KBANK:** ดีกว่า Majority เล็กน้อยเฉพาะ Fold 2 (57.0% vs 55.0%) แต่แพ้ใน Fold 1 (64.6% vs 65.0%) และ Fold 3 (53.0% vs 53.7%)
      * **ผลกระทบของ Transaction Costs:** หากเปิดเทรดทุกวันโดยไม่มีตัวกรอง เมื่อหักค่าคอมมิชชั่นไป-กลับ ($0.336\%$) และ Slippage 1–2 Ticks (~0.28% - 0.40%) จะมีผลขาดทุนสุทธิเฉลี่ย **-0.8% ถึง -1.0% ต่อเทรด**
      * การตั้งค่า Hurdle Rate ขั้นต่ำให้สูงกว่าต้นทุนความเสียดทานจริง ($\ge 0.80\%$) จึงเป็นเงื่อนไขบังคับเพื่อความปลอดภัยของเงินทุน
 7. **สถาปัตยกรรมระบบ Paper Trading ที่สอดคล้องกับกลไกตลาดจริง ([paper_trading/](paper_trading/)):**

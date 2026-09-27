@@ -42,23 +42,30 @@
 
 ---
 
+## ⚙️ ฟีเจอร์ที่ใช้ในโมเดล
+> **ฟีเจอร์ที่ใช้จริงหลังคัดเลือก** (จาก [`feature_selection/select_features.py`](../feature_selection/select_features.py), รายละเอียดใน [`FEATURE_SELECTION_REPORT.md`](../FEATURE_SELECTION_REPORT.md)):
+> * **ADVANC (7 ตัว):** `Overnight_Gap`, `Lag1_Return`, `Upper_Shadow`, `MACD_Hist`, `Vol_Ratio_5D`, `Is_Dividend_Season`, `Is_Month_End`
+> * **KBANK (2 ตัว):** `Overnight_Gap`, `Price_Velocity`
+
+---
+
 ## 📊 3. ผลการทดสอบ 3-Fold Walk-Forward Validation (Benchmark Results)
 
 ### 🔹 หุ้น ADVANC (Out-of-Sample รวม 649 วันเทรด: 2024 - 2026)
 | Fold / ช่วงเวลา | สภาวะตลาด | โมเดลผู้ชนะ (Inner Val) | Test RMSE (฿) | Test MAE (฿) | Dir Acc (%) | Naive RMSE (฿) | ชนะ Naive |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Fold 1 (2024)** | Recovery & Inflation Shock | 🏆 RandomForest | **2.754** | **1.826** | 46.91% | 2.784 | **+0.030 ฿** |
-| **Fold 2 (2025)** | Bear to Bull Transition | 🏆 GradientBoosting | **3.475** | **2.616** | 50.83% | 3.502 | **+0.027 ฿** |
-| **Fold 3 (2026)** | High Interest & Late Bull | 🏆 Ridge | **4.899** | **3.699** | 44.51% | 4.701 | -0.198 ฿ |
-| **⭐ Mean ± Std** | **ภาพรวม 3 สภาวะตลาด** | **Adaptive Winner** | **3.710 ± 1.092** | **2.713** | **47.42%** | **3.662** | **Consistent** |
+| **Fold 1 (2024)** | Recovery & Inflation Shock | 🏆 RandomForest | **2.754** | **1.800** | 43.62% | 2.784 | **+0.030 ฿** |
+| **Fold 2 (2025)** | Bear to Bull Transition | 🏆 CatBoost | **3.545** | **2.672** | 49.59% | 3.502 | -0.044 ฿ |
+| **Fold 3 (2026)** | High Interest & Late Bull | 🏆 Ridge | **4.814** | **3.624** | 41.46% | 4.701 | -0.113 ฿ |
+| **⭐ Mean ± Std** | **ภาพรวม 3 สภาวะตลาด** | **Adaptive Winner** | **3.705 ± 1.039** | **2.699** | **44.89%** | **3.662** | **-0.042 ฿** |
 
 ### 🔹 หุ้น KBANK (Out-of-Sample รวม 649 วันเทรด: 2024 - 2026)
 | Fold / ช่วงเวลา | สภาวะตลาด | โมเดลผู้ชนะ (Inner Val) | Test RMSE (฿) | Test MAE (฿) | Dir Acc (%) | Naive RMSE (฿) | ชนะ Naive |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Fold 1 (2024)** | Recovery & Inflation Shock | 🏆 RandomForest | **1.341** | **0.885** | **59.67%** | 1.336 | Baseline Parity |
-| **Fold 2 (2025)** | Bear to Bull Transition | 🏆 RandomForest | **1.901** | **1.339** | **56.61%** | 1.887 | Baseline Parity |
-| **Fold 3 (2026)** | High Interest & Late Bull | 🏆 RandomForest | **2.678** | **1.934** | 45.12% | 2.685 | **+0.007 ฿** |
-| **⭐ Mean ± Std** | **ภาพรวม 3 สภาวะตลาด** | **Adaptive Winner** | **1.973 ± 0.672** | **1.386** | **53.80%** | **1.969** | **Consistent** |
+| **Fold 1 (2024)** | Recovery & Inflation Shock | 🏆 Ridge | **1.337** | **0.845** | 39.51% | 1.336 | -0.000 ฿ |
+| **Fold 2 (2025)** | Bear to Bull Transition | 🏆 Ridge | **1.882** | **1.326** | 46.28% | 1.887 | **+0.004 ฿** |
+| **Fold 3 (2026)** | High Interest & Late Bull | 🏆 Ridge | **2.673** | **1.921** | 49.39% | 2.685 | **+0.012 ฿** |
+| **⭐ Mean ± Std** | **ภาพรวม 3 สภาวะตลาด** | **Adaptive Winner** | **1.964 ± 0.672** | **1.364** | **45.06%** | **1.969** | **+0.005 ฿** |
 
 ---
 

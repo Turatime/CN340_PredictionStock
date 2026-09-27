@@ -1,5 +1,3 @@
 step,removed_feature,importance_pct,k_features,val_rmse,diff_from_base,status
-0,(None - Full 4 Features),0.0,4,1.156480029415166,0.0,Baseline (All Features)
-1,Intraday_Return,20.02432675059744,3,1.1732455343346915,0.016765504919525442,🔴 แย่ลง (Error เพิ่ม)
-2,Price_Velocity,24.218984378843828,2,1.165675244574198,0.009195215159031989,🔴 แย่ลง (Error เพิ่ม)
-3,Lag1_Return,25.595875700827836,1,1.1577439281126667,0.0012638986975006539,🔴 แย่ลง (Error เพิ่ม)
+0,(None - Full 2 Features),0.0,2,1.1559297696335213,0.0,Baseline (All Features)
+1,Price_Velocity,47.10617014259355,1,1.1577439281126667,0.0018141584791453447,🔴 แย่ลง (Error เพิ่ม)

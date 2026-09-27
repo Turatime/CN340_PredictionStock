@@ -37,6 +37,12 @@ Fold 3 (ทดสอบปี 2026): Train [2023–2025] (728 วัน) ──�
 ---
 
 ## ⚙️ 3. Features เฉพาะที่ใช้ใน Task 1
+> **ฟีเจอร์ที่ใช้จริงหลังคัดเลือก** (จาก [`feature_selection/select_features.py`](../feature_selection/select_features.py), รายละเอียดใน [`FEATURE_SELECTION_REPORT.md`](../FEATURE_SELECTION_REPORT.md)):
+> * **ADVANC (2 ตัว):** `Volat_20D`, `Overnight_Gap`
+> * **KBANK (2 ตัว):** `Volat_20D`, `Overnight_Gap`
+
+**Candidate Features ทั้งหมดก่อนคัดเลือก:**
+
 * **Trend & Moving Averages:** `Dist_EMA5`, `Dist_EMA10`, `Dist_EMA20`, `EMA_Cross_5_20`, `Price_vs_SMA5`, `Price_vs_SMA20`
 * **Volatility & Risk:** `BB_PercentB`, `BB_Bandwidth`, `Volat_5D`, `Volat_20D`, `ATR_14`, `Norm_Intraday_Range`
 * **Momentum & Lags:** `Lag1_Return`, `Lag2_Return`, `Lag3_Return`, `ROC_1D`, `ROC_3D`, `ROC_5D`, `ROC_10D`
@@ -50,18 +56,18 @@ Fold 3 (ทดสอบปี 2026): Train [2023–2025] (728 วัน) ──�
 ### 🔹 หุ้น ADVANC
 | Walk-Forward Fold | สภาวะตลาด (Market Regime) | Winner Model | Test RMSE (บ.) | Test MAE (บ.) | MAPE (%) | Dir Acc (%) | Naive Baseline |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Fold 1 (2024)** | New Bull Cycle Start | **RandomForest** | **2.392** | 1.593 | 0.76% | **67.9%** | 2.784 บ. |
-| **Fold 2 (2025)** | Steady Expansion | **Ridge** | **3.160** | 2.406 | 0.93% | **61.2%** | 3.472 บ. |
-| **Fold 3 (2026)** | All-Time High Rally (360 บ.) | **Ridge** | **4.344** | 3.299 | 0.95% | **58.2%** | 4.671 บ. |
-| **⭐ Overall Mean** | **3 ปีต่อเนื่อง (650 วันเทรด)** | **Dynamic Ensemble** | **3.299 ± 0.98** | **2.433** | **0.88%** | **62.4%** | **3.642 บ.** |
+| **Fold 1 (2024)** | New Bull Cycle Start | 🏆 Ridge | **2.392** | 1.471 | 0.70% | **69.5%** | 2.784 บ. |
+| **Fold 2 (2025)** | Steady Expansion | 🏆 CatBoost | **3.263** | 2.539 | 0.98% | **59.1%** | 3.472 บ. |
+| **Fold 3 (2026)** | All-Time High Rally (360 บ.) | 🏆 Ridge | **4.270** | 3.156 | 0.91% | **55.8%** | 4.721 บ. |
+| **⭐ Overall Mean** | **3 ปีต่อเนื่อง (650 วันเทรด)** | **Dynamic Ensemble** | **3.308 ± 0.94** | **2.389** | **0.86%** | **61.5%** | **3.659 บ.** |
 
 ### 🔹 หุ้น KBANK
 | Walk-Forward Fold | สภาวะตลาด (Market Regime) | Winner Model | Test RMSE (บ.) | Test MAE (บ.) | MAPE (%) | Dir Acc (%) | Naive Baseline |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Fold 1 (2024)** | Rebound & Recovery | **Ridge** | **0.876** | 0.612 | 0.54% | **72.0%** | 1.336 บ. |
-| **Fold 2 (2025)** | Strong Bull Rally | **Ridge** | **1.640** | 1.242 | 0.84% | **61.6%** | 1.887 บ. |
-| **Fold 3 (2026)** | High Level Volatility | **CatBoost** | **2.446** | 1.729 | 0.85% | **61.8%** | 2.677 บ. |
-| **⭐ Overall Mean** | **3 ปีต่อเนื่อง (650 วันเทรด)** | **Dynamic Ensemble** | **1.654 ± 0.79** | **1.195** | **0.74%** | **65.1%** | **1.966 บ.** |
+| **Fold 1 (2024)** | Rebound & Recovery | 🏆 Ridge | **0.861** | 0.587 | 0.52% | **80.7%** | 1.336 บ. |
+| **Fold 2 (2025)** | Strong Bull Rally | 🏆 Ridge | **1.637** | 1.244 | 0.84% | **62.4%** | 1.887 บ. |
+| **Fold 3 (2026)** | High Level Volatility | 🏆 XGBoost | **2.448** | 1.684 | 0.83% | **69.1%** | 2.677 บ. |
+| **⭐ Overall Mean** | **3 ปีต่อเนื่อง (650 วันเทรด)** | **Dynamic Ensemble** | **1.649 ± 0.79** | **1.172** | **0.73%** | **70.7%** | **1.966 บ.** |
 
 > [!NOTE]
 > **Selective Trading Strategy (Expected Return Hurdle):**  

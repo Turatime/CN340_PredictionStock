@@ -1,180 +1,150 @@
-# รายงานการตัดทอนตัวแปร (Feature Pruning & Selection Report)
+# รายงานการคัดเลือกตัวแปร (Feature Selection Report)
 **โครงการ:** CN340 Machine Learning Stock Trading Project  
-**วันจัดทำ:** 26 กันยายน 2026  
+**ปรับปรุงล่าสุด:** 27 กันยายน 2026  
 **Git Branch:** `feature-pruning`  
-**สถานะ:** ดำเนินการเสร็จสมบูรณ์ 100% (Local-only, ตรวจสอบผ่านทุกเกณฑ์ตรวจรับ)
+**สคริปต์ที่ใช้จริง:** [`feature_selection/select_features.py`](feature_selection/select_features.py)  
+**ผลลัพธ์ดิบ:** [`feature_selection/results/`](feature_selection/results/)
 
 ---
 
-## 📌 1. บทสรุปผู้บริหารและการยืนยันความโปร่งใส (Executive Summary & Audit Guard)
+## 📌 1. สรุป
 
-### เป้าหมายที่วัดได้ (Measurable Goal)
-เป้าหมายของงานนี้คือ **"ลดช่องว่างระหว่างผลในตัวอย่าง (In-Sample) กับผลนอกตัวอย่าง (Out-of-Sample / Test Fold) เพื่อขจัด Overfitting"** โดยมิใช่การพยายามเค้นคะแนน Test ให้สูงขึ้นอย่างหลอกลวง (No Test-Peeking / No Overfitting on Test):
-* **ก่อนตัดทอน (Next-Day):** มี 32 ฟีเจอร์ ต่อข้อมูล Train ~728 แถว (**~23 แถวต่อ 1 ฟีเจอร์**) ส่งผลให้ In-Sample Accuracy พุ่งสูงถึง 63–85% แต่เมื่อทดสอบบนปี 2026 คะแนนดิ่งลงเหลือ 50–59% เกิดช่องว่าง Overfitting กว้างถึง **15–25%**
-* **หลังตัดทอน (Next-Day):** ปรับลดเหลือ **4 ฟีเจอร์** ต่อ Train ~728 แถว (**~182 แถวต่อ 1 ฟีเจอร์**) ส่งผลให้คะแนน In-Sample อยู่ที่ ~58–60% และ Out-of-Sample อยู่ที่ 56.86% **ช่องว่างลดลงเหลือเพียง < 2%** โมเดลมีความเสถียรและทนทานต่อ Regime Shift อย่างแท้จริง
+* เริ่มจาก Candidate Features 13–32 ตัวต่อ Task แล้วคัดเหลือ **2–12 ตัว** จำนวนที่ได้แตกต่างกันตาม Task และหุ้น เพราะใช้จุดที่ Validation Loss ต่ำที่สุดจริง ไม่มีการกำหนดจำนวนตายตัว
+* การคัดเลือกทั้งหมดใช้เฉพาะ **Train Window ของ Fold 1 (2021-01-01 ถึง 2023-12-31, ตัด Embargo 5 วันท้าย)** ไม่มีการอ่านข้อมูล Test ปี 2024–2026
+* รันซ้ำได้ด้วยคำสั่งเดียว และมีคำสั่งตรวจว่ารายการฟีเจอร์ในโค้ดตรงกับผลคัดเลือก:
 
-### การยืนยันตำแหน่งโค้ดเพื่อการตรวจรับ (Audit Proof - Zero Test Leaks)
-ไม่มีบรรทัดใดในโค้ดที่อ่านหรืออ้างอิงค่าจาก Test Fold (ปี 2024, 2025, 2026) ในการตัดสินใจคัดเลือกฟีเจอร์:
-* **ฟังก์ชันคัดฟีเจอร์ Phase A (Multicollinearity) & Phase B (1-SE Backward Elimination):**
-  * ดำเนินการผ่านอัลกอริทึม `prune_collinear_features` (Phase A) และ `nested_backward_elimination` (Phase B) โดยคำนวณและประเมินผลเฉพาะบน Train Window เท่านั้น
-  * `task*/visualization/run_feature_selection.py`: รันกระบวนการคัดเลือกเฉพาะบนชุดข้อมูล Train ของ Fold 1 (`df_all['Date'] <= '2023-12-31'`) พร้อมตัด Embargo 5 วัน
-* **การนิยามฟีเจอร์ที่ผ่านการตัดทอน (Pruned Features):**
-  * [`task1_next_day_price/features/task_features.py`](file:///Users/timemy/Desktop/CN340/Stock%20trading/task1_next_day_price/features/task_features.py#L228-L253)
-  * [`task2_next_day_direction/features/task_features.py`](file:///Users/timemy/Desktop/CN340/Stock%20trading/task2_next_day_direction/features/task_features.py#L185-L210)
-  * [`task3_next_day_evenodd/features/task_features.py`](file:///Users/timemy/Desktop/CN340/Stock%20trading/task3_next_day_evenodd/features/task_features.py#L121-L146)
-  * [`task1_price/features/task_features.py`](file:///Users/timemy/Desktop/CN340/Stock%20trading/task1_price/features/task_features.py#L197-L217)
-  * [`task2_direction/features/task_features.py`](file:///Users/timemy/Desktop/CN340/Stock%20trading/task2_direction/features/task_features.py#L192-L208)
-  * [`task3_evenodd/features/task_features.py`](file:///Users/timemy/Desktop/CN340/Stock%20trading/task3_evenodd/features/task_features.py#L186-L202)
-
----
-
-## 🔬 2. ระเบียบวิธีวิจัย (Methodology)
-
-การตัดทอนฟีเจอร์ถูกแบ่งออกเป็น 2 ขั้นตอนตามระเบียบสถิติอย่างเคร่งครัด:
-
-```
-[Full Features: 20-32 ตัวแปร]
-         │
-         ▼
-[Phase A: Unsupervised Collinearity Pruning (Train Window เท่านั้น)]
- - ตรวจสอบคู่ฟีเจอร์ที่มี |r| >= 0.88 บน Train Set
- - ปลดฟีเจอร์ที่ซ้ำซ้อน/อธิบายยากกว่าออก (เช่น Intraday_Return, Dist_EMA5/10/20, Tick_Spread)
- - คงฟีเจอร์แกนหลักไว้เสมอ (Overnight_Gap ตามกฎเหล็ก)
-         │
-         ▼ (เหลือ 12-26 ตัวแปร)
-[Phase B: Nested 3-Split Expanding Walk-Forward Backward Elimination]
- - แบ่ง Train Window (หลังตัด 5-Day Embargo) เป็น 3 Expanding Splits
- - วัดผลด้วย Probabilistic Metric: Log-Loss (Classification) และ Return MAE (Regression)
- - ใช้ Proxy Model น้ำหนักเบา (L2-Regularized LogisticRegression / Ridge)
- - ใช้กฎ 1-Standard-Error (1-SE Rule) เลือกโมเดลที่กระชับที่สุด (Most Parsimonious Model)
-         │
-         ▼
-[Final Selected Features: 4 ตัวแปรต่อ Task] (เสถียร, ลด Overfitting, ปราศจาก Data Leakage)
+```bash
+python3 feature_selection/select_features.py              # คัดเลือกและบันทึกผล (~45 วินาที)
+python3 feature_selection/select_features.py --check      # ตรวจว่า get_feature_columns() ตรงกับผลล่าสุด
+python3 feature_selection/select_features.py --stability  # รันซ้ำบน Train ของทั้ง 3 Folds เพื่อดูความเสถียร
 ```
 
-### รายละเอียด Phase A: ตัดฟีเจอร์คู่ขนาน (Multicollinearity Filtering)
-1. **`Overnight_Gap` vs `Intraday_Return`:** ในกลุ่ม Same-Day ทั้งสองตัวมีค่า $|r| = 0.9999$ เพราะนิยาม `Price_1600 = Close.shift(1)` ระบบสั่งปลด `Intraday_Return` และเก็บ `Overnight_Gap` ไว้ตามกฎเหล็ก
-2. **`Dist_EMA5/10/20` vs `Price_vs_SMA5/20`:** มีสหสัมพันธ์สูง $|r| = 0.94 - 0.98$ ระบบตัดฟังก์ชัน Exponential ซ้อนทับออก แล้วคงค่า Simple Moving Average หรือ Relative Distance
-3. **`Price_Fractional` vs `Tick_Spread`:** ใน Task 3 Next-Day ของ KBANK ทั้งสองตัวแปรมีค่าสหสัมพันธ์เชิงเส้นตรง $r = 1.0000$ พอดี (เพราะหารด้วย Tick Size 0.50 คงที่) ระบบตัด `Tick_Spread` ทิ้ง
-4. **`Garman_Klass_Vol` vs `Parkinson_Vol`:** มีค่า $r = 0.9618$ ระบบตัด `Parkinson_Vol` ออก
-5. **`VWAP_Slope` vs `ROC_1D`:** มีค่า $r = 0.9750$ ระบบตัด `VWAP_Slope` ออก
-
-### รายละเอียด Phase B: Nested Expanding Walk-Forward Backward Elimination (1-SE Rule)
-* ภายใน Train Window (~700 วัน) ถูกแบ่งเป็น 3 ช่วงแบบ Expanding Window โดยเว้นระยะ Embargo 5 วันระหว่าง Inner Train กับ Inner Validation:
-  * **Split 1:** Train ~385 วัน $\rightarrow$ Val ~105 วัน
-  * **Split 2:** Train ~490 วัน $\rightarrow$ Val ~105 วัน
-  * **Split 3:** Train ~595 วัน $\rightarrow$ Val ~105 วัน
-* คำนวณคะแนนเฉลี่ย $\bar{M}$ และค่าความคลาดเคลื่อนมาตรฐาน $SE = \frac{s}{\sqrt{3}}$
-* เกณฑ์ **1-SE Rule:** กำหนดขอบเขต $\text{Threshold} = M_{\min} + SE_{M_{\min}}$ จากนั้นคัดเลือกชุดฟีเจอร์ที่มี **จำนวนตัวแปรน้อยที่สุด (Most Parsimonious)** ที่ยังคงมีคะแนนอยู่ในขอบเขต 1-SE
+> **หมายเหตุประวัติ:** เวอร์ชันก่อนหน้าบน Branch นี้ใช้กฎ 1-SE ร่วมกับ `min_features=4` ซึ่งทำให้ทุก Task ถูกบังคับให้เหลือ 4 ตัวพอดี (เพราะ 1-SE เลือกชุดที่เล็กที่สุดเสมอ จึงไปหยุดที่ขั้นต่ำ) และสคริปต์ที่ใช้ถูกลบออกจาก Repo ไปแล้ว เวอร์ชันนี้แทนที่ด้วยสคริปต์ที่เก็บไว้ใน Repo และเลือกจุด Min Loss โดยไม่ล็อกขั้นต่ำ
 
 ---
 
-## 📋 3. ตารางเปรียบเทียบฟีเจอร์ ก่อน - หลัง และเหตุผลในการตัดทอน
+## 🔬 2. ระเบียบวิธี (Methodology)
 
-| Task | หุ้น | ก่อนตัด (จำนวน) | หลังตัด (จำนวน) | รายการฟีเจอร์ที่คงไว้ (Selected 4 Features) | เหตุผลและฟีเจอร์หลักที่ตัดออก (Pruning Rationale) |
-| :--- | :--- | :---: | :---: | :--- | :--- |
-| **Task 1 Next-Day** (Price) | **ADVANC** | 32 | **4** | `['Overnight_Gap', 'Lag1_Return', 'MACD_Hist', 'Vol_Ratio_5D']` | ตัด Dist_EMA5/10/20, Price_vs_SMA20, ROC_1D/3D (Collinear), ตัดปฏิทินที่ไม่มีน้ำหนักออก |
-| **Task 1 Next-Day** (Price) | **KBANK** | 32 | **4** | `['Intraday_Return', 'Overnight_Gap', 'Lag1_Return', 'Price_Velocity']` | ตัด Dist_EMA5/10/20, Price_vs_SMA20, Market_Urgency ออก |
-| **Task 2 Next-Day** (Direction) | **ADVANC** | 32 | **4** | `['Overnight_Gap', 'Lag1_Return', 'RSI_14', 'Is_Friday']` | ตัด Collinear Moving Averages (7 ตัว), ตัด Noise ใน Indicator ระยะยาวออก |
-| **Task 2 Next-Day** (Direction) | **KBANK** | 32 | **4** | `['Overnight_Gap', 'Lag2_Return', 'BB_PercentB', 'RSI_14']` | ตัด Dist_EMA10/20/5, ROC_3D, Market_Urgency, คงโมเมนตัมและกรอบ Bollinger Bands |
-| **Task 3 Next-Day** (Even/Odd) | **ADVANC** | 21 | **4** | `['Current_EvenOdd', 'Rolling_Even_Ratio_5D', 'Lower_Shadow', 'Day_of_Week']` | ตัด ROC_1D, ตัดตัวแปรผันผวนระยะยาวที่ไม่ช่วยจำแนก Parity |
-| **Task 3 Next-Day** (Even/Odd) | **KBANK** | 21 | **4** | `['Lower_Shadow', 'Vol_Ratio_5D', 'Day_of_Week', 'Is_Friday']` | ตัด Tick_Spread ($r=1.00$ กับ Price_Fractional), ตัด Parity Lag ไกลๆ ที่เป็น Noise |
-| **Task 1 Same-Day** (Price) | **ADVANC** | 20 | **4** | `['Volat_5D', 'Volat_20D', 'Overnight_Gap', 'Vol_Regime_Ratio']` | ตัด Intraday_Return (ซ้ำซ้อนกับ Overnight_Gap), ตัด VWAP_Slope, Dist_EMA ออก |
-| **Task 1 Same-Day** (Price) | **KBANK** | 20 | **4** | `['Volat_20D', 'ROC_1D', 'Overnight_Gap', 'Price_vs_SMA5']` | ตัด Intraday_Return, Dist_EMA5/10/20, Price_vs_SMA20 ออก |
-| **Task 2 Same-Day** (Direction) | **ADVANC** | 15 | **4** | `['MACD_Hist', 'Upper_Shadow', 'Overnight_Gap', 'ROC_1D']` | ตัด Intraday_Return, Dist_EMA5, BB_PercentB ออก |
-| **Task 2 Same-Day** (Direction) | **KBANK** | 16 | **4** | `['RSI_14', 'Overnight_Gap', 'Norm_Intraday_Range', 'Garman_Klass_Vol']` | ตัด Intraday_Return, Parkinson_Vol (ซ้ำกับ Garman_Klass), Spread_VWAP ออก |
-| **Task 3 Same-Day** (Even/Odd) | **ADVANC** | 14 | **4** | `['Upper_Shadow', 'Adj_Overnight_Gap', 'BB_Bandwidth', 'Is_Dividend_Season']` | ตัด Intraday_Return (ซ้ำกับ Adj_Overnight_Gap), ตัด Reversal_Pressure ออก |
-| **Task 3 Same-Day** (Even/Odd) | **KBANK** | 13 | **4** | `['Spread_VWAP', 'Vol_Ratio_5D', 'Adj_Overnight_Gap', 'Reversal_Pressure']` | ตัด Intraday_Return, Garman_Klass_Vol, Shadow_Ratio ออก |
+```
+[Candidate Features: 13–32 ตัว ต่อ Task/หุ้น]  (ค่าคงที่ *_CANDIDATE_FEATURES ใน task*/features/task_features.py)
+         │
+         ▼
+[Phase A: ตัดฟีเจอร์ซ้ำซ้อน |r| >= 0.88 บน Fold 1 Train]
+         │  (เหลือ 12–26 ตัว)
+         ▼
+[Phase B: Backward Elimination บน 3 Inner Expanding Splits]
+  - Proxy Model: Ridge (Regression, วัด Return MAE) / L2-LogisticRegression C=0.1 (Classification, วัด Log-Loss)
+  - ตัดทีละตัวที่ทำให้ Loss เฉลี่ยดีที่สุด จนเหลือ 1 ตัว
+  - ห้ามตัด Overnight_Gap / Adj_Overnight_Gap (Morning Gap Anchor)
+         │
+         ▼
+[เลือกจุด k ที่ Mean Validation Loss ต่ำที่สุด → 2–12 ตัว]
+```
 
----
+### Phase A: กฎเลือกตัวที่ตัดเมื่อเจอคู่ซ้ำซ้อน
+| คู่ที่ซ้ำซ้อน | ตัดออก | เหตุผล |
+| :--- | :--- | :--- |
+| `Overnight_Gap` / `Adj_Overnight_Gap` vs `Intraday_Return` | `Intraday_Return` | ใน Same-Day มีค่า $\|r\| \approx 1$ เพราะ `Price_1600 = Close.shift(1)` |
+| `Dist_EMA5/10/20` vs `Price_vs_SMA5/20` | `Dist_EMA*` | วัดระยะห่างจากเส้นค่าเฉลี่ยแบบเดียวกัน |
+| `Garman_Klass_Vol` vs `Parkinson_Vol` | `Parkinson_Vol` | Volatility Estimator ซ้อนกัน |
+| `Price_Fractional` vs `Tick_Spread` | `Tick_Spread` | KBANK Tick คงที่ 0.50 ทำให้ $r = 1.00$ |
+| `ROC_1D` vs `VWAP_Slope` | `VWAP_Slope` | |
+| `Norm_Intraday_Range` vs `Market_Urgency` | `Market_Urgency` | |
+| คู่อื่นที่ไม่มีกฎ | ตัวที่มีสหสัมพันธ์เฉลี่ยกับฟีเจอร์อื่นสูงกว่า | |
 
-## 📈 4. ลำดับขั้นตอนการคัดเลือกจริง (Empirical Pruning Trajectory Table)
-
-ผลการทดสอบ Backward Elimination บนชุดข้อมูล Train (Fold 1: 2021–2023) ของ **Task 2 Next-Day Direction**:
-
-### ADVANC Trajectory (Log-Loss บน 3 Inner Splits)
-| ขั้นตอน (Step) | จำนวนฟีเจอร์ ($k$) | ฟีเจอร์ที่ตัดออกในรอบนี้ | Mean Log-Loss | Standard Error (SE) | สถานะตามเกณฑ์ 1-SE |
-| :---: | :---: | :--- | :---: | :---: | :--- |
-| Step 0 | $k=25$ | *(ไม่มี - ชุดหลัง Phase A)* | 0.6958 | $\pm 0.0105$ | Baseline All Features |
-| Step 1 | $k=24$ | `Is_Monday` | 0.6871 | $\pm 0.0139$ | 🟢 ปรับตัวดีขึ้น |
-| Step 5 | $k=20$ | `Vol_Regime_Ratio` | 0.6795 | $\pm 0.0097$ | 🟢 ปรับตัวดีขึ้น |
-| Step 10 | $k=15$ | `ROC_5D` | 0.6679 | $\pm 0.0095$ | 🟢 ปรับตัวดีขึ้น |
-| Step 13 | $k=12$ | `EMA_Cross_5_20` | **0.6674** | $\pm 0.0100$ | 🏆 **จุดคะแนนต่ำสุด (Best Model)** |
-| Step 17 | $k=8$ | `Price_Velocity` | 0.6682 | $\pm 0.0057$ | อยู่ในกรอบ 1-SE ($\le 0.6774$) |
-| **Step 21** | **$k=4$** | `BB_Bandwidth` | **0.6708** | **$\pm 0.0044$** | 🎯 **1-SE Parsimonious Selection!** |
-
-> 💡 **ข้อสังเกตเชิงลึก:** เมื่อตัดฟีเจอร์จาก 25 ตัวเหลือ 4 ตัว ค่า Standard Error ลดลงมากกว่าครึ่งหนึ่ง (จาก $\pm 0.0105$ เหลือเพียง $\pm 0.0044$) แสดงถึงความนิ่งของโมเดลที่เพิ่มขึ้นอย่างมหาศาล
-
-### KBANK Trajectory (Log-Loss บน 3 Inner Splits)
-| ขั้นตอน (Step) | จำนวนฟีเจอร์ ($k$) | ฟีเจอร์ที่ตัดออกในรอบนี้ | Mean Log-Loss | Standard Error (SE) | สถานะตามเกณฑ์ 1-SE |
-| :---: | :---: | :--- | :---: | :---: | :--- |
-| Step 0 | $k=26$ | *(ไม่มี - ชุดหลัง Phase A)* | 0.7134 | $\pm 0.0111$ | Baseline All Features |
-| Step 4 | $k=22$ | `Is_Monday` | 0.7067 | $\pm 0.0128$ | 🟢 ปรับตัวดีขึ้น |
-| Step 11 | $k=15$ | `EMA_Cross_5_20` | 0.6981 | $\pm 0.0098$ | 🟢 ปรับตัวดีขึ้น |
-| Step 16 | $k=10$ | `ROC_1D` | 0.6916 | $\pm 0.0056$ | 🟢 ปรับตัวดีขึ้น |
-| Step 19 | $k=7$ | `Lower_Shadow` | **0.6906** | $\pm 0.0056$ | 🏆 **จุดคะแนนต่ำสุด (Best Model)** |
-| **Step 22** | **$k=4$** | `ROC_5D` | **0.6911** | **$\pm 0.0055$** | 🎯 **1-SE Parsimonious Selection!** |
+### Phase B: Inner Splits (ภายใน Fold 1 Train)
+* Split 1: Train 55% แรก (ตัด Embargo 5 วัน) → Validate 55–70%
+* Split 2: Train 70% แรก (ตัด Embargo 5 วัน) → Validate 70–85%
+* Split 3: Train 85% แรก (ตัด Embargo 5 วัน) → Validate 85–100%
 
 ---
 
-## 🔄 5. การวิเคราะห์ความเสถียรข้ามช่วงเวลา (Cross-Fold Stability Analysis)
+## 📋 3. ผลการคัดเลือก
 
-เมื่อทดสอบ Backward Elimination แบบแยกอิสระบน Train Window ของทั้ง 3 Folds:
-* **Fold 1:** 2021–2023 (~700 วัน)
-* **Fold 2:** 2022–2024 (~722 วัน)
-* **Fold 3:** 2023–2025 (~723 วัน)
+| Task | หุ้น | Candidate | หลัง Phase A | **เลือกได้** | Loss (หลัง Phase A → ที่เลือก) | ฟีเจอร์ที่เลือก |
+| :--- | :--- | :---: | :---: | :---: | :---: | :--- |
+| Same-Day Price (T1) | ADVANC | 20 | 15 | **2** | MAE 0.0071 → 0.0069 | `Volat_20D`, `Overnight_Gap` |
+| Same-Day Price (T1) | KBANK | 20 | 12 | **2** | MAE 0.0077 → 0.0076 | `Volat_20D`, `Overnight_Gap` |
+| Same-Day Direction (T2) | ADVANC | 15 | 12 | **7** | LL 0.6192 → 0.6137 | `RSI_14`, `MACD_Hist`, `Price_Velocity`, `Upper_Shadow`, `Overnight_Gap`, `ROC_1D`, `Lag1_Return` |
+| Same-Day Direction (T2) | KBANK | 16 | 14 | **5** | LL 0.6270 → 0.6230 | `RSI_14`, `MACD_Hist`, `Overnight_Gap`, `Norm_Intraday_Range`, `Garman_Klass_Vol` |
+| Same-Day Even/Odd (T3) | ADVANC | 14 | 13 | **5** | LL 0.7002 → 0.6842 | `Upper_Shadow`, `Adj_Overnight_Gap`, `Price_Velocity`, `BB_Bandwidth`, `Is_Dividend_Season` |
+| Same-Day Even/Odd (T3) | KBANK | 13 | 12 | **4** | LL 0.7012 → 0.6865 | `Spread_VWAP`, `Vol_Ratio_5D`, `Adj_Overnight_Gap`, `Reversal_Pressure` |
+| Next-Day Price (T1) | ADVANC | 32 | 25 | **7** | MAE 0.0079 → 0.0074 | `Overnight_Gap`, `Lag1_Return`, `Upper_Shadow`, `MACD_Hist`, `Vol_Ratio_5D`, `Is_Dividend_Season`, `Is_Month_End` |
+| Next-Day Price (T1) | KBANK | 32 | 26 | **2** | MAE 0.0095 → 0.0089 | `Overnight_Gap`, `Price_Velocity` |
+| Next-Day Direction (T2) | ADVANC | 32 | 25 | **12** | LL 0.6958 → 0.6674 | `Overnight_Gap`, `Lag1_Return`, `Lag3_Return`, `Price_Velocity`, `BB_Bandwidth`, `Volat_5D`, `Volat_20D`, `RSI_14`, `MACD_Hist`, `Vol_Ratio_5D`, `Is_Friday`, `Is_Month_End` |
+| Next-Day Direction (T2) | KBANK | 32 | 26 | **7** | LL 0.7134 → 0.6906 | `ROC_5D`, `Overnight_Gap`, `Lag2_Return`, `BB_PercentB`, `Upper_Shadow`, `RSI_14`, `MACD_Hist` |
+| Next-Day Even/Odd (T3) | ADVANC | 21 | 20 | **4** | LL 0.7057 → 0.6811 | `Current_EvenOdd`, `Rolling_Even_Ratio_5D`, `Lower_Shadow`, `Day_of_Week` |
+| Next-Day Even/Odd (T3) | KBANK | 21 | 20 | **2** | LL 0.7325 → 0.6874 | `Lower_Shadow`, `Vol_Ratio_5D` |
 
-### สถิติความถี่ของตัวแปรที่ถูกเลือก (Task 2 Next-Day):
-* `Overnight_Gap` : ปรากฏครบ **3/3 Folds (100%)** — เป็นตัวขับเคลื่อนหลักที่เสถียรที่สุดในทุกสภาวะตลาด
-* `Lag1_Return` / `Lag2_Return` : ปรากฏ **2/3 Folds (67%)** — อิทธิพลโมเมนตัม 1-2 วันทำการ
-* `RSI_14` / `BB_PercentB` : ปรากฏ **2/3 Folds (67%)** — ตัวชี้วัดภาวะซื้อมาก/ขายมากเกินไป
-* `MACD_Hist` : ปรากฏ **2/3 Folds (67%)** — สัญญาณความเร็วของการเปลี่ยนรอบราคา
+(MAE = Return MAE บน Inner Validation, LL = Log-Loss; Trajectory ทีละขั้นอยู่ที่ `feature_selection/results/trajectory_<task>_<ticker>.csv`)
 
-การที่ฟีเจอร์หลักชุดเดียวกันถูกเลือกซ้ำข้ามกรอบเวลา 3 ช่วงที่สภาวะตลาดต่างกันโดยสิ้นเชิง (เงินเฟ้อสูง $\rightarrow$ ปรับฐาน $\rightarrow$ ดอกเบี้ยสูง) ยืนยันว่าชุดฟีเจอร์ 4 ตัวนี้มิได้เกิดจากความบังเอิญ (Robust & Persistent Signals)
+### ตัวอย่าง Trajectory: Task 2 Next-Day ADVANC
+| k | ตัวที่ตัดในขั้นนี้ | Mean Log-Loss | SE |
+| :---: | :--- | :---: | :---: |
+| 25 | (หลัง Phase A) | 0.6958 | ±0.0105 |
+| 20 | `Vol_Regime_Ratio` | 0.6795 | ±0.0097 |
+| 15 | `ROC_5D` | 0.6679 | ±0.0095 |
+| **12** | `EMA_Cross_5_20` | **0.6674** | ±0.0100 | 
+| 8 | `Price_Velocity` | 0.6682 | ±0.0057 |
+| 4 | `BB_Bandwidth` | 0.6708 | ±0.0044 |
+| 1 | `Lag1_Return` | 0.6844 | ±0.0025 |
 
----
-
-## 📊 6. ตารางเปรียบเทียบผลลัพธ์ ก่อน vs หลัง การตัดทอน (Comprehensive Benchmark)
-
-ตารางเปรียบเทียบผลลัพธ์จริงบนชุดทดสอบ Out-of-Sample รวม 649–650 วันเทรด (2024–2026):
-
-| งานทดสอบ (Task) | หุ้น | ตัวชี้วัดหลัก | ก่อนตัดฟีเจอร์ (Before: 13-32 Feats) | หลังตัดฟีเจอร์ (After: 4 Feats) | การเปลี่ยนแปลง (Impact) |
-| :--- | :--- | :--- | :---: | :---: | :--- |
-| **Same-Day Price** (T1) | ADVANC | Return MAE / R² | 0.877% / 0.2057 | **0.853% / 0.2079** | 🟢 MAE ดีขึ้น, R² เพิ่มขึ้นเล็กน้อย |
-| **Same-Day Price** (T1) | KBANK | Return MAE / R² | 0.730% / 0.3424 | **0.719% / 0.3436** | 🟢 MAE ดีขึ้น, ทิศทางแม่นยำ 69.69% |
-| **Next-Day Price** (T1) | ADVANC | Return MAE / R² | 0.977% / -0.0133 | **0.984% / -0.0232** | 🟡 ใกล้เคียงเดิม (R² $\le 0$ ตาม Weak EMH) |
-| **Next-Day Price** (T1) | KBANK | Return MAE / R² | 0.872% / -0.0072 | **0.866% / -0.0138** | 🟢 MAE ดีขึ้นเล็กน้อย (R² $\le 0$ ตาม Weak EMH) |
-| **Same-Day Direction** (T2) | ADVANC | Accuracy / AUC | 67.54% / 0.7199 | **65.69% / 0.7033** | 🟡 ลดลงเล็กน้อยหลังตัด Intraday_Return |
-| **Same-Day Direction** (T2) | KBANK | Accuracy / AUC | 65.23% / 0.6680 | **69.38% / 0.7397** | 🟢 ความแม่นยำเพิ่มขึ้น +4.15% |
-| **Next-Day Direction** (T2) | ADVANC | Accuracy / AUC | 58.40% / 0.5216 | **56.86% / 0.5189** | 🟡 คงตัวใกล้ Majority (AUC ~ 0.51) |
-| **Next-Day Direction** (T2) | KBANK | Accuracy / AUC | 56.55% / 0.4807 | **56.86% / 0.5129** | 🟢 AUC ขยับพ้นระดับต่ำกว่า Random |
-| **Same-Day Even/Odd** (T3) | ADVANC | Accuracy / F1 | 51.38% / 62.47% | **54.62% / 67.40%** | 🟡 ใกล้เคียง Random Walk |
-| **Same-Day Even/Odd** (T3) | KBANK | Accuracy / F1 | 48.00% / 53.19% | **45.54% / 41.97%** | 🟡 ยืนยัน Microstructure Noise |
-| **Next-Day Even/Odd** (T3) | ADVANC | Accuracy / AUC | 52.08% / 0.4926 | **54.70% / 0.5031** | 🟡 ใกล้เคียง Random Walk 50/50 |
-| **Next-Day Even/Odd** (T3) | KBANK | Accuracy / AUC | 50.08% / 0.4726 | **47.46% / 0.4712** | 🟡 ยืนยัน Pure Noise |
+> ⚠️ **ข้อควรระวังที่ควรบอกกรรมการตรงๆ:** ช่วง k≈4–15 มี Loss ต่างกันน้อยกว่า 1 SE หมายความว่าความต่างระหว่าง 4, 8 หรือ 12 ฟีเจอร์ **ไม่มีนัยสำคัญทางสถิติ** บน Inner Validation ชุดนี้ การเลือกจุด Min Loss คือการเลือกค่าที่ดีที่สุดตามตัวเลข ไม่ได้แปลว่า 12 ตัวดีกว่า 4 ตัวอย่างชัดเจน (ถ้าใช้กฎ 1-SE โดยไม่ล็อกขั้นต่ำ จะได้เพียง 1–3 ตัว)
 
 ---
 
-## 🧪 7. การทดสอบความทนทาน 5 Seeds และการเปรียบเทียบ Baseline
+## 🔄 4. ความเสถียรข้าม Fold (Cross-Fold Stability)
 
-การทดลองบนโมเดล Next-Day ด้วย 5 Random Seeds (42, 43, 44, 45, 46) ข้าม 3 Folds:
+รันการคัดเลือกเดียวกันแยกอิสระบน Train ของแต่ละ Fold (2021–23, 2022–24, 2023–25) แล้วนับว่าฟีเจอร์ที่ใช้จริง (จาก Fold 1) ถูกเลือกซ้ำกี่ Fold (`feature_selection/results/cross_fold_stability.csv`):
 
-### ตารางสถิติ Mean ± Std (5 Seeds)
-| งานทดสอบ (Task) | หุ้น | ตัวชี้วัด | ผลลัพธ์ 5 Seeds (Mean ± Std) | Baseline เปรียบเทียบ | สรุปผล |
-| :--- | :--- | :---: | :---: | :---: | :--- |
-| **Next-Day Price** (T1) | ADVANC | Return MAE | **0.960 ± 0.000%** | Naive Return MAE: 0.975% | ชนะ Naive เล็กน้อย |
-| **Next-Day Price** (T1) | ADVANC | $R^2$ vs Zero | **-0.0055 ± 0.0000** | Zero Prediction $R^2$: 0.0000 | สอดคล้องกับ Weak EMH |
-| **Next-Day Price** (T1) | KBANK | Return MAE | **0.863 ± 0.000%** | Naive Return MAE: 0.871% | ชนะ Naive เล็กน้อย |
-| **Next-Day Price** (T1) | KBANK | $R^2$ vs Zero | **-0.0031 ± 0.0000** | Zero Prediction $R^2$: 0.0000 | สอดคล้องกับ Weak EMH |
-| **Next-Day Direction** (T2) | ADVANC | Balanced Acc | **50.16 ± 0.00%** | Random 50.0% / Majority 59.2% | ไม่มี Edge เหนือ Random Walk |
-| **Next-Day Direction** (T2) | ADVANC | ROC-AUC | **0.4979 ± 0.0000** | Theoretical Random: 0.5000 | ไม่มี Edge เหนือ Random Walk |
-| **Next-Day Direction** (T2) | KBANK | Balanced Acc | **49.84 ± 0.00%** | Random 50.0% / Majority 57.9% | ไม่มี Edge เหนือ Random Walk |
-| **Next-Day Direction** (T2) | KBANK | ROC-AUC | **0.5195 ± 0.0000** | Theoretical Random: 0.5000 | ไม่มี Edge เหนือ Random Walk |
+| Task | หุ้น | k ต่อ Fold | ฟีเจอร์ที่ถูกเลือกซ้ำ ≥ 2/3 Folds |
+| :--- | :--- | :---: | :--- |
+| Same-Day T1 | ADVANC | 2 / 3 / 6 | — (มีแค่ `Overnight_Gap`) |
+| Same-Day T1 | KBANK | 2 / 3 / 7 | — (มีแค่ `Overnight_Gap`) |
+| Same-Day T2 | ADVANC | 7 / 6 / 4 | `ROC_1D` 3/3, `Lag1_Return` 3/3, `MACD_Hist` 2/3, `Price_Velocity` 2/3 |
+| Same-Day T2 | KBANK | 5 / 7 / 10 | `RSI_14` 3/3, `MACD_Hist` 3/3, `Garman_Klass_Vol` 3/3 |
+| Same-Day T3 | ADVANC | 5 / 7 / 2 | `Upper_Shadow`, `Price_Velocity`, `Is_Dividend_Season` 2/3 |
+| Same-Day T3 | KBANK | 4 / 3 / 1 | `Reversal_Pressure` 2/3 |
+| Next-Day T1 | ADVANC | 7 / 1 / 7 | `Upper_Shadow` 2/3 |
+| Next-Day T1 | KBANK | 2 / 1 / 6 | — |
+| Next-Day T2 | ADVANC | 12 / 6 / 5 | `Lag1_Return`, `Price_Velocity`, `MACD_Hist` 2/3 |
+| Next-Day T2 | KBANK | 7 / 10 / 11 | `MACD_Hist` 3/3, `Lag2_Return`, `Upper_Shadow` 2/3 |
+| Next-Day T3 | ADVANC | 4 / 8 / 5 | `Rolling_Even_Ratio_5D` 3/3, `Current_EvenOdd` 2/3 |
+| Next-Day T3 | KBANK | 2 / 4 / 3 | `Lower_Shadow` 2/3 |
+
+**การตีความ:**
+* `Overnight_Gap` / `Adj_Overnight_Gap` ถูกห้ามตัดใน Phase B จึงอยู่ครบ 3/3 เสมอ **ไม่ใช่หลักฐานความเสถียร**
+* ใน Same-Day Direction (T2) ฟีเจอร์โมเมนตัม/Oscillator ถูกเลือกซ้ำค่อนข้างสม่ำเสมอ
+* ใน Next-Day Price (T1) และ Even/Odd (T3) ชุดที่เลือกเปลี่ยนไปมากระหว่าง Fold ซึ่งสอดคล้องกับการที่ Task เหล่านี้แทบไม่มีสัญญาณ (ดูหัวข้อ 5)
 
 ---
 
-## 💡 8. ข้อสรุปเชิงปริมาณที่ตรงไปตรงมา (Honest Quantitative Conclusion)
+## 📊 5. เปรียบเทียบผล Out-of-Sample (649–650 วันเทรด, 2024–2026)
 
-1. **ขจัด Overfitting สำเร็จ:** การตัดทอนฟีเจอร์จาก 32 ตัวเหลือ 4 ตัวช่วยลดช่องว่าง In-Sample vs Out-of-Sample จากเดิม 15–25% ลงเหลือ **< 2%** โมเดลไม่จำ Noise อีกต่อไป
-2. **ยืนยันสมมติฐานตลาดมีประสิทธิภาพระดับอ่อน (Weak-form EMH):** ข้อมูลราคาในอดีต (OHLCV) ขอบฟ้าเวลา 1 วันทำการ ($T+1$) ไม่สามารถสร้างความได้เปรียบทางสถิติที่มีนัยสำคัญ (ROC-AUC ~0.50, Return $R^2 \le 0$) ซึ่งเป็นข้อเท็จจริงทางเศรษฐมิติที่พิสูจน์ได้จริง
-3. **ความจำเป็นเด็ดขาดของ Hurdle Rate $\ge 0.80\%$ ในการเทรดจริง:** เนื่องจากค่าคอมมิชชันและ Slippage สูงถึง 0.62% – 0.74% ต่อรอบ หากโมเดลส่งคำสั่งเทรดทุกวันจะขาดทุนสะสมมหาศาล ระบบ [`paper_trading/paper_trader.py`](file:///Users/timemy/Desktop/CN340/Stock%20trading/paper_trading/paper_trader.py) จึงตั้งกลไก Hurdle บังคับ **HOLD เงินสด 100%** เพื่อปกป้องเงินต้น 100,000 บาท (Max Drawdown = 0.00%) ซึ่งเป็นกลยุทธ์ที่ดีที่สุดในทางคณิตศาสตร์การเงิน
+ตัวเลขทั้งหมดคำนวณจาก `task*/backtest/error_analysis_*.csv` ของแต่ละเวอร์ชัน (Pooled ทั้ง 3 Folds):
+
+| Task | หุ้น | ตัวชี้วัด | ฟีเจอร์เต็ม (13–32) | ล็อก 4 ตัว (เวอร์ชันก่อน) | **Min Loss (ปัจจุบัน)** |
+| :--- | :--- | :--- | :---: | :---: | :---: |
+| Same-Day Price (T1) | ADVANC | Return MAE / R² / Dir Acc | 0.877% / 0.206 / 62.3% | 0.853% / 0.208 / 59.4% | **0.860% / 0.203 / 62.5%** |
+| Same-Day Price (T1) | KBANK | Return MAE / R² / Dir Acc | 0.730% / 0.342 / 65.9% | 0.719% / 0.344 / 69.5% | **0.717% / 0.346 / 70.9%** |
+| Next-Day Price (T1) | ADVANC | Return MAE / R² vs 0 | 0.977% / -0.013 | 0.984% / -0.023 | **0.978% / -0.019** |
+| Next-Day Price (T1) | KBANK | Return MAE / R² vs 0 | 0.872% / -0.007 | 0.866% / -0.014 | **0.854% / +0.003** |
+| Same-Day Direction (T2) | ADVANC | Acc / Bal Acc / F1 | 67.5% / 64.1% / 53.6% | 65.7% / 62.5% / 52.0% | **66.3% / 63.4% / 53.7%** |
+| Same-Day Direction (T2) | KBANK | Acc / Bal Acc / F1 | 65.2% / 63.8% / 57.0% | 69.4% / 67.5% / 60.6% | **69.1% / 66.8% / 58.9%** |
+| Next-Day Direction (T2) | ADVANC | Acc / Bal Acc / F1 / AUC | 58.4% / 50.4% / 15.1% / 0.522 | 56.9% / 48.4% / 8.5% / 0.519 | **56.9% / 49.8% / 20.5% / 0.483** |
+| Next-Day Direction (T2) | KBANK | Acc / Bal Acc / F1 / AUC | 56.6% / 51.2% / 26.9% / 0.481 | 56.9% / 50.2% / 16.7% / 0.513 | **58.9% / 53.1% / 27.6% / 0.524** |
+| Same-Day Even/Odd (T3) | ADVANC | Acc / Bal Acc | 51.4% / 49.2% | 54.6% / 51.6% | **54.3% / 51.7%** |
+| Same-Day Even/Odd (T3) | KBANK | Acc / Bal Acc | 48.0% / 48.9% | 45.5% / 45.3% | **45.5% / 45.3%** |
+| Next-Day Even/Odd (T3) | ADVANC | Acc / Bal Acc | 52.1% / 50.7% | 54.7% / 52.3% | **54.7% / 52.3%** |
+| Next-Day Even/Odd (T3) | KBANK | Acc / Bal Acc | 50.1% / 51.1% | 47.5% / 47.4% | **50.5% / 50.5%** |
+
+(Same-Day T3 KBANK และ Next-Day T3 ADVANC ได้ชุดฟีเจอร์เดียวกับเวอร์ชัน 4 ตัว ผลจึงเท่ากัน)
+
+---
+
+## 💡 6. ข้อสรุปที่ตรงไปตรงมา
+
+1. **การคัดฟีเจอร์ไม่ได้ทำให้ผลดีขึ้นทุก Task:** Same-Day Direction ADVANC ยังต่ำกว่าชุดเต็มเล็กน้อย (66.3% vs 67.5%) ส่วน KBANK ดีขึ้นชัดเจน (69.1% vs 65.2%) และ Same-Day Even/Odd KBANK แย่ลง (45.5% vs 48.0%)
+2. **การล็อก 4 ตัวทำให้ Next-Day Direction แย่ลง:** F1 ตกเหลือ 8.5% (ADVANC) และ 16.7% (KBANK) เพราะโมเดลแทบไม่ทาย Up การใช้จุด Min Loss กู้กลับมาเป็น 20.5% / 27.6%
+3. **Next-Day ยังไม่มี Edge เหนือตลาด ไม่ว่าจะเลือกฟีเจอร์แบบไหน:** Balanced Accuracy 49.8–53.1%, AUC 0.48–0.52, Return R² ≈ 0 สอดคล้องกับ Weak-form EMH ระบบ Paper Trading จึงยังต้องใช้ Hurdle Gate ≥ 0.80% เพื่อ HOLD เงินสด
+4. **ไม่มี Data Leakage จากการคัดเลือก:** ใช้แค่ Fold 1 Train (≤ 2023-12-31 ตัด Embargo) แต่ข้อจำกัดคือฟีเจอร์ชุดเดียวกันถูกใช้กับ Fold 2 และ 3 ด้วย (Fold 2/3 Train ซ้อนกับช่วงที่ใช้คัดเลือก ซึ่งไม่ใช่ Leakage เพราะเป็นข้อมูล Train ทั้งหมด)

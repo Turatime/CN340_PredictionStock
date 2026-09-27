@@ -189,16 +189,35 @@ TASK2_CALENDAR_FEATURES = [
 ]
 
 
-# Feature Columns สำหรับแต่ละหุ้นใน Task 2 (ผ่าน 1-SE Backward Elimination บน Train Window):
+# ชุด Candidate Features เต็มก่อนการคัดเลือก (Input ของ feature_selection/select_features.py)
+TASK2_ADVANC_CANDIDATE_FEATURES = [
+    'Stoch_K', 'RSI_14', 'MACD_Hist', 'Price_Velocity',
+    'Upper_Shadow', 'Lower_Shadow', 'Overnight_Gap', 'Intraday_Return',
+    'ROC_1D', 'ROC_3D', 'ROC_5D', 'Dist_EMA5', 'Dist_EMA10', 'Lag1_Return', 'BB_PercentB'
+]
+
+TASK2_KBANK_CANDIDATE_FEATURES = [
+    'RSI_14', 'MACD_Hist', 'ROC_1D', 'ROC_3D', 'Price_Velocity',
+    'Upper_Shadow', 'Lower_Shadow', 'Shadow_Ratio', 'Overnight_Gap',
+    'Intraday_Return', 'Norm_Intraday_Range',
+    'Garman_Klass_Vol', 'Parkinson_Vol', 'Spread_VWAP', 'Vol_Ratio_5D', 'Lag1_Return'
+]
+
+
+# Feature Columns สำหรับแต่ละหุ้นใน Task 2 (คัดด้วย feature_selection/select_features.py: Backward Elimination จุด Min Validation Loss บน Fold 1 Train):
 TASK2_ADVANC_FEATURES = [
+    'RSI_14',
     'MACD_Hist',
+    'Price_Velocity',
     'Upper_Shadow',
     'Overnight_Gap',
-    'ROC_1D'
+    'ROC_1D',
+    'Lag1_Return'
 ]
 
 TASK2_KBANK_FEATURES = [
     'RSI_14',
+    'MACD_Hist',
     'Overnight_Gap',
     'Norm_Intraday_Range',
     'Garman_Klass_Vol'

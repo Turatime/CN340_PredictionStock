@@ -196,20 +196,34 @@ TASK1_CALENDAR_FEATURES = [
 ]
 
 
-# Feature Columns สำหรับแต่ละหุ้นใน Task 1 (ผ่าน 1-SE Backward Elimination บน Train Window):
+# ชุด Candidate Features เต็มก่อนการคัดเลือก (Input ของ feature_selection/select_features.py)
+TASK1_ADVANC_CANDIDATE_FEATURES = [
+    'Dist_EMA5', 'Dist_EMA10', 'Dist_EMA20', 'EMA_Cross_5_20',
+    'BB_PercentB', 'BB_Bandwidth', 'Volat_5D', 'Volat_20D',
+    'Lag1_Return', 'Lag2_Return', 'Lag3_Return', 'ROC_1D', 'ROC_3D',
+    'Overnight_Gap', 'Intraday_Return', 'Price_Velocity',
+    'Market_Urgency', 'Vol_Regime_Ratio', 'Price_Acceleration', 'VWAP_Slope'
+]
+
+TASK1_KBANK_CANDIDATE_FEATURES = [
+    'Dist_EMA5', 'Dist_EMA10', 'Dist_EMA20', 'EMA_Cross_5_20',
+    'BB_PercentB', 'BB_Bandwidth', 'Volat_5D', 'Volat_20D',
+    'Lag1_Return', 'Lag2_Return', 'Lag3_Return', 'ROC_1D', 'ROC_3D',
+    'Overnight_Gap', 'Intraday_Return', 'Price_Velocity',
+    'Price_vs_SMA5', 'Price_vs_SMA20', 'ROC_5D', 'ROC_10D'
+]
+
+
+# Feature Columns สำหรับแต่ละหุ้นใน Task 1 (คัดด้วย feature_selection/select_features.py: Backward Elimination จุด Min Validation Loss บน Fold 1 Train):
 TASK1_ADVANC_FEATURES = [
-    'Volat_5D',
     'Volat_20D',
-    'Overnight_Gap',
-    'Vol_Regime_Ratio'
+    'Overnight_Gap'
 ]
 
 
 TASK1_KBANK_FEATURES = [
     'Volat_20D',
-    'ROC_1D',
-    'Overnight_Gap',
-    'Price_vs_SMA5'
+    'Overnight_Gap'
 ]
 
 
