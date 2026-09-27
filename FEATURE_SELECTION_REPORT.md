@@ -141,7 +141,7 @@
 | งานทดสอบ (Task) | หุ้น | ตัวชี้วัดหลัก | ก่อนตัดฟีเจอร์ (Before: 13-32 Feats) | หลังตัดฟีเจอร์ (After: 4 Feats) | การเปลี่ยนแปลง (Impact) |
 | :--- | :--- | :--- | :---: | :---: | :--- |
 | **Same-Day Price** (T1) | ADVANC | Return MAE / R² | 0.877% / 0.2057 | **0.853% / 0.2079** | 🟢 MAE ดีขึ้น, R² เพิ่มขึ้นเล็กน้อย |
-| **Same-Day Price** (T1) | KBANK | Return MAE / R² | 0.730% / 0.3424 | **0.719% / 0.3436** | 🟢 MAE ดีขึ้น, ทิศทางแม่นยำ 69.54% |
+| **Same-Day Price** (T1) | KBANK | Return MAE / R² | 0.730% / 0.3424 | **0.719% / 0.3436** | 🟢 MAE ดีขึ้น, ทิศทางแม่นยำ 69.69% |
 | **Next-Day Price** (T1) | ADVANC | Return MAE / R² | 0.977% / -0.0133 | **0.984% / -0.0232** | 🟡 ใกล้เคียงเดิม (R² $\le 0$ ตาม Weak EMH) |
 | **Next-Day Price** (T1) | KBANK | Return MAE / R² | 0.872% / -0.0072 | **0.866% / -0.0138** | 🟢 MAE ดีขึ้นเล็กน้อย (R² $\le 0$ ตาม Weak EMH) |
 | **Same-Day Direction** (T2) | ADVANC | Accuracy / AUC | 67.54% / 0.7199 | **65.69% / 0.7033** | 🟡 ลดลงเล็กน้อยหลังตัด Intraday_Return |
