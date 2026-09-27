@@ -340,6 +340,7 @@ def run_paper_trading(ticker: str, mode: str = "simulate", hurdle: float = 0.80,
                 "Net_PnL_THB": round(net_pnl, 2),
                 "Portfolio_Value_THB": round(portfolio["portfolio_value"], 2),
                 "Max_Drawdown_%": round(portfolio["max_drawdown_pct"], 2),
+                "Effective_Hurdle_%": p.get("effective_hurdle_pct", ""),
                 "Decision_Reason": "Settled against actual market close"
             }
             print(f"\n💵 SETTLEMENT: Pending {p['action']} opened {p['opened_date']} @ {p['entry_price']:.2f} -> Settled {trade_date} @ {actual_exit_price:.2f}")
@@ -534,7 +535,8 @@ def run_paper_trading(ticker: str, mode: str = "simulate", hurdle: float = 0.80,
             "predicted_return_pct": round(pred_ret_next * 100, 3),
             "position_size": position_size,
             "friction_cost": friction_cost,
-            "units": trade_units
+            "units": trade_units,
+            "effective_hurdle_pct": round(effective_hurdle, 3)
         }
         save_pending_trades(pending)
         print(f"\n📝 OPENED PENDING {action}: Entry @ {curr_close:.2f} THB on {trade_date} "
