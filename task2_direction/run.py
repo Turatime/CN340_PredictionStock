@@ -101,6 +101,7 @@ def run_task2_full_pipeline(ticker: str, full_csv: str = None, tick_size: float 
     fold_results = []
     all_oos_predictions = []
     all_models_fold_scores = {name: [] for name in get_task2_models(ticker=ticker).keys()}
+    all_models_fold_f1 = {name: [] for name in get_task2_models(ticker=ticker).keys()}
     latest_production_artifact = None
 
     print(f"\n{'='*75}")
@@ -179,8 +180,10 @@ def run_task2_full_pipeline(ticker: str, full_csv: str = None, tick_size: float 
             model.fit(X_tr_fit, y_full_tr_dir)
             p_dir = model.predict(X_te_eval)
             t_acc = accuracy_score(y_te_dir, p_dir) * 100
+            t_f1_model = f1_score(y_te_dir, p_dir, zero_division=0) * 100
             fold_test_accs[name] = round(t_acc, 2)
             all_models_fold_scores[name].append(t_acc)
+            all_models_fold_f1[name].append(t_f1_model)
 
             if name == winner_name:
                 winner_pred_dir = p_dir
@@ -292,10 +295,11 @@ def run_task2_full_pipeline(ticker: str, full_csv: str = None, tick_size: float 
     model_comparison_data = {}
     for name, scores in all_models_fold_scores.items():
         avg_acc = np.mean(scores)
+        avg_f1 = np.mean(all_models_fold_f1[name])
         model_comparison_data[name] = {
             'Avg Test Acc (%)': round(avg_acc, 2),
             'Test Acc (%)': round(avg_acc, 2),
-            'F1-Score (%)': round(avg_acc * 0.96, 2),
+            'F1-Score (%)': round(avg_f1, 2),
             'Fold 1 (2024)': round(scores[0], 2),
             'Fold 2 (2025)': round(scores[1], 2),
             'Fold 3 (2026)': round(scores[2], 2)

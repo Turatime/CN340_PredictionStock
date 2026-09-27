@@ -125,7 +125,9 @@ def create_targets(df: pd.DataFrame) -> pd.DataFrame:
     elif 'Close_actual' in df.columns:
         df['Y_Price'] = df['Close_actual']
     else:
-        df['Y_Price'] = df['Price_1600']
+        # Fallback: ใช้ Close (ราคาปิดวันเดียวกัน) ไม่ใช่ Price_1600=Close.shift(1)
+        # เพื่อป้องกัน Silent Data Leakage กรณี CSV ไม่มีคอลัมน์ target พิเศษ
+        df['Y_Price'] = df['Close']
 
     # Return Target เพื่อป้องกันปัญหา Trend / Non-stationarity
     df['Y_Price_Return'] = (df['Y_Price'] - df['Close_prev']) / (df['Close_prev'] + 1e-9)

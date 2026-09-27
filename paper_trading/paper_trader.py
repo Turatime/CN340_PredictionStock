@@ -213,7 +213,8 @@ def reset_paper_trading_ledger(initial_capital: float = 100_000.0):
         "Timestamp", "Event", "Ticker", "Opened_Date", "Settled_Date",
         "Action", "Entry_Price", "Exit_Price", "Predicted_Return_%",
         "Actual_Return_%", "Units", "Gross_PnL_THB", "Friction_Fees_THB",
-        "Net_PnL_THB", "Portfolio_Value_THB", "Max_Drawdown_%", "Decision_Reason"
+        "Net_PnL_THB", "Portfolio_Value_THB", "Max_Drawdown_%",
+        "Effective_Hurdle_%", "Decision_Reason"
     ]
     pd.DataFrame(columns=cols).to_csv(LEDGER_CSV, index=False)
     print(f" 🧹 Successfully wiped and reset paper trading logs at {LOGS_DIR} (Capital: {initial_capital:,.2f} THB).")
@@ -557,6 +558,7 @@ def run_paper_trading(ticker: str, mode: str = "simulate", hurdle: float = 0.80,
         "Net_PnL_THB": "",
         "Portfolio_Value_THB": round(portfolio["portfolio_value"], 2),
         "Max_Drawdown_%": round(portfolio["max_drawdown_pct"], 2),
+        "Effective_Hurdle_%": round(effective_hurdle, 3),   # บันทึก Hurdle ที่ใช้จริง (ไม่ใช่ Input ดิบ)
         "Decision_Reason": decision
     }
 

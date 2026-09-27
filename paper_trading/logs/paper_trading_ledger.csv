@@ -1,1 +1,1 @@
-Timestamp,Event,Ticker,Opened_Date,Settled_Date,Action,Entry_Price,Exit_Price,Predicted_Return_%,Actual_Return_%,Units,Gross_PnL_THB,Friction_Fees_THB,Net_PnL_THB,Portfolio_Value_THB,Max_Drawdown_%,Decision_Reason
+Timestamp,Event,Ticker,Opened_Date,Settled_Date,Action,Entry_Price,Exit_Price,Predicted_Return_%,Actual_Return_%,Units,Gross_PnL_THB,Friction_Fees_THB,Net_PnL_THB,Portfolio_Value_THB,Max_Drawdown_%,Effective_Hurdle_%,Decision_Reason

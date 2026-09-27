@@ -95,6 +95,7 @@ def run_next_day_price_walk_forward_pipeline(ticker: str, full_csv: str, tick_si
     all_oos_predictions = []
     all_models_fold_scores = {m_name: [] for m_name in get_next_day_models(ticker=ticker).keys()}
     all_models_mae_scores = {m_name: [] for m_name in get_next_day_models(ticker=ticker).keys()}
+    latest_production_artifact = None  # เก็บ Model Artifact ของ Fold 3 ไว้บันทึก
 
     print(f"\n===========================================================================")
     print(f"🔄 EXECUTING 3-FOLD ROLLING WALK-FORWARD VALIDATION")
@@ -186,6 +187,15 @@ def run_next_day_price_walk_forward_pipeline(ticker: str, full_csv: str, tick_si
 
         winner_pred_ret = winner_model.predict(X_te_eval_winner)
         winner_pred_price = close_te * (1.0 + winner_pred_ret)
+
+        # 🏭 เก็บ Production Artifact ของ Fold 3 ภายใน Loop (ป้องกัน Scope Dependency หลัง Loop)
+        if f_idx == 3:
+            latest_production_artifact = {
+                'scaler': scaler_full,
+                'feature_columns': feature_cols,
+                'winner_model_name': winner_name,
+                'model': winner_model
+            }
 
         t_rmse = np.sqrt(mean_squared_error(y_te_price, winner_pred_price))
         t_mae = mean_absolute_error(y_te_price, winner_pred_price)
@@ -342,16 +352,11 @@ def run_next_day_price_walk_forward_pipeline(ticker: str, full_csv: str, tick_si
     os.makedirs(models_dir, exist_ok=True)
     save_path = os.path.join(models_dir, f"{ticker}_task1_next_day_price_model.pkl")
 
-    latest_winner_name = df_fold_summary['Winner Model'].iloc[-1]
-    latest_winner_model = full_models[latest_winner_name]
-
-    joblib.dump({
-        'scaler': scaler_full,
-        'feature_columns': feature_cols,
-        'winner_model_name': latest_winner_name,
-        'model': latest_winner_model
-    }, save_path)
-    print(f"\n 💾 Saved Latest Production Model Artifact ({latest_winner_name} from Fold 3) to: {save_path}\n")
+    if latest_production_artifact is not None:
+        joblib.dump(latest_production_artifact, save_path)
+        print(f"\n 💾 Saved Latest Production Model Artifact ({latest_production_artifact['winner_model_name']} from Fold 3) to: {save_path}\n")
+    else:
+        print(f"\n ⚠️ Warning: latest_production_artifact is None — model artifact NOT saved.\n")
 
     # 7. Diagnostic Error & Break-Even Analysis บน OOS 650 วัน
     try:
