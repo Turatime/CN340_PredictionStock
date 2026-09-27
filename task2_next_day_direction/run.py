@@ -34,6 +34,7 @@ from features.task_features import (
     build_next_day_features, get_feature_columns, export_feature_data_dictionary
 )
 from models.model_factory import get_next_day_direction_models
+from model_tuning import tune_models, apply_best_params
 from visualization.visualize import (
     plot_confusion_matrix_with_winrate,
     plot_rfe_importance_efficiency,
@@ -134,19 +135,21 @@ def run_next_day_direction_walk_forward_pipeline(ticker: str, full_csv: str, tic
         X_in_val_scaled = scaler_inner.transform(X_in_val.values)
 
         candidate_models = get_next_day_direction_models(ticker=ticker, random_state=42 + f_idx)
-        inner_val_acc = {}
-
-        for name, model in candidate_models.items():
+        # จูน Hyperparameter ของทุกโมเดลบน Inner Validation (Search Space อยู่ใน model_tuning.py)
+        def _inner_val_score(name, model):
             X_tr_fit = X_in_tr_scaled if name in ['ANN', 'SVM', 'LogisticRegression'] else X_in_tr.values
             X_val_eval = X_in_val_scaled if name in ['ANN', 'SVM', 'LogisticRegression'] else X_in_val.values
 
             model.fit(X_tr_fit, y_in_tr)
             pred_v = model.predict(X_val_eval)
             v_acc = accuracy_score(y_in_val, pred_v) * 100
-            inner_val_acc[name] = v_acc
+            return v_acc
+
+        best_params, inner_val_acc = tune_models(candidate_models, _inner_val_score, higher_is_better=True)
 
         winner_name = max(inner_val_acc, key=inner_val_acc.get)
         print(f"   🏆 Inner Validation Winner: {winner_name} (Inner Val Acc: {inner_val_acc[winner_name]:.2f}%)")
+        print(f"   🔧 Tuned Hyperparameters ({winner_name}): {best_params.get(winner_name) or 'default'}")
 
         # ---------------------------------------------------------------------
         # Retrain Winner บน Full Train Window (~725 วัน) และทดสอบ OOS ครั้งเดียว
@@ -161,7 +164,7 @@ def run_next_day_direction_walk_forward_pipeline(ticker: str, full_csv: str, tic
         X_tr_full_scaled = scaler_full.fit_transform(X_tr_full.values)
         X_te_full_scaled = scaler_full.transform(X_te_full.values)
 
-        full_models = get_next_day_direction_models(ticker=ticker, random_state=42 + f_idx)
+        full_models = apply_best_params(get_next_day_direction_models(ticker=ticker, random_state=42 + f_idx), best_params)
 
         for name, model in full_models.items():
             X_tr_fit = X_tr_full_scaled if name in ['ANN', 'SVM', 'LogisticRegression'] else X_tr_full.values
@@ -323,7 +326,8 @@ def run_next_day_direction_walk_forward_pipeline(ticker: str, full_csv: str, tic
         'scaler': scaler_full,
         'feature_columns': feature_cols,
         'winner_model_name': latest_winner_name,
-        'model': latest_winner_model
+        'model': latest_winner_model,
+        'hyperparameters': best_params.get(latest_winner_name, {})
     }, save_path)
     print(f"\n 💾 Saved Latest Production Model Artifact ({latest_winner_name} from Fold 3) to: {save_path}\n")
 

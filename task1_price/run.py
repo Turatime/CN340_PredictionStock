@@ -36,6 +36,7 @@ if PROJECT_ROOT not in sys.path:
 
 from features import build_features, get_feature_columns
 from models import get_task1_models
+from model_tuning import tune_models, apply_best_params
 from visualization import plot_actual_vs_pred_price, plot_rfe_importance_efficiency, plot_model_comparison
 from backtest import analyze_price_errors_for_ticker
 
@@ -144,9 +145,8 @@ def run_task1_full_pipeline(ticker: str, full_csv: str = None, tick_size: float 
         X_in_val_scaled = inner_scaler.transform(X_in_val)
 
         models_dict = get_task1_models(ticker=ticker, random_state=42 + f_idx)
-        inner_val_rmse = {}
-
-        for name, model in models_dict.items():
+        # จูน Hyperparameter ของทุกโมเดลบน Inner Validation (Search Space อยู่ใน model_tuning.py)
+        def _inner_val_score(name, model):
             X_tr = X_in_tr_scaled if name in ['ANN', 'SVM', 'Ridge'] else X_in_tr
             X_v = X_in_val_scaled if name in ['ANN', 'SVM', 'Ridge'] else X_in_val
 
@@ -154,11 +154,14 @@ def run_task1_full_pipeline(ticker: str, full_csv: str = None, tick_size: float 
             pred_v_ret = model.predict(X_v)
             pred_v_price = close_prev_in_val * (1.0 + pred_v_ret)
             val_rmse = np.sqrt(mean_squared_error(y_in_val_price, pred_v_price))
-            inner_val_rmse[name] = round(val_rmse, 4)
+            return round(val_rmse, 4)
+
+        best_params, inner_val_rmse = tune_models(models_dict, _inner_val_score, higher_is_better=False)
 
         # เลือกรุ่นที่ทำคะแนนได้ดีที่สุดบน Inner Val
         winner_name = min(inner_val_rmse, key=inner_val_rmse.get)
         print(f"   🏆 Inner Validation Winner: {winner_name} (Inner Val RMSE: {inner_val_rmse[winner_name]:.4f} THB)")
+        print(f"   🔧 Tuned Hyperparameters ({winner_name}): {best_params.get(winner_name) or 'default'}")
 
         # 🔒 ขั้นตอน B: Retrain Winner Model บน Full Train Window (~725 วัน)
         X_full_tr = df_tr_window[feature_cols].values
@@ -178,7 +181,7 @@ def run_task1_full_pipeline(ticker: str, full_csv: str = None, tick_size: float 
         winner_pred_price = None
         winner_pred_ret = None
 
-        for name, model in get_task1_models(ticker=ticker, random_state=42 + f_idx).items():
+        for name, model in apply_best_params(get_task1_models(ticker=ticker, random_state=42 + f_idx), best_params).items():
             X_tr_fit = X_full_tr_scaled if name in ['ANN', 'SVM', 'Ridge'] else X_full_tr
             X_te_eval = X_te_scaled if name in ['ANN', 'SVM', 'Ridge'] else X_te
 
@@ -203,6 +206,7 @@ def run_task1_full_pipeline(ticker: str, full_csv: str = None, tick_size: float 
                         'feature_columns': feature_cols,
                         'ticker': ticker,
                         'fold': 3,
+                        'hyperparameters': best_params.get(winner_name, {}),
                         'training_window': '2023-2025'
                     }
 

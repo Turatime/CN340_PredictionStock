@@ -57,18 +57,18 @@
 ### 🔹 หุ้น ADVANC (Out-of-Sample รวม 650 วันเทรด: 2024 - 2026)
 | Fold / ช่วงเวลา | สภาวะตลาด | โมเดลผู้ชนะ (Inner Val) | Test Acc (%) | F1-Score (%) | Precision (%) | Recall (%) | Naive Majority (%) |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Fold 1 (2024)** | Recovery & Inflation Shock | 🏆 RandomForest | **74.90%** | **59.60%** | 63.38% | 56.25% | 67.08% |
-| **Fold 2 (2025)** | Bear to Bull Transition | 🏆 XGBoost | **60.33%** | **47.83%** | 56.41% | 41.51% | 56.20% |
-| **Fold 3 (2026)** | High Interest & Late Bull | 🏆 LogisticRegression | **62.42%** | **55.07%** | 61.29% | 50.00% | 53.94% |
-| **⭐ Mean ± Std** | **ภาพรวม 3 สภาวะตลาด** | **Adaptive Winner** | **65.88 ± 7.88%** | **54.17%** | **60.36%** | **49.25%** | **59.07%** |
+| **Fold 1 (2024)** | Recovery & Inflation Shock | 🏆 XGBoost | **75.31%** | **58.90%** | 65.15% | 53.75% | 67.08% |
+| **Fold 2 (2025)** | Bear to Bull Transition | 🏆 XGBoost | **61.98%** | **50.00%** | 58.97% | 43.40% | 56.20% |
+| **Fold 3 (2026)** | High Interest & Late Bull | 🏆 CatBoost | **66.67%** | **60.43%** | 66.67% | 55.26% | 53.94% |
+| **⭐ Mean ± Std** | **ภาพรวม 3 สภาวะตลาด** | **Adaptive Winner** | **67.99 ± 6.76%** | **56.45%** | **63.60%** | **50.80%** | **59.07%** |
 
 ### 🔹 หุ้น KBANK (Out-of-Sample รวม 650 วันเทรด: 2024 - 2026)
 | Fold / ช่วงเวลา | สภาวะตลาด | โมเดลผู้ชนะ (Inner Val) | Test Acc (%) | F1-Score (%) | Precision (%) | Recall (%) | Naive Majority (%) |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Fold 1 (2024)** | Recovery & Inflation Shock | 🏆 XGBoost | **78.19%** | **70.06%** | 67.39% | 72.94% | 65.02% |
-| **Fold 2 (2025)** | Bear to Bull Transition | 🏆 XGBoost | **60.74%** | **48.65%** | 59.21% | 41.28% | 54.96% |
-| **Fold 3 (2026)** | High Interest & Late Bull | 🏆 CatBoost | **67.88%** | **58.27%** | 72.55% | 48.68% | 53.94% |
-| **⭐ Mean ± Std** | **ภาพรวม 3 สภาวะตลาด** | **Adaptive Winner** | **68.94 ± 8.77%** | **58.99%** | **66.38%** | **54.30%** | **57.97%** |
+| **Fold 1 (2024)** | Recovery & Inflation Shock | 🏆 StackingEnsemble | **79.01%** | **68.32%** | 72.37% | 64.71% | 65.02% |
+| **Fold 2 (2025)** | Bear to Bull Transition | 🏆 StackingEnsemble | **65.70%** | **51.46%** | 70.97% | 40.37% | 54.96% |
+| **Fold 3 (2026)** | High Interest & Late Bull | 🏆 RandomForest | **67.27%** | **56.45%** | 72.92% | 46.05% | 53.94% |
+| **⭐ Mean ± Std** | **ภาพรวม 3 สภาวะตลาด** | **Adaptive Winner** | **70.66 ± 7.27%** | **58.75%** | **72.08%** | **50.38%** | **57.97%** |
 
 ---
 

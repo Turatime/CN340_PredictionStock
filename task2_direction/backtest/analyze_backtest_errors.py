@@ -235,7 +235,7 @@ def analyze_direction_errors_for_ticker(ticker: str, test_csv: str = None, oos_d
     # ห้ามใช้ Intraday_Return_% (Open -> Price_1600) เพราะเป็นช่วงเวลาที่ต่างกันคนละช่วงกับสถานะที่ถือ
     actual_returns = report_df['Actual_Return_%'].values if 'Actual_Return_%' in report_df.columns else np.zeros(total_days)
 
-    print(f"\n💰 QUANTITATIVE BREAK-EVEN, COMMISSION & MAX DRAWDOWN (MDD) SIMULATION:")
+    print(f"\n💰 QUANTITATIVE BREAK-EVEN, COMMISSION & MAX DRAWDOWN (MDD) SIMULATION — LONG-ONLY (บัญชีเงินสด SET ไม่อนุญาต Short):")
     print(f"  (Commission: 0.157% + VAT 7% = 0.168% per side | Round-Trip = {comm_pct_roundtrip:.3f}% | Slippage = 1 Tick ตามตาราง SET รายวัน = เฉลี่ย {slippage_pct:.3f}%))")
     print(f"  (Portfolio Capital Assumption = 100,000 THB | Execution: 16:00 -> 16:30 ATC)")
     print(f"  --------------------------------------------------------------------------------------------------------------------------------------")
@@ -243,13 +243,13 @@ def analyze_direction_errors_for_ticker(ticker: str, test_csv: str = None, oos_d
     print(f"  --------------------------------------------------------------------------------------------------------------------------------------")
 
     for conf_thresh in [0.50, 0.55, 0.60, 0.65]:
-        mask = (confidence_score >= conf_thresh)
+        # Long-Only: เปิดสถานะเฉพาะวันที่ทาย Up ด้วยความมั่นใจถึงเกณฑ์ (บัญชีเงินสด SET ไม่อนุญาต Short)
+        mask = (confidence_score >= conf_thresh) & (pred_dir == 1)
         n_trades = int(mask.sum())
         skipped = total_days - n_trades
         if n_trades > 0:
             trade_dir = np.zeros(total_days)
-            trade_dir[mask & (pred_dir == 1)] = 1.0
-            trade_dir[mask & (pred_dir == 0)] = -1.0
+            trade_dir[mask] = 1.0
 
             gross_trade_returns = trade_dir * actual_returns
             net_trade_returns = gross_trade_returns - (total_friction_pct * (trade_dir != 0))
@@ -267,7 +267,7 @@ def analyze_direction_errors_for_ticker(ticker: str, test_csv: str = None, oos_d
             sub_y_pred = pred_dir[mask]
             win_rate = accuracy_score(sub_y_true, sub_y_pred) * 100.0
 
-            label = f"Confidence >= {int(conf_thresh*100)}%" if conf_thresh > 0.50 else "All Days (>= 50%)"
+            label = f"Up & Conf >= {int(conf_thresh*100)}%" if conf_thresh > 0.50 else "All Up (>= 50%)"
             status = "❌ Broker Churn" if net_pnl <= 0 else "✅ Crushes Break-Even! 🚀"
             print(f"  {label:20s} | {n_trades:4d}   | {skipped:4d}    | {win_rate:6.2f}%  | {net_ret_pct:+12.2f}% | {net_pnl:+11,.0f} ฿ | {max_drawdown_pct:16.2f}% | {total_fees:13,.0f} ฿ | {status}")
     print(f"  --------------------------------------------------------------------------------------------------------------------------------------")

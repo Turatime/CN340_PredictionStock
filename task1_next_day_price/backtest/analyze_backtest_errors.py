@@ -213,7 +213,7 @@ def analyze_next_day_errors_for_ticker(ticker: str, test_csv: str = None, output
     total_friction_pct = comm_pct_roundtrip + slippage_pct
     initial_capital = 100_000
 
-    print(f"\n💰 QUANTITATIVE BREAK-EVEN, COMMISSION & MAX DRAWDOWN (MDD) SIMULATION:")
+    print(f"\n💰 QUANTITATIVE BREAK-EVEN, COMMISSION & MAX DRAWDOWN (MDD) SIMULATION — LONG-ONLY (บัญชีเงินสด SET ไม่อนุญาต Short):")
     print(f"  (Commission: 0.157% + VAT 7% = 0.168% per side | Round-Trip = {comm_pct_roundtrip:.3f}% | Slippage = 1 Tick ตามตาราง SET รายวัน = เฉลี่ย {slippage_pct:.3f}%))")
     print(f"  (Portfolio Capital Assumption = 100,000 THB | Execution: Overnight Hold (Close_t -> Close_t+1))")
     print(f"  --------------------------------------------------------------------------------------------------------------------------------------")
@@ -224,7 +224,8 @@ def analyze_next_day_errors_for_ticker(ticker: str, test_csv: str = None, output
     pred_returns = report_df['Pred_Return_%']
 
     for hurdle in [0.0, 0.3, 0.5, 0.7, 1.0]:
-        mask = (np.abs(pred_returns) >= hurdle)
+        # Long-Only: เปิดสถานะเฉพาะวันที่คาดว่าราคาขึ้นเกิน Hurdle (บัญชีเงินสด SET ไม่อนุญาต Short)
+        mask = (np.abs(pred_returns) >= hurdle) & (pred_returns > 0)
         n_trades = int(mask.sum())
         skipped = total_days - n_trades
 
@@ -248,7 +249,7 @@ def analyze_next_day_errors_for_ticker(ticker: str, test_csv: str = None, output
             win_rate = accuracy_score(sub_act_dir, sub_pred_dir) * 100.0
 
             status = "❌ Broker Wins (High Churn)" if net_pnl <= 0 else "✅ Crushes Break-Even! 🚀"
-            label = f"|ΔP%| >= {hurdle:.1f}%" if hurdle > 0.0 else "All Days (0.0%)"
+            label = f"|ΔP%| >= {hurdle:.1f}%" if hurdle > 0.0 else "All Up (0.0%)"
 
             print(f"  {label:13s} | {n_trades:4d}   | {skipped:4d}    | {win_rate:6.2f}%  | {net_ret_pct:+12.2f}% | {net_pnl:+11,.0f} ฿ | {max_drawdown_pct:16.2f}% | {total_fees_paid:13,.0f} ฿ | {status}")
 

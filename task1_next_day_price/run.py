@@ -34,6 +34,7 @@ from features.task_features import (
     build_next_day_features, get_feature_columns, export_feature_data_dictionary
 )
 from models.model_factory import get_next_day_models
+from model_tuning import tune_models, apply_best_params
 from visualization.visualize import (
     plot_actual_vs_pred_price_next_day,
     plot_rfe_importance_efficiency,
@@ -137,9 +138,8 @@ def run_next_day_price_walk_forward_pipeline(ticker: str, full_csv: str, tick_si
         X_in_val_scaled = scaler_inner.transform(X_in_val.values)
 
         candidate_models = get_next_day_models(ticker=ticker, random_state=42 + f_idx)
-        inner_val_rmse = {}
-
-        for name, model in candidate_models.items():
+        # จูน Hyperparameter ของทุกโมเดลบน Inner Validation (Search Space อยู่ใน model_tuning.py)
+        def _inner_val_score(name, model):
             X_tr_fit = X_in_tr_scaled if name in ['ANN', 'SVM', 'Ridge'] else X_in_tr.values
             X_val_eval = X_in_val_scaled if name in ['ANN', 'SVM', 'Ridge'] else X_in_val.values
 
@@ -148,10 +148,13 @@ def run_next_day_price_walk_forward_pipeline(ticker: str, full_csv: str, tick_si
             pred_v_price = close_in_val * (1.0 + pred_v_ret)
 
             v_rmse = np.sqrt(mean_squared_error(y_in_val_price, pred_v_price))
-            inner_val_rmse[name] = v_rmse
+            return v_rmse
+
+        best_params, inner_val_rmse = tune_models(candidate_models, _inner_val_score, higher_is_better=False)
 
         winner_name = min(inner_val_rmse, key=inner_val_rmse.get)
         print(f"   🏆 Inner Validation Winner: {winner_name} (Inner Val RMSE: {inner_val_rmse[winner_name]:.4f} THB)")
+        print(f"   🔧 Tuned Hyperparameters ({winner_name}): {best_params.get(winner_name) or 'default'}")
 
         # ---------------------------------------------------------------------
         # Retrain Winner บน Full Train Window (~725 วัน) และทดสอบ OOS ครั้งเดียว
@@ -167,7 +170,7 @@ def run_next_day_price_walk_forward_pipeline(ticker: str, full_csv: str, tick_si
         X_tr_full_scaled = scaler_full.fit_transform(X_tr_full.values)
         X_te_full_scaled = scaler_full.transform(X_te_full.values)
 
-        full_models = get_next_day_models(ticker=ticker, random_state=42 + f_idx)
+        full_models = apply_best_params(get_next_day_models(ticker=ticker, random_state=42 + f_idx), best_params)
 
         for name, model in full_models.items():
             X_tr_fit = X_tr_full_scaled if name in ['ANN', 'SVM', 'Ridge'] else X_tr_full.values
@@ -194,7 +197,8 @@ def run_next_day_price_walk_forward_pipeline(ticker: str, full_csv: str, tick_si
                 'scaler': scaler_full,
                 'feature_columns': feature_cols,
                 'winner_model_name': winner_name,
-                'model': winner_model
+                'model': winner_model,
+                'hyperparameters': best_params.get(winner_name, {})
             }
 
         t_rmse = np.sqrt(mean_squared_error(y_te_price, winner_pred_price))

@@ -123,22 +123,28 @@ python3 feature_selection/select_features.py --stability  # รันซ้ำ�
 
 ตัวเลขทั้งหมดคำนวณจาก `task*/backtest/error_analysis_*.csv` ของแต่ละเวอร์ชัน (Pooled ทั้ง 3 Folds):
 
-| Task | หุ้น | ตัวชี้วัด | ฟีเจอร์เต็ม (13–32) | ล็อก 4 ตัว (เวอร์ชันก่อน) | **Min Loss (ปัจจุบัน)** |
-| :--- | :--- | :--- | :---: | :---: | :---: |
-| Same-Day Price (T1) | ADVANC | Return MAE / R² / Dir Acc | 0.877% / 0.206 / 62.3% | 0.853% / 0.208 / 59.4% | **0.860% / 0.203 / 62.5%** |
-| Same-Day Price (T1) | KBANK | Return MAE / R² / Dir Acc | 0.730% / 0.342 / 65.9% | 0.719% / 0.344 / 69.5% | **0.717% / 0.346 / 70.9%** |
-| Next-Day Price (T1) | ADVANC | Return MAE / R² vs 0 | 0.977% / -0.013 | 0.984% / -0.023 | **0.978% / -0.019** |
-| Next-Day Price (T1) | KBANK | Return MAE / R² vs 0 | 0.872% / -0.007 | 0.866% / -0.014 | **0.854% / +0.003** |
-| Same-Day Direction (T2) | ADVANC | Acc / Bal Acc / F1 | 67.5% / 64.1% / 53.6% | 65.7% / 62.5% / 52.0% | **66.3% / 63.4% / 53.7%** |
-| Same-Day Direction (T2) | KBANK | Acc / Bal Acc / F1 | 65.2% / 63.8% / 57.0% | 69.4% / 67.5% / 60.6% | **69.1% / 66.8% / 58.9%** |
-| Next-Day Direction (T2) | ADVANC | Acc / Bal Acc / F1 / AUC | 58.4% / 50.4% / 15.1% / 0.522 | 56.9% / 48.4% / 8.5% / 0.519 | **56.9% / 49.8% / 20.5% / 0.483** |
-| Next-Day Direction (T2) | KBANK | Acc / Bal Acc / F1 / AUC | 56.6% / 51.2% / 26.9% / 0.481 | 56.9% / 50.2% / 16.7% / 0.513 | **58.9% / 53.1% / 27.6% / 0.524** |
-| Same-Day Even/Odd (T3) | ADVANC | Acc / Bal Acc | 51.4% / 49.2% | 54.6% / 51.6% | **54.3% / 51.7%** |
-| Same-Day Even/Odd (T3) | KBANK | Acc / Bal Acc | 48.0% / 48.9% | 45.5% / 45.3% | **45.5% / 45.3%** |
-| Next-Day Even/Odd (T3) | ADVANC | Acc / Bal Acc | 52.1% / 50.7% | 54.7% / 52.3% | **54.2% / 52.3%** |
-| Next-Day Even/Odd (T3) | KBANK | Acc / Bal Acc | 50.1% / 51.1% | 47.5% / 47.4% | **48.8% / 48.8%** |
+| Task | หุ้น | ตัวชี้วัด | ฟีเจอร์เต็ม (13–32) | ล็อก 4 ตัว | Min Loss (ก่อนจูน) | **Min Loss + จูน (ปัจจุบัน)** |
+| :--- | :--- | :--- | :---: | :---: | :---: | :---: |
+| Same-Day Price (T1) | ADVANC | Return MAE / R² vs 0 / Dir Acc | 0.877% / 0.206 / 62.3% | 0.853% / 0.208 / 59.4% | 0.860% / 0.203 / 62.5% | **0.849% / 0.214 / 57.5%** |
+| Same-Day Price (T1) | KBANK | Return MAE / R² vs 0 / Dir Acc | 0.730% / 0.342 / 65.8% | 0.719% / 0.344 / 69.5% | 0.717% / 0.346 / 70.9% | **0.717% / 0.339 / 71.1%** |
+| Next-Day Price (T1) | ADVANC | Return MAE / R² vs 0 | 0.977% / -0.013 | 0.984% / -0.023 | 0.978% / -0.018 | **0.953% / +0.000** |
+| Next-Day Price (T1) | KBANK | Return MAE / R² vs 0 | 0.872% / -0.007 | 0.866% / -0.014 | 0.854% / +0.003 | **0.870% / -0.024** |
+| Same-Day Direction (T2) | ADVANC | Acc / Bal Acc / F1 | 67.5% / 64.1% / 53.6% | 65.7% / 62.5% / 52.0% | 66.3% / 63.4% / 53.7% | **68.2% / 65.2% / 55.9%** |
+| Same-Day Direction (T2) | KBANK | Acc / Bal Acc / F1 | 65.2% / 63.8% / 57.0% | 69.4% / 67.5% / 60.6% | 69.1% / 66.8% / 58.9% | **71.1% / 68.0% / 58.8%** |
+| Next-Day Direction (T2) | ADVANC | Acc / Bal Acc / F1 / AUC | 58.4% / 50.4% / 15.1% / 0.522 | 56.9% / 48.4% / 8.5% / 0.519 | 56.9% / 49.8% / 20.4% / 0.483 | **58.1% / 50.6% / 19.5% / 0.514** |
+| Next-Day Direction (T2) | KBANK | Acc / Bal Acc / F1 / AUC | 56.5% / 51.2% / 26.9% / 0.481 | 56.9% / 50.2% / 16.7% / 0.513 | 58.9% / 53.1% / 27.6% / 0.524 | **58.1% / 51.6% / 20.9% / 0.526** |
+| Same-Day Even/Odd (T3) | ADVANC | Acc / Bal Acc | 51.4% / 49.2% | 54.6% / 51.6% | 54.3% / 51.7% | **50.5% / 48.4%** |
+| Same-Day Even/Odd (T3) | KBANK | Acc / Bal Acc | 48.0% / 48.9% | 45.5% / 45.3% | 45.5% / 45.3% | **44.6% / 44.9%** |
+| Next-Day Even/Odd (T3) | ADVANC | Acc / Bal Acc | 52.1% / 50.7% | 54.7% / 52.3% | 54.2% / 52.3% | **53.0% / 50.3%** |
+| Next-Day Even/Odd (T3) | KBANK | Acc / Bal Acc | 50.1% / 51.1% | 47.5% / 47.4% | 48.8% / 48.8% | **48.8% / 49.1%** |
 
-(Same-Day T3 KBANK ได้ชุดฟีเจอร์เดียวกับเวอร์ชัน 4 ตัว ผลจึงเท่ากัน)
+(Same-Day T3 KBANK ได้ชุดฟีเจอร์เดียวกับเวอร์ชัน 4 ตัว คอลัมน์นั้นจึงเท่ากันก่อนจูน)
+
+### การจูน Hyperparameter ([`model_tuning.py`](model_tuning.py))
+* จูนบน Inner Validation เดิมของแต่ละ Fold (80% แรกของ Train Window เป็น Inner Train, 20% หลังเป็น Inner Val, เว้น Embargo 5 วัน) ด้วยเกณฑ์เดียวกับที่ใช้เลือกโมเดล (Accuracy สำหรับ Classification, Price RMSE สำหรับ Regression) แล้วค่อย Retrain บน Train Window เต็มด้วยค่าที่ได้ **ไม่แตะข้อมูล Test**
+* Search Space ของโมเดล Tree มีแต่ตัวเลือกที่ถูกจำกัดความซับซ้อน (RandomForest ลึก 3–5 และ ≥ 20 ตัวอย่างต่อ Leaf; CatBoost/XGBoost ลึก 2–3 พร้อม L2) เพื่อลด Overfitting โมเดลเชิงเส้น/Kernel/ANN จูนค่า Regularization (C, alpha)
+* ค่าที่ได้ของโมเดล Fold 3 ถูกบันทึกใน `hyperparameters` ของไฟล์โมเดลใน `models/`
+* **ผล:** Same-Day Direction ดีขึ้นชัดเจน (ADVANC 66.3% → 68.2%, KBANK 69.1% → 71.1%) ส่วน Task อื่นเปลี่ยนในระดับ Noise บางตัวดีขึ้น บางตัวแย่ลง (เช่น Same-Day Price ADVANC Dir Acc 62.5% → 57.5% แม้ MAE ดีขึ้น เพราะ Ridge alpha=100 ถูกเลือกจาก RMSE) — ไม่ได้เลือกเวอร์ชันตามผล Test
 
 ---
 
@@ -150,8 +156,8 @@ python3 feature_selection/select_features.py --stability  # รันซ้ำ�
 | Same-Row Leakage (Same-Day) | เปลี่ยน Close/High/Low/Volume ของวันที่ทำนาย แล้วดูว่าฟีเจอร์วันนั้นเปลี่ยนไหม | ✅ ไม่เปลี่ยน (ใช้แค่ Open ของวันนั้น = Strategy Leakage ที่ระบุไว้แล้ว) |
 | Normalization | `StandardScaler` fit เฉพาะ Train ของแต่ละ Fold, ใช้เฉพาะ ANN/SVM/LogReg/Ridge; paper trader ใช้ชุดโมเดลเดียวกัน | ✅ ถูกต้อง |
 | Feature Selection | ใช้เฉพาะ Fold 1 Train (≤ 2023-12-31 ตัด Embargo 5 วัน) | ✅ ไม่แตะ Test |
-| Overfitting | เทียบ Train vs Test ของโมเดล Fold 3 ที่ใช้จริง | ⚠️ โมเดลเชิงเส้นช่องว่างเล็ก แต่ Tree ช่องว่างใหญ่: Next-Day Direction KBANK CatBoost 81.7% → 53.0%, ADVANC RandomForest 68.3% → 51.2%, Same-Day Direction KBANK CatBoost 80.5% → 67.9% |
-| Break-Even / Slippage | Slippage 1 Tick ตามตาราง SET รายวัน (0.25–0.50%/วัน) + ค่าคอม 0.336% | ✅ ต้นทุนเฉลี่ย 0.68% (ADVANC) / 0.70% (KBANK) ต่อรอบ; Next-Day ทุก Task ขาดทุนหลังหักต้นทุน |
+| Overfitting | เทียบ Train vs Test ของโมเดล Fold 3 ที่ใช้จริง | 🟡 ก่อนจูน Tree มีช่องว่างใหญ่ (Next-Day Direction KBANK CatBoost 81.7% → 53.0%) หลังจำกัดความซับซ้อน + จูน ช่องว่างสูงสุดลดจาก 28.7 เหลือ 16.4 จุด; Next-Day Direction เหลือ 7.5–11.0 จุด; ที่ยังสูงคือ Same-Day Even/Odd ADVANC (SVM 63.6% → 47.3%) และ Next-Day Price ADVANC (RF Dir Acc 53.8% → 37.8%) ซึ่งเป็น Task ที่ไม่มีสัญญาณอยู่แล้ว |
+| Break-Even / Slippage | Slippage 1 Tick ตามตาราง SET รายวัน (0.25–0.50%/วัน) + ค่าคอม 0.336%, จำลองแบบ Long-Only ตามบัญชีเงินสด SET | ✅ ต้นทุนเฉลี่ย 0.68% (ADVANC) / 0.70% (KBANK) ต่อรอบ; Next-Day ขาดทุนเฉลี่ย -0.4% ถึง -0.6% ต่อเทรด (มีจุดกำไรเดียวคือ Next-Day Price ADVANC ที่ Hurdle ≥ 0.5% ซึ่งมีแค่ 4 เทรด ไม่มีนัยสำคัญ) |
 
 > **หมายเหตุเรื่อง Tick Size ของฟีเจอร์:** ฟีเจอร์ `Tick_Spread` ใช้ Tick คงที่ (ADVANC 0.50 / KBANK 1.00) ให้ตรงกับ `task*/run.py` และ paper trader (แก้ให้ใช้ค่าเดียวกันแล้ว) เวอร์ชันก่อนหน้าของสคริปต์คัดเลือกใช้ค่าสลับกัน ทำให้ชุดฟีเจอร์ Next-Day Even/Odd เปลี่ยนไปเมื่อแก้ ซึ่งยืนยันว่า Task นี้ไม่มีสัญญาณจริง ชุดฟีเจอร์จึงอ่อนไหวต่อการเปลี่ยนแปลงเล็กน้อย
 
@@ -159,7 +165,7 @@ python3 feature_selection/select_features.py --stability  # รันซ้ำ�
 
 ## 💡 7. ข้อสรุปที่ตรงไปตรงมา
 
-1. **การคัดฟีเจอร์ไม่ได้ทำให้ผลดีขึ้นทุก Task:** Same-Day Direction ADVANC ยังต่ำกว่าชุดเต็มเล็กน้อย (66.3% vs 67.5%) ส่วน KBANK ดีขึ้นชัดเจน (69.1% vs 65.2%) และ Same-Day Even/Odd KBANK แย่ลง (45.5% vs 48.0%)
-2. **การล็อก 4 ตัวทำให้ Next-Day Direction แย่ลง:** F1 ตกเหลือ 8.5% (ADVANC) และ 16.7% (KBANK) เพราะโมเดลแทบไม่ทาย Up การใช้จุด Min Loss กู้กลับมาเป็น 20.5% / 27.6%
-3. **Next-Day ยังไม่มี Edge เหนือตลาด ไม่ว่าจะเลือกฟีเจอร์แบบไหน:** Balanced Accuracy 48.8–53.1%, AUC 0.47–0.52, Return R² ≈ 0 สอดคล้องกับ Weak-form EMH ระบบ Paper Trading จึงยังต้องใช้ Hurdle Gate ≥ 0.80% เพื่อ HOLD เงินสด
+1. **การคัดฟีเจอร์และการจูนไม่ได้ทำให้ผลดีขึ้นทุก Task:** Same-Day Direction ดีขึ้นกว่าชุดเต็ม (ADVANC 68.2% vs 67.5%, KBANK 71.1% vs 65.2%) แต่ Same-Day Even/Odd KBANK แย่ลง (44.6% vs 48.0%) และ Same-Day Price ADVANC Dir Acc ลดลง (57.5% vs 62.3%)
+2. **การล็อก 4 ตัวทำให้ Next-Day Direction แย่ลง:** F1 ตกเหลือ 8.5% (ADVANC) และ 16.7% (KBANK) เพราะโมเดลแทบไม่ทาย Up การใช้จุด Min Loss + จูน ได้ 19.5% / 20.9%
+3. **Next-Day ยังไม่มี Edge เหนือตลาด ไม่ว่าจะเลือกฟีเจอร์หรือจูนแบบไหน:** Balanced Accuracy 49.1–51.7%, AUC 0.48–0.53, Return R² ≈ 0 สอดคล้องกับ Weak-form EMH ระบบ Paper Trading จึงยังต้องใช้ Hurdle Gate ≥ 0.80% เพื่อ HOLD เงินสด
 4. **ไม่มี Data Leakage จากการคัดเลือก:** ใช้แค่ Fold 1 Train (≤ 2023-12-31 ตัด Embargo) แต่ข้อจำกัดคือฟีเจอร์ชุดเดียวกันถูกใช้กับ Fold 2 และ 3 ด้วย (Fold 2/3 Train ซ้อนกับช่วงที่ใช้คัดเลือก ซึ่งไม่ใช่ Leakage เพราะเป็นข้อมูล Train ทั้งหมด)

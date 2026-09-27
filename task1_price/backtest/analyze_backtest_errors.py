@@ -238,7 +238,7 @@ def analyze_price_errors_for_ticker(ticker: str, test_csv: str = None, oos_df: p
     # ห้ามใช้ Intraday_Return_% (Open -> Price_1600) เพราะเป็นช่วงเวลาที่ต่างกันคนละช่วงกับสถานะที่ถือ
     actual_returns = report_df['Actual_Return_%'].values if 'Actual_Return_%' in report_df.columns else ((y_test_price - close_prev_test) / close_prev_test * 100.0)
 
-    print(f"\n💰 QUANTITATIVE BREAK-EVEN, COMMISSION & MAX DRAWDOWN (MDD) SIMULATION:")
+    print(f"\n💰 QUANTITATIVE BREAK-EVEN, COMMISSION & MAX DRAWDOWN (MDD) SIMULATION — LONG-ONLY (บัญชีเงินสด SET ไม่อนุญาต Short):")
     print(f"  (Commission: 0.157% + VAT 7% = 0.168% per side | Round-Trip = {comm_pct_roundtrip:.3f}% | Slippage = 1 Tick ตามตาราง SET รายวัน = เฉลี่ย {slippage_pct:.3f}%))")
     print(f"  (Portfolio Capital Assumption = 100,000 THB | Execution: 16:00 -> 16:30 ATC)")
     print(f"  --------------------------------------------------------------------------------------------------------------------------------------")
@@ -247,13 +247,13 @@ def analyze_price_errors_for_ticker(ticker: str, test_csv: str = None, oos_df: p
 
     pred_ret_val = report_df['Pred_Return_%'].values
     for hurdle in [0.0, 0.2, 0.4, 0.6, 0.8]:
-        active_mask = (np.abs(pred_ret_val) >= hurdle)
+        # Long-Only: เปิดสถานะเฉพาะวันที่คาดว่าราคาขึ้นเกิน Hurdle (บัญชีเงินสด SET ไม่อนุญาต Short)
+        active_mask = (np.abs(pred_ret_val) >= hurdle) & (pred_ret_val > 0)
         n_trades = int(active_mask.sum())
         skipped = total_days - n_trades
         if n_trades > 0:
             trade_dir = np.zeros(total_days)
             trade_dir[active_mask & (pred_ret_val > 0)] = 1.0
-            trade_dir[active_mask & (pred_ret_val < 0)] = -1.0
 
             gross_trade_returns = trade_dir * actual_returns
             net_trade_returns = gross_trade_returns - (total_friction_pct * (trade_dir != 0))
@@ -271,7 +271,7 @@ def analyze_price_errors_for_ticker(ticker: str, test_csv: str = None, oos_df: p
             sub_pred_dir = pred_dir[active_mask]
             win_rate = accuracy_score(sub_act_dir, sub_pred_dir) * 100.0
 
-            label = f"|ΔP%| >= {hurdle:.1f}%" if hurdle > 0.0 else "All Days (>= 0.0%)"
+            label = f"|ΔP%| >= {hurdle:.1f}%" if hurdle > 0.0 else "All Up (>= 0.0%)"
             status = "❌ Broker Churn" if net_pnl <= 0 else "✅ Crushes Break-Even! 🚀"
             print(f"  {label:18s} | {n_trades:4d}   | {skipped:4d}    | {win_rate:6.2f}%  | {net_ret_pct:+12.2f}% | {net_pnl:+11,.0f} ฿ | {max_drawdown_pct:16.2f}% | {total_fees:13,.0f} ฿ | {status}")
     print(f"  --------------------------------------------------------------------------------------------------------------------------------------")

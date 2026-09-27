@@ -44,19 +44,19 @@
 | Fold / ช่วงเวลา | สภาวะตลาด | โมเดลผู้ชนะ (Inner Val) | Test Acc (%) | F1-Score (%) | Precision (%) | Recall (%) | Naive Majority (%) |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
 | **Fold 1 (2024)** | Recovery & Inflation Shock | 🏆 LogisticRegression | **62.55%** | **33.58%** | 39.66% | 29.11% | 67.49% |
-| **Fold 2 (2025)** | Bear to Bull Transition | 🏆 SVM | **54.96%** | **11.38%** | 43.75% | 6.54% | 55.79% |
-| **Fold 3 (2026)** | High Interest & Late Bull | 🏆 RandomForest | **51.22%** | **13.04%** | 35.29% | 8.00% | 54.27% |
-| **⭐ Mean ± Std** | **ภาพรวม 3 สภาวะตลาด** | **Adaptive Winner** | **56.24 ± 5.77%** | **19.33%** | **39.57%** | **14.55%** | **59.18%** |
+| **Fold 2 (2025)** | Bear to Bull Transition | 🏆 LogisticRegression | **56.20%** | **8.62%** | 55.56% | 4.67% | 55.79% |
+| **Fold 3 (2026)** | High Interest & Late Bull | 🏆 CatBoost | **54.27%** | **11.76%** | 50.00% | 6.67% | 54.27% |
+| **⭐ Mean ± Std** | **ภาพรวม 3 สภาวะตลาด** | **Adaptive Winner** | **57.67 ± 4.33%** | **17.99%** | **48.40%** | **13.48%** | **59.18%** |
 
 ### 🔹 หุ้น KBANK (Out-of-Sample รวม 649 วันเทรด: 2024 - 2026)
 | Fold / ช่วงเวลา | สภาวะตลาด | โมเดลผู้ชนะ (Inner Val) | Test Acc (%) | F1-Score (%) | Precision (%) | Recall (%) | Naive Majority (%) |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Fold 1 (2024)** | Recovery & Inflation Shock | 🏆 RandomForest | **64.61%** | **27.12%** | 48.48% | 18.82% | 65.02% |
-| **Fold 2 (2025)** | Bear to Bull Transition | 🏆 CatBoost | **57.02%** | **27.78%** | 57.14% | 18.35% | 54.96% |
-| **Fold 3 (2026)** | High Interest & Late Bull | 🏆 CatBoost | **53.05%** | **28.04%** | 48.39% | 19.74% | 53.66% |
-| **⭐ Mean ± Std** | **ภาพรวม 3 สภาวะตลาด** | **Adaptive Winner** | **58.23 ± 5.87%** | **27.64%** | **51.34%** | **18.97%** | **57.88%** |
+| **Fold 1 (2024)** | Recovery & Inflation Shock | 🏆 CatBoost | **65.02%** | **23.42%** | 50.00% | 15.29% | 65.02% |
+| **Fold 2 (2025)** | Bear to Bull Transition | 🏆 RandomForest | **54.96%** | **6.84%** | 50.00% | 3.67% | 54.96% |
+| **Fold 3 (2026)** | High Interest & Late Bull | 🏆 LogisticRegression | **52.44%** | **32.76%** | 47.50% | 25.00% | 53.66% |
+| **⭐ Mean ± Std** | **ภาพรวม 3 สภาวะตลาด** | **Adaptive Winner** | **57.47 ± 6.66%** | **21.01%** | **49.17%** | **14.65%** | **57.88%** |
 
-> **💡 ข้อสังเกตเชิงปริมาณ:** ADVANC แพ้ Naive Majority ทั้ง 3 Folds ส่วน KBANK ชนะเฉพาะ Fold 2 (57.02% vs 54.96%) และแพ้ใน Fold 1 และ 3 — Balanced Accuracy รวม 49.8% (ADVANC) / 53.1% (KBANK) จึง **ไม่มี Statistical Edge ที่เชื่อถือได้** สำหรับการเทรดทุกวัน
+> **💡 ข้อสังเกตเชิงปริมาณ:** ทั้งสองหุ้นทาย Up เพียง 11–12% ของวัน ผลจึงเกือบเท่าการทายเสียงข้างมาก (ADVANC ชนะ Majority เล็กน้อยเฉพาะ Fold 2: 56.20% vs 55.79%; KBANK เท่ากับ Majority ใน Fold 1–2 และแพ้ใน Fold 3) Balanced Accuracy รวม 50.7% / 51.7% จึง **ไม่มี Statistical Edge ที่เชื่อถือได้**
 
 ---
 

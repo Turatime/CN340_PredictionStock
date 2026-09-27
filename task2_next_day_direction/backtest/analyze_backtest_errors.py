@@ -182,7 +182,7 @@ def analyze_next_day_direction_errors_for_ticker(ticker: str, test_csv: str = No
     total_friction_pct = comm_pct_roundtrip + slippage_pct
     actual_returns = report_df['Actual_Return_%'].values
 
-    print(f"\n💰 QUANTITATIVE BREAK-EVEN, COMMISSION & MAX DRAWDOWN (MDD) SIMULATION:")
+    print(f"\n💰 QUANTITATIVE BREAK-EVEN, COMMISSION & MAX DRAWDOWN (MDD) SIMULATION — LONG-ONLY (บัญชีเงินสด SET ไม่อนุญาต Short):")
     print(f"  (Commission: 0.157% + VAT 7% = 0.168% per side | Round-Trip = {comm_pct_roundtrip:.3f}% | Slippage = 1 Tick ตามตาราง SET รายวัน = เฉลี่ย {slippage_pct:.3f}%))")
     print(f"  (Portfolio Capital Assumption = 100,000 THB | Execution: Overnight Hold (Close_t -> Close_t+1))")
     print(f"  --------------------------------------------------------------------------------------------------------------------------------------")
@@ -193,15 +193,14 @@ def analyze_next_day_direction_errors_for_ticker(ticker: str, test_csv: str = No
     thresholds = [0.50, 0.53, 0.55, 0.58, 0.60]
     for th in thresholds:
         long_mask = prob_up >= th
-        short_mask = prob_up <= (1.0 - th)
-        active_mask = long_mask | short_mask
+        # Long-Only: บัญชีเงินสด SET ไม่อนุญาต Short จึงเปิดเฉพาะฝั่ง Long
+        active_mask = long_mask
         n_trades = int(active_mask.sum())
         skipped = total_days - n_trades
 
         if n_trades > 0:
             trade_dir = np.zeros(total_days)
             trade_dir[long_mask] = 1.0
-            trade_dir[short_mask] = -1.0
 
             gross_trade_returns = trade_dir * actual_returns
             net_trade_returns = gross_trade_returns - (total_friction_pct * active_mask)
@@ -221,7 +220,7 @@ def analyze_next_day_direction_errors_for_ticker(ticker: str, test_csv: str = No
             win_rate = accuracy_score(sub_act_dir, sub_pred_dir) * 100.0
 
             status = "❌ Broker Wins (High Churn)" if net_pnl <= 0 else "✅ Crushes Break-Even! 🚀"
-            label = f"P(Up) >= {th:.2f} / <= {1.0-th:.2f}" if th > 0.50 else "All Days (P >= 0.50)"
+            label = f"P(Up) >= {th:.2f}" if th > 0.50 else "All Up Signals (P >= 0.50)"
 
             print(f"  {label:20s} | {n_trades:4d}   | {skipped:4d}    | {win_rate:6.2f}%  | {net_ret_pct:+12.2f}% | {net_pnl:+11,.0f} ฿ | {max_drawdown_pct:16.2f}% | {total_fees_paid:13,.0f} ฿ | {status}")
 
