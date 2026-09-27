@@ -71,7 +71,7 @@ def get_task3_models(ticker: str = "STOCK", random_state: int = 42) -> Dict[str,
         'XGBoost': xgb_cls,
         'CatBoost': cat_cls,
         'RandomForest': rf_cls,
-        'SVM': SVC(kernel='rbf', C=svm_c, gamma='scale', probability=True, random_state=random_state),
+        'SVM': SVC(kernel='rbf', C=svm_c, gamma='scale', random_state=random_state),  # ไม่ใช้ probability=True: Platt scaling ขัดกับ predict() และ run.py ใช้ sigmoid(decision_function) แทนอยู่แล้ว
         'LogisticRegression': LogisticRegression(C=0.01, max_iter=1000, random_state=random_state)
     }
 
