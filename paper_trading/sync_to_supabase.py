@@ -235,6 +235,7 @@ def sync_predictions_log():
             "target_date": row.get("Target_Date") or None,
             "base_close": _num(row.get("Base_Close")),
             "predicted_close": _num(row.get("Predicted_Close")),
+            "predicted_close_tick": _num(row.get("Predicted_Close_Tick")),
             "predicted_return_pct": _num(row.get("Predicted_Return_%")),
             "predicted_label": row.get("Predicted_Label"),
             "probability": _num(row.get("Probability")),
@@ -243,6 +244,7 @@ def sync_predictions_log():
             "actual_label": row.get("Actual_Label"),
             "is_correct": None if correct is None else str(correct) == "True",
             "abs_error_thb": _num(row.get("Abs_Error_THB")),
+            "tick_error_thb": _num(row.get("Tick_Error_THB")),
             "status": row.get("Status") or "PENDING",
         })
 
@@ -302,7 +304,9 @@ def build_dashboard_predictions(df: pd.DataFrame) -> list:
     for _, r in df.iterrows():
         task, pl, al = r["task"], r["Predicted_Label"], r["Actual_Label"]
         if task == "t1_price":
-            pred_value, actual_value = _num(r["Predicted_Close"]), _num(r["Actual_Close"])
+            # show the tick-rounded price (a price that can actually trade); fall back to the raw value
+            pred_value = _num(r.get("Predicted_Close_Tick")) or _num(r["Predicted_Close"])
+            actual_value = _num(r["Actual_Close"])
         elif task == "t2_direction":
             pred_value, actual_value = _num(r["Probability"]), _updown_bit(al)
         else:
@@ -322,7 +326,8 @@ def build_dashboard_predictions(df: pd.DataFrame) -> list:
             "actual_value": actual_value,
             "actual_label": al.lower() if al else None,
             "is_correct": None if correct is None else str(correct) == "True",
-            "abs_error": _num(r["Abs_Error_THB"]),
+            "abs_error": (_num(r.get("Tick_Error_THB")) if _num(r.get("Tick_Error_THB")) is not None
+                          else _num(r["Abs_Error_THB"])) if task == "t1_price" else None,
         })
     return rows
 

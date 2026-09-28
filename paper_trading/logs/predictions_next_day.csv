@@ -1,13 +1,13 @@
-Timestamp,Ticker,Horizon,Task,Model,Feature_Date,Price_Status,Target_Date,Base_Close,Predicted_Close,Predicted_Return_%,Predicted_Label,Probability,Actual_Close,Actual_Return_%,Actual_Label,Correct,Abs_Error_THB,Status
-2026-09-29 02:15:46,ADVANC,Next-Day,task1_next_day_price,RandomForest,2026-09-25,CLOSE,2026-09-28,345.0,345.3793,0.11,UP,,347.0,0.58,UP,True,1.6207,RESOLVED
-2026-09-29 02:15:46,ADVANC,Next-Day,task2_next_day_direction,CatBoost,2026-09-25,CLOSE,2026-09-28,345.0,,,DOWN,0.4031,347.0,0.58,UP,False,,RESOLVED
-2026-09-29 02:15:46,ADVANC,Next-Day,task3_next_day_evenodd,LogisticRegression,2026-09-25,CLOSE,2026-09-28,345.0,,,EVEN,0.5608,347.0,0.58,ODD,False,,RESOLVED
-2026-09-29 02:15:47,KBANK,Next-Day,task1_next_day_price,SVM,2026-09-25,CLOSE,2026-09-28,252.0,252.0349,0.014,UP,,252.0,0.0,DOWN,False,0.0349,RESOLVED
-2026-09-29 02:15:47,KBANK,Next-Day,task2_next_day_direction,LogisticRegression,2026-09-25,CLOSE,2026-09-28,252.0,,,DOWN,0.4509,252.0,0.0,DOWN,True,,RESOLVED
-2026-09-29 02:15:47,KBANK,Next-Day,task3_next_day_evenodd,RandomForest,2026-09-25,CLOSE,2026-09-28,252.0,,,EVEN,0.5552,252.0,0.0,EVEN,True,,RESOLVED
-2026-09-28 20:44:45,ADVANC,Next-Day,task1_next_day_price,RandomForest,2026-09-28,CLOSE,,347.0,347.0622,0.018,UP,,,,,,,PENDING
-2026-09-28 20:44:45,ADVANC,Next-Day,task2_next_day_direction,CatBoost,2026-09-28,CLOSE,,347.0,,,DOWN,0.3532,,,,,,PENDING
-2026-09-28 20:44:45,ADVANC,Next-Day,task3_next_day_evenodd,LogisticRegression,2026-09-28,CLOSE,,347.0,,,ODD,0.4965,,,,,,PENDING
-2026-09-28 20:44:46,KBANK,Next-Day,task1_next_day_price,SVM,2026-09-28,CLOSE,,252.0,252.0132,0.005,UP,,,,,,,PENDING
-2026-09-28 20:44:46,KBANK,Next-Day,task2_next_day_direction,LogisticRegression,2026-09-28,CLOSE,,252.0,,,DOWN,0.3907,,,,,,PENDING
-2026-09-28 20:44:46,KBANK,Next-Day,task3_next_day_evenodd,RandomForest,2026-09-28,CLOSE,,252.0,,,EVEN,0.5579,,,,,,PENDING
+Timestamp,Ticker,Horizon,Task,Model,Feature_Date,Price_Status,Target_Date,Base_Close,Predicted_Close,Predicted_Close_Tick,Predicted_Return_%,Predicted_Label,Probability,Actual_Close,Actual_Return_%,Actual_Label,Correct,Abs_Error_THB,Tick_Error_THB,Status
+2026-09-29 02:15:46,ADVANC,Next-Day,task1_next_day_price,RandomForest,2026-09-25,CLOSE,2026-09-28,345.0,345.3793,345.0,0.11,UP,,347.0,0.58,UP,False,1.6207,2.0,RESOLVED
+2026-09-29 02:15:46,ADVANC,Next-Day,task2_next_day_direction,CatBoost,2026-09-25,CLOSE,2026-09-28,345.0,,,,DOWN,0.4031,347.0,0.58,UP,False,,,RESOLVED
+2026-09-29 02:15:46,ADVANC,Next-Day,task3_next_day_evenodd,LogisticRegression,2026-09-25,CLOSE,2026-09-28,345.0,,,,EVEN,0.5608,347.0,0.58,ODD,False,,,RESOLVED
+2026-09-29 02:15:47,KBANK,Next-Day,task1_next_day_price,SVM,2026-09-25,CLOSE,2026-09-28,252.0,252.0349,252.0,0.014,UP,,252.0,0.0,DOWN,True,0.0349,0.0,RESOLVED
+2026-09-29 02:15:47,KBANK,Next-Day,task2_next_day_direction,LogisticRegression,2026-09-25,CLOSE,2026-09-28,252.0,,,,DOWN,0.4509,252.0,0.0,DOWN,True,,,RESOLVED
+2026-09-29 02:15:47,KBANK,Next-Day,task3_next_day_evenodd,RandomForest,2026-09-25,CLOSE,2026-09-28,252.0,,,,EVEN,0.5552,252.0,0.0,EVEN,True,,,RESOLVED
+2026-09-28 20:44:45,ADVANC,Next-Day,task1_next_day_price,RandomForest,2026-09-28,CLOSE,,347.0,347.0622,347.0,0.018,UP,,,,,,,,PENDING
+2026-09-28 20:44:45,ADVANC,Next-Day,task2_next_day_direction,CatBoost,2026-09-28,CLOSE,,347.0,,,,DOWN,0.3532,,,,,,,PENDING
+2026-09-28 20:44:45,ADVANC,Next-Day,task3_next_day_evenodd,LogisticRegression,2026-09-28,CLOSE,,347.0,,,,ODD,0.4965,,,,,,,PENDING
+2026-09-28 20:44:46,KBANK,Next-Day,task1_next_day_price,SVM,2026-09-28,CLOSE,,252.0,252.0132,252.0,0.005,UP,,,,,,,,PENDING
+2026-09-28 20:44:46,KBANK,Next-Day,task2_next_day_direction,LogisticRegression,2026-09-28,CLOSE,,252.0,,,,DOWN,0.3907,,,,,,,PENDING
+2026-09-28 20:44:46,KBANK,Next-Day,task3_next_day_evenodd,RandomForest,2026-09-28,CLOSE,,252.0,,,,EVEN,0.5579,,,,,,,PENDING

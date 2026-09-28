@@ -13,3 +13,7 @@ alter table predictions add constraint predictions_ticker_target_date_task_horiz
 alter table job_runs drop constraint if exists job_runs_job_check;
 alter table job_runs add constraint job_runs_job_check
   check (job in ('weekly', 'morning', 'intraday', 'backfill', 'daily'));
+
+-- predictions_log: Task 1 price rounded to the SET tick grid + its error (exact match = correct)
+alter table predictions_log add column if not exists predicted_close_tick numeric;
+alter table predictions_log add column if not exists tick_error_thb numeric;

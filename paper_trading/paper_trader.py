@@ -59,8 +59,8 @@ PREDICTION_LOG_FILES = {
 
 PREDICTION_LOG_COLUMNS = [
     "Timestamp", "Ticker", "Horizon", "Task", "Model", "Feature_Date", "Price_Status", "Target_Date",
-    "Base_Close", "Predicted_Close", "Predicted_Return_%", "Predicted_Label", "Probability",
-    "Actual_Close", "Actual_Return_%", "Actual_Label", "Correct", "Abs_Error_THB", "Status"
+    "Base_Close", "Predicted_Close", "Predicted_Close_Tick", "Predicted_Return_%", "Predicted_Label", "Probability",
+    "Actual_Close", "Actual_Return_%", "Actual_Label", "Correct", "Abs_Error_THB", "Tick_Error_THB", "Status"
 ]
 
 # Import Feature Builders for each task
@@ -197,6 +197,12 @@ def predict_with_artifact(artifact: dict, df_feats: pd.DataFrame, scaled_models:
     return pred, prob, model_name
 
 
+def round_to_tick(ticker: str, price: float) -> float:
+    """ปัดราคาทายให้ลงช่องราคาจริงของ SET (ราคาปิดจริงอยู่บนช่องราคาเสมอ เช่น 200-400 บาท ขยับทีละ 1.00)"""
+    tick = get_tick_size(ticker, price)
+    return round(round(price / tick) * tick, 2)
+
+
 def price_parity(price: float) -> str:
     """
     นิยาม Even/Odd ตรงกับ Label ที่ใช้ Train ทั้งสอง Task: round(Close) คู่ = EVEN
@@ -240,8 +246,15 @@ def resolve_prediction_row(row: pd.Series, df_raw: pd.DataFrame, final_date: str
     task = row["Task"]
     if task.startswith("task1"):
         row["Actual_Label"] = "UP" if actual_close > base_close else "DOWN"
+        # Abs_Error_THB = ค่าดิบของโมเดล (ใช้คิด MAE/RMSE ให้ตรงกับตอนเทรน)
+        # Correct / Tick_Error_THB = ราคาที่ปัดลงช่องราคาแล้วต้องตรงกับราคาปิดจริงเป๊ะ ไม่งั้นนับว่าผิด
         row["Abs_Error_THB"] = round(abs(actual_close - float(row["Predicted_Close"])), 4)
-        row["Correct"] = row["Predicted_Label"] == row["Actual_Label"]
+        tick_pred = row["Predicted_Close_Tick"]
+        if tick_pred in (None, "") or pd.isna(tick_pred):
+            tick_pred = round_to_tick(row["Ticker"], float(row["Predicted_Close"]))
+            row["Predicted_Close_Tick"] = tick_pred
+        row["Tick_Error_THB"] = round(abs(actual_close - float(tick_pred)), 2)
+        row["Correct"] = row["Tick_Error_THB"] == 0
     elif task.startswith("task2"):
         row["Actual_Label"] = "UP" if actual_close > base_close else "DOWN"
         row["Correct"] = row["Predicted_Label"] == row["Actual_Label"]
@@ -582,10 +595,11 @@ def run_paper_trading(ticker: str, mode: str = "simulate", hurdle: float = 0.80,
             "Timestamp": now_str, "Ticker": ticker, "Horizon": horizon, "Task": task, "Model": model_name,
             "Feature_Date": trade_date, "Price_Status": "INTRADAY" if market_open else "CLOSE", "Target_Date": "", "Base_Close": round(base_close, 4),
             "Predicted_Close": round(pred_close, 4) if pred_close is not None else "",
+            "Predicted_Close_Tick": round_to_tick(ticker, pred_close) if pred_close is not None else "",
             "Predicted_Return_%": round(pred_ret * 100, 3) if pred_ret is not None else "",
             "Predicted_Label": label or "",
             "Probability": round(prob, 4) if prob is not None else "",
-            "Actual_Close": "", "Actual_Return_%": "", "Actual_Label": "", "Correct": "", "Abs_Error_THB": "",
+            "Actual_Close": "", "Actual_Return_%": "", "Actual_Label": "", "Correct": "", "Abs_Error_THB": "", "Tick_Error_THB": "",
             "Status": "PENDING",
         }
 

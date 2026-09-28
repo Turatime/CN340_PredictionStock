@@ -26,13 +26,10 @@ function log() {
     x.actual_value == null
       ? pill("n", "รอผล")
       : x.task == "t1_price"
-        ? pill(
-            x.abs_error <= x.actual_value * 0.01 ? "up" : "dn",
-            x.abs_error <= x.actual_value * 0.01 ? "ถูก" : "พลาด",
-          ) +
-          ' <span class="mute">±' +
-          f2(x.abs_error) +
-          "</span>"
+        ? // ราคาทายถูกปัดลงช่องราคาแล้ว: ต้องตรงกับราคาปิดจริงเป๊ะถึงนับว่าถูก ไม่งั้นบอกว่าคลาดกี่บาท
+          +x.abs_error === 0
+          ? pill("up", "ถูก (ตรงเป๊ะ)")
+          : pill("dn", "ผิด") + ' <span class="mute">คลาด ' + f2(x.abs_error) + " บาท</span>"
         : pill(x.is_correct ? "up" : "dn", x.is_correct ? "ถูก" : "พลาด");
   const T = S.dec
     .filter((d) => d.ticker == cur && inR(bkk(d.decided_at)) && (F.bf || !d.is_backfill))

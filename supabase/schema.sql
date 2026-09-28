@@ -102,7 +102,8 @@ create table if not exists predictions_log (
     price_status text,                    -- 'INTRADAY' (รันตอนตลาดเปิด) หรือ 'CLOSE' (ราคาปิดจริง)
     target_date date,                     -- วันที่ของราคาปิดที่ทาย (Next-Day จะรู้เมื่อมีแท่งถัดไป)
     base_close numeric,                   -- ราคาอ้างอิง: Close(t-1) สำหรับ Same-Day, Close(t) สำหรับ Next-Day
-    predicted_close numeric,              -- Task 1 เท่านั้น
+    predicted_close numeric,              -- Task 1 เท่านั้น (ค่าดิบของโมเดล)
+    predicted_close_tick numeric,         -- Task 1: ปัดลงช่องราคาของ SET (ราคาที่เกิดขึ้นได้จริง)
     predicted_return_pct numeric,         -- Task 1 เท่านั้น
     predicted_label text,                 -- 'UP'/'DOWN' หรือ 'EVEN'/'ODD'
     probability numeric,                  -- P(Up) หรือ P(Even)
@@ -110,7 +111,8 @@ create table if not exists predictions_log (
     actual_return_pct numeric,
     actual_label text,
     is_correct boolean,
-    abs_error_thb numeric,                -- Task 1 เท่านั้น
+    abs_error_thb numeric,                -- Task 1: |จริง - ค่าดิบ| (ใช้คิด MAE/RMSE)
+    tick_error_thb numeric,               -- Task 1: |จริง - ราคาที่ปัดแล้ว| (0 = ตรงเป๊ะ = ถูก)
     status text not null default 'PENDING', -- 'PENDING', 'RESOLVED'
     created_at timestamp with time zone default now(),
     unique (timestamp, ticker, task)      -- เก็บทุกครั้งที่รัน ไม่ทับกัน
