@@ -7,7 +7,7 @@
 Synchronizes local Paper Trading outputs with Supabase Cloud Postgres Database.
 - Upserts 'portfolio_state.json' -> 'portfolio_state' table (id=1)
 - Upserts rows from 'paper_trading_ledger.csv' -> 'trading_ledger' table (unique: timestamp, ticker, event)
-- Upserts rows from 'predictions_log.csv' -> 'predictions_log' table (unique: timestamp, ticker, task — every run kept)
+- Upserts rows from 'predictions_next_day.csv' + 'predictions_same_day.csv' -> 'predictions_log' table (unique: timestamp, ticker, task — every run kept)
 - Uses pure HTTP REST via standard urllib (zero extra pip dependencies required)
   with fallback to 'supabase-py' if installed.
 
@@ -28,7 +28,10 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 PORTFOLIO_FILE = BASE_DIR / "paper_trading" / "logs" / "portfolio_state.json"
 LEDGER_FILE = BASE_DIR / "paper_trading" / "logs" / "paper_trading_ledger.csv"
-PREDICTIONS_FILE = BASE_DIR / "paper_trading" / "logs" / "predictions_log.csv"
+PREDICTIONS_FILES = [
+    BASE_DIR / "paper_trading" / "logs" / "predictions_next_day.csv",
+    BASE_DIR / "paper_trading" / "logs" / "predictions_same_day.csv",
+]
 
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "").rstrip("/")
 SUPABASE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY") or os.environ.get("SUPABASE_KEY", "")
@@ -160,11 +163,16 @@ def sync_trading_ledger():
 
 def sync_predictions_log():
     """Syncs daily Same-Day + Next-Day predictions (Task 1-3) with their resolved actuals."""
-    if not PREDICTIONS_FILE.exists():
-        print(f"⚠️ Predictions log not found: {PREDICTIONS_FILE}")
+    frames = []
+    for path in PREDICTIONS_FILES:
+        if path.exists():
+            frames.append(pd.read_csv(path, dtype={"Feature_Date": str, "Target_Date": str}))
+        else:
+            print(f"⚠️ Predictions log not found: {path}")
+    if not frames:
         return
 
-    df = pd.read_csv(PREDICTIONS_FILE, dtype={"Feature_Date": str, "Target_Date": str})
+    df = pd.concat(frames, ignore_index=True)
     if df.empty:
         print("ℹ️ Predictions log is empty, nothing to sync.")
         return

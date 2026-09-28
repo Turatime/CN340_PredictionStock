@@ -51,7 +51,11 @@ os.makedirs(LOGS_DIR, exist_ok=True)
 LEDGER_CSV = os.path.join(LOGS_DIR, "paper_trading_ledger.csv")
 PORTFOLIO_STATE_FILE = os.path.join(LOGS_DIR, "portfolio_state.json")
 PENDING_TRADES_FILE = os.path.join(LOGS_DIR, "pending_trades.json")
-PREDICTIONS_LOG_CSV = os.path.join(LOGS_DIR, "predictions_log.csv")
+# แยกไฟล์ตามชุดโมเดล: Next-Day เป็นชุดหลัก, Same-Day เป็นชุดรอง
+PREDICTION_LOG_FILES = {
+    "Next-Day": os.path.join(LOGS_DIR, "predictions_next_day.csv"),
+    "Same-Day": os.path.join(LOGS_DIR, "predictions_same_day.csv"),
+}
 
 PREDICTION_LOG_COLUMNS = [
     "Timestamp", "Ticker", "Horizon", "Task", "Model", "Feature_Date", "Price_Status", "Target_Date",
@@ -201,10 +205,10 @@ def price_parity(price: float) -> str:
     return "EVEN" if int(np.round(price)) % 2 == 0 else "ODD"
 
 
-def load_predictions_log() -> pd.DataFrame:
-    if os.path.exists(PREDICTIONS_LOG_CSV):
+def load_predictions_log(log_path: str) -> pd.DataFrame:
+    if os.path.exists(log_path):
         try:
-            df = pd.read_csv(PREDICTIONS_LOG_CSV, dtype={"Feature_Date": str, "Target_Date": str})
+            df = pd.read_csv(log_path, dtype={"Feature_Date": str, "Target_Date": str})
             return df.reindex(columns=PREDICTION_LOG_COLUMNS).astype(object)
         except Exception:
             pass
@@ -250,22 +254,28 @@ def resolve_prediction_row(row: pd.Series, df_raw: pd.DataFrame, final_date: str
 
 def log_predictions(ticker: str, new_rows: list, df_raw: pd.DataFrame, final_date: str) -> None:
     """
-    Append this run's predictions (every run is kept, never overwritten — key: Timestamp + Ticker + Task)
-    and resolve every PENDING prediction of this ticker whose actual close is now available.
+    Append this run's predictions to the log file of their horizon (every run is kept, never
+    overwritten — key: Timestamp + Ticker + Task) and resolve every PENDING prediction of this
+    ticker whose actual close is now available.
     """
-    df_log = load_predictions_log()
-    df_new = pd.DataFrame(new_rows, columns=PREDICTION_LOG_COLUMNS, dtype=object)
-    df_log = df_new if df_log.empty else pd.concat([df_log, df_new], ignore_index=True)
+    for horizon, log_path in PREDICTION_LOG_FILES.items():
+        rows = [r for r in new_rows if r["Horizon"] == horizon]
+        df_log = load_predictions_log(log_path)
+        if rows:
+            df_new = pd.DataFrame(rows, columns=PREDICTION_LOG_COLUMNS, dtype=object)
+            df_log = df_new if df_log.empty else pd.concat([df_log, df_new], ignore_index=True)
+        if df_log.empty:
+            continue
 
-    mask = (df_log["Ticker"] == ticker) & (df_log["Status"] == "PENDING")
-    resolved_count = 0
-    for idx in df_log.index[mask]:
-        df_log.loc[idx] = resolve_prediction_row(df_log.loc[idx].copy(), df_raw, final_date)
-        resolved_count += int(df_log.at[idx, "Status"] == "RESOLVED")
+        mask = (df_log["Ticker"] == ticker) & (df_log["Status"] == "PENDING")
+        resolved_count = 0
+        for idx in df_log.index[mask]:
+            df_log.loc[idx] = resolve_prediction_row(df_log.loc[idx].copy(), df_raw, final_date)
+            resolved_count += int(df_log.at[idx, "Status"] == "RESOLVED")
 
-    df_log = df_log.sort_values(["Feature_Date", "Timestamp", "Ticker", "Horizon", "Task"], kind="stable")
-    df_log.to_csv(PREDICTIONS_LOG_CSV, index=False)
-    print(f" 🗂️ Logged {len(new_rows)} predictions for {ticker} ({resolved_count} pending resolved with actual closes) -> {PREDICTIONS_LOG_CSV}")
+        df_log = df_log.sort_values(["Feature_Date", "Timestamp", "Ticker", "Task"], kind="stable")
+        df_log.to_csv(log_path, index=False)
+        print(f" 🗂️ Logged {len(rows)} {horizon} predictions for {ticker} ({resolved_count} pending resolved with actual closes) -> {log_path}")
 
 
 def load_pending_trades() -> dict:
@@ -293,8 +303,9 @@ def reset_paper_trading_ledger(initial_capital: float = 100_000.0):
         os.remove(LEDGER_CSV)
     if os.path.exists(PENDING_TRADES_FILE):
         os.remove(PENDING_TRADES_FILE)
-    if os.path.exists(PREDICTIONS_LOG_CSV):
-        os.remove(PREDICTIONS_LOG_CSV)
+    for log_path in PREDICTION_LOG_FILES.values():
+        if os.path.exists(log_path):
+            os.remove(log_path)
 
     state = {
         "initial_capital": initial_capital,
