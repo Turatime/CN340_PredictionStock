@@ -36,6 +36,7 @@ paper_trading/
 ├── README.md                  # เอกสารคู่มือการใช้งานและหลักการคำนวณฉบับนี้
 └── logs/
     ├── paper_trading_ledger.csv   # สมุดบันทึกธุรกรรมรายวัน (Transaction Ledger) — 1 แถวต่อ Event (OPEN/SETTLE/HOLD)
+    ├── predictions_log.csv        # คำทำนายรายวันของทั้ง 6 โมเดล (Task 1-3 Same-Day + Next-Day) พร้อมผลจริง/ถูกผิด (PENDING -> RESOLVED) — เก็บทุกครั้งที่รัน ไม่ทับกัน, Price_Status บอกว่าใช้ราคา INTRADAY หรือ CLOSE
     ├── pending_trades.json        # Order ที่เปิดแล้วแต่ยังไม่ Settle (รอราคาปิดจริงของวันถัดไป) ต่อ Ticker
     └── portfolio_state.json       # ไฟล์บันทึกสถานะพอร์ตโฟลิโอ (Equity, Cash, MDD) — อัปเดตเฉพาะตอน Settle เท่านั้น
 ```

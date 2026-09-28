@@ -51,10 +51,18 @@ os.makedirs(LOGS_DIR, exist_ok=True)
 LEDGER_CSV = os.path.join(LOGS_DIR, "paper_trading_ledger.csv")
 PORTFOLIO_STATE_FILE = os.path.join(LOGS_DIR, "portfolio_state.json")
 PENDING_TRADES_FILE = os.path.join(LOGS_DIR, "pending_trades.json")
+PREDICTIONS_LOG_CSV = os.path.join(LOGS_DIR, "predictions_log.csv")
+
+PREDICTION_LOG_COLUMNS = [
+    "Timestamp", "Ticker", "Horizon", "Task", "Model", "Feature_Date", "Price_Status", "Target_Date",
+    "Base_Close", "Predicted_Close", "Predicted_Return_%", "Predicted_Label", "Probability",
+    "Actual_Close", "Actual_Return_%", "Actual_Label", "Correct", "Abs_Error_THB", "Status"
+]
 
 # Import Feature Builders for each task
 from task1_price.features import build_features as build_task1_features
 from task2_direction.features import build_features as build_task2_features
+from task3_evenodd.features import build_features as build_task3_features
 from task1_next_day_price.features import build_next_day_inference_features as build_task1_next_features
 from task2_next_day_direction.features import build_next_day_inference_features as build_task2_next_features
 from task3_next_day_evenodd.features import build_next_day_inference_features as build_task3_next_features
@@ -167,6 +175,99 @@ def load_model_artifact(ticker: str, task_name: str):
     return joblib.load(filepath)
 
 
+def predict_with_artifact(artifact: dict, df_feats: pd.DataFrame, scaled_models: list):
+    """
+    Predict on the latest feature row, applying the scaler only for models trained on scaled
+    inputs (must mirror the scaled-model list in the task's run.py).
+    Returns (prediction, probability_of_class_1 or None, model_name).
+    """
+    model_name = artifact.get('winner_model_name') or artifact.get('model_name') or type(artifact['model']).__name__
+    X = df_feats[artifact['feature_columns']].iloc[[-1]]
+    if artifact.get('scaler') and model_name in scaled_models:
+        X_val = artifact['scaler'].transform(X.values)
+    else:
+        X_val = X.values
+    model = artifact['model']
+    pred = float(model.predict(X_val)[0])
+    prob = float(model.predict_proba(X_val)[0, 1]) if hasattr(model, 'predict_proba') else None
+    return pred, prob, model_name
+
+
+def price_parity(price: float) -> str:
+    """
+    นิยาม Even/Odd ตรงกับ Label ที่ใช้ Train ทั้งสอง Task: round(Close) คู่ = EVEN
+    (task3_evenodd ใช้คอลัมน์ Target_Even_Odd ใน CSV ซึ่งเป็นราคาเต็มบาท, task3_next_day_evenodd ใช้ round(Close))
+    """
+    return "EVEN" if int(np.round(price)) % 2 == 0 else "ODD"
+
+
+def load_predictions_log() -> pd.DataFrame:
+    if os.path.exists(PREDICTIONS_LOG_CSV):
+        try:
+            df = pd.read_csv(PREDICTIONS_LOG_CSV, dtype={"Feature_Date": str, "Target_Date": str})
+            return df.reindex(columns=PREDICTION_LOG_COLUMNS).astype(object)
+        except Exception:
+            pass
+    return pd.DataFrame(columns=PREDICTION_LOG_COLUMNS, dtype=object)
+
+
+def resolve_prediction_row(row: pd.Series, df_raw: pd.DataFrame, final_date: str):
+    """
+    Fill Actual_* columns once the real close for the prediction's target day exists.
+    Same-Day targets Close(Feature_Date); Next-Day targets the first trading day after Feature_Date.
+    Bars dated after final_date (e.g. an intraday candle while the market is open) are not used.
+    """
+    feature_date = str(row["Feature_Date"])
+    if row["Horizon"] == "Same-Day":
+        target_bars = df_raw[df_raw['Date'] == feature_date]
+    else:
+        target_bars = df_raw[df_raw['Date'] > feature_date]
+    target_bars = target_bars[target_bars['Date'] <= final_date]
+    if target_bars.empty:
+        return row
+
+    target = target_bars.iloc[0]
+    actual_close = float(target['Close'])
+    base_close = float(row["Base_Close"])
+    row["Target_Date"] = target['Date']
+    row["Actual_Close"] = round(actual_close, 4)
+    row["Actual_Return_%"] = round((actual_close - base_close) / base_close * 100.0, 3)
+
+    task = row["Task"]
+    if task.startswith("task1"):
+        row["Actual_Label"] = "UP" if actual_close > base_close else "DOWN"
+        row["Abs_Error_THB"] = round(abs(actual_close - float(row["Predicted_Close"])), 4)
+        row["Correct"] = row["Predicted_Label"] == row["Actual_Label"]
+    elif task.startswith("task2"):
+        row["Actual_Label"] = "UP" if actual_close > base_close else "DOWN"
+        row["Correct"] = row["Predicted_Label"] == row["Actual_Label"]
+    else:
+        row["Actual_Label"] = price_parity(actual_close)
+        row["Correct"] = row["Predicted_Label"] == row["Actual_Label"]
+    row["Status"] = "RESOLVED"
+    return row
+
+
+def log_predictions(ticker: str, new_rows: list, df_raw: pd.DataFrame, final_date: str) -> None:
+    """
+    Append this run's predictions (every run is kept, never overwritten — key: Timestamp + Ticker + Task)
+    and resolve every PENDING prediction of this ticker whose actual close is now available.
+    """
+    df_log = load_predictions_log()
+    df_new = pd.DataFrame(new_rows, columns=PREDICTION_LOG_COLUMNS, dtype=object)
+    df_log = df_new if df_log.empty else pd.concat([df_log, df_new], ignore_index=True)
+
+    mask = (df_log["Ticker"] == ticker) & (df_log["Status"] == "PENDING")
+    resolved_count = 0
+    for idx in df_log.index[mask]:
+        df_log.loc[idx] = resolve_prediction_row(df_log.loc[idx].copy(), df_raw, final_date)
+        resolved_count += int(df_log.at[idx, "Status"] == "RESOLVED")
+
+    df_log = df_log.sort_values(["Feature_Date", "Timestamp", "Ticker", "Horizon", "Task"], kind="stable")
+    df_log.to_csv(PREDICTIONS_LOG_CSV, index=False)
+    print(f" 🗂️ Logged {len(new_rows)} predictions for {ticker} ({resolved_count} pending resolved with actual closes) -> {PREDICTIONS_LOG_CSV}")
+
+
 def load_pending_trades() -> dict:
     """Load open (unsettled) signals keyed by ticker."""
     import json
@@ -192,6 +293,8 @@ def reset_paper_trading_ledger(initial_capital: float = 100_000.0):
         os.remove(LEDGER_CSV)
     if os.path.exists(PENDING_TRADES_FILE):
         os.remove(PENDING_TRADES_FILE)
+    if os.path.exists(PREDICTIONS_LOG_CSV):
+        os.remove(PREDICTIONS_LOG_CSV)
 
     state = {
         "initial_capital": initial_capital,
@@ -289,8 +392,9 @@ def is_already_recorded_in_ledger(ticker: str, trade_date: str) -> bool:
         return False
 
 
-def run_paper_trading(ticker: str, mode: str = "simulate", hurdle: float = 0.80, capital: float = 100_000.0, allow_short: bool = False, force: bool = False):
-    """Execute trading decision engine for a specific stock."""
+def run_paper_trading(ticker: str, mode: str = "simulate", hurdle: float = 0.80, capital: float = 100_000.0, allow_short: bool = False, force: bool = False, predictions_only: bool = False):
+    """Execute trading decision engine for a specific stock.
+    predictions_only: log model predictions only — no settlement, no ledger row, no new pending trade."""
     print(f"\n{'='*80}")
     print(f"🚀 [PAPER TRADING ENGINE] PROCESSING TICKER: {ticker} (Mode: {mode.upper()})")
     print(f"{'='*80}")
@@ -312,7 +416,9 @@ def run_paper_trading(ticker: str, mode: str = "simulate", hurdle: float = 0.80,
     pending = load_pending_trades()
     portfolio = load_or_init_portfolio(initial_capital=capital)
     settle_record = None
-    if ticker in pending:
+    if predictions_only:
+        print(f"\n📋 PREDICTIONS-ONLY RUN: skipping settlement, ledger and order phases.")
+    elif ticker in pending:
         p = pending[ticker]
         if trade_date > p["opened_date"]:
             actual_exit_price = curr_close
@@ -366,9 +472,10 @@ def run_paper_trading(ticker: str, mode: str = "simulate", hurdle: float = 0.80,
     df_feats_t2_next = build_task2_next_features(df_raw, tick_size=feature_tick_size)
     df_feats_t3_next = build_task3_next_features(df_raw, tick_size=feature_tick_size)
 
-    # Optional: same-day features for diagnostic display
+    # Same-day features (diagnostic display + prediction log only, never for trade decisions)
     df_feats_t1_sameday = build_task1_features(df_raw, tick_size=feature_tick_size)
     df_feats_t2_sameday = build_task2_features(df_raw, tick_size=feature_tick_size)
+    df_feats_t3_sameday = build_task3_features(df_raw, tick_size=feature_tick_size)
 
     # Verify that the last row of inference features matches trade_date
     feat_date_t1 = df_feats_t1_next['Date'].iloc[-1]
@@ -382,19 +489,17 @@ def run_paper_trading(ticker: str, mode: str = "simulate", hurdle: float = 0.80,
     m_task3_next = load_model_artifact(ticker, "task3_next_day_evenodd")
     m_task1_sameday = load_model_artifact(ticker, "task1_price")
     m_task2_sameday = load_model_artifact(ticker, "task2_direction")
+    m_task3_sameday = load_model_artifact(ticker, "task3_evenodd")
 
-    # 4. Generate Predictions
+    # 4. Generate Predictions (scaled-model lists mirror each task's run.py)
+    REGRESSION_SCALED = ['ANN', 'SVM', 'Ridge']
+    CLASSIFIER_SCALED = ['ANN', 'SVM', 'LogisticRegression']
+
     # Model A: Task 1 NEXT-DAY Price & Return (PRIMARY TRADING ENGINE SIGNAL)
     pred_ret_next = 0.0
     model_name_t1_next = "N/A"
     if m_task1_next is not None:
-        model_name_t1_next = m_task1_next.get('winner_model_name') or m_task1_next.get('model_name') or type(m_task1_next['model']).__name__
-        X1_next = df_feats_t1_next[m_task1_next['feature_columns']].iloc[[-1]]
-        if m_task1_next.get('scaler') and model_name_t1_next in ['ANN', 'SVM', 'Ridge']:
-            X1_val = m_task1_next['scaler'].transform(X1_next.values)
-        else:
-            X1_val = X1_next.values
-        pred_ret_next = float(m_task1_next['model'].predict(X1_val)[0])
+        pred_ret_next, _, model_name_t1_next = predict_with_artifact(m_task1_next, df_feats_t1_next, REGRESSION_SCALED)
     pred_price_next = curr_close * (1.0 + pred_ret_next)
 
     # Model B: Task 2 NEXT-DAY Direction (PRIMARY CONSENSUS FILTER)
@@ -402,16 +507,8 @@ def run_paper_trading(ticker: str, mode: str = "simulate", hurdle: float = 0.80,
     pred_dir_next = 1
     model_name_t2_next = "N/A"
     if m_task2_next is not None:
-        model_name_t2_next = m_task2_next.get('winner_model_name') or m_task2_next.get('model_name') or type(m_task2_next['model']).__name__
-        X2_next = df_feats_t2_next[m_task2_next['feature_columns']].iloc[[-1]]
-        if m_task2_next.get('scaler') and model_name_t2_next in ['ANN', 'SVM', 'LogisticRegression']:
-            X2_val = m_task2_next['scaler'].transform(X2_next.values)
-        else:
-            X2_val = X2_next.values
-        if hasattr(m_task2_next['model'], 'predict_proba'):
-            prob_up_next = float(m_task2_next['model'].predict_proba(X2_val)[0, 1])
-        else:
-            prob_up_next = float(m_task2_next['model'].predict(X2_val)[0])
+        pred, prob, model_name_t2_next = predict_with_artifact(m_task2_next, df_feats_t2_next, CLASSIFIER_SCALED)
+        prob_up_next = prob if prob is not None else pred
         pred_dir_next = int(prob_up_next >= 0.5)
 
     # Model C: Task 3 NEXT-DAY Even/Odd Parity
@@ -419,43 +516,83 @@ def run_paper_trading(ticker: str, mode: str = "simulate", hurdle: float = 0.80,
     pred_eo_next = 1
     model_name_t3_next = "N/A"
     if m_task3_next is not None:
-        model_name_t3_next = m_task3_next.get('winner_model_name') or m_task3_next.get('model_name') or type(m_task3_next['model']).__name__
-        X3_next = df_feats_t3_next[m_task3_next['feature_columns']].iloc[[-1]]
-        if m_task3_next.get('scaler') and model_name_t3_next in ['ANN', 'SVM', 'LogisticRegression']:
-            X3_val = m_task3_next['scaler'].transform(X3_next.values)
-        else:
-            X3_val = X3_next.values
-        if hasattr(m_task3_next['model'], 'predict_proba'):
-            prob_even_next = float(m_task3_next['model'].predict_proba(X3_val)[0, 1])
-        else:
-            prob_even_next = float(m_task3_next['model'].predict(X3_val)[0])
+        pred, prob, model_name_t3_next = predict_with_artifact(m_task3_next, df_feats_t3_next, CLASSIFIER_SCALED)
+        prob_even_next = prob if prob is not None else pred
         pred_eo_next = int(prob_even_next >= 0.5)
 
     # Diagnostics: Same-Day Models (for retrospective audit only, NOT for trade decisions!)
+    # Same-Day predicts Close(t) relative to Close(t-1) using day t's Open
+    sameday_base_close = float(df_feats_t1_sameday['Close_prev'].iloc[-1])
     pred_ret_sameday = 0.0
+    model_name_t1_sameday = "N/A"
     if m_task1_sameday is not None:
-        X1_sd = df_feats_t1_sameday[m_task1_sameday['feature_columns']].iloc[[-1]]
-        if m_task1_sameday.get('scaler') and m_task1_sameday.get('model_name') in ['ANN', 'SVM', 'Ridge']:
-            X1_sd_val = m_task1_sameday['scaler'].transform(X1_sd.values)
-        else:
-            X1_sd_val = X1_sd.values
-        pred_ret_sameday = float(m_task1_sameday['model'].predict(X1_sd_val)[0])
+        pred_ret_sameday, _, model_name_t1_sameday = predict_with_artifact(m_task1_sameday, df_feats_t1_sameday, REGRESSION_SCALED)
 
     prob_up_sameday = 0.5
+    pred_dir_sameday = 1
+    model_name_t2_sameday = "N/A"
     if m_task2_sameday is not None:
-        X2_sd = df_feats_t2_sameday[m_task2_sameday['feature_columns']].iloc[[-1]]
-        if m_task2_sameday.get('scaler') and m_task2_sameday.get('model_name') in ['ANN', 'SVM', 'LogisticRegression']:
-            X2_sd_val = m_task2_sameday['scaler'].transform(X2_sd.values)
-        else:
-            X2_sd_val = X2_sd.values
-        if hasattr(m_task2_sameday['model'], 'predict_proba'):
-            prob_up_sameday = float(m_task2_sameday['model'].predict_proba(X2_sd_val)[0, 1])
+        pred, prob, model_name_t2_sameday = predict_with_artifact(m_task2_sameday, df_feats_t2_sameday, CLASSIFIER_SCALED)
+        prob_up_sameday = prob if prob is not None else pred
+        pred_dir_sameday = int(prob_up_sameday >= 0.5)
+
+    # SVC ของ Task 3 Same-Day ไม่มี predict_proba -> ใช้ Class ที่ทายตรงๆ และไม่บันทึกความน่าจะเป็น
+    prob_even_sameday = None
+    pred_eo_sameday = 1
+    model_name_t3_sameday = "N/A"
+    if m_task3_sameday is not None:
+        pred, prob_even_sameday, model_name_t3_sameday = predict_with_artifact(m_task3_sameday, df_feats_t3_sameday, CLASSIFIER_SCALED)
+        pred_eo_sameday = int(prob_even_sameday >= 0.5) if prob_even_sameday is not None else int(pred)
 
     print(f"\n🤖 EXECUTABLE NEXT-DAY (T+1) PREDICTIONS:")
     print(f"  • Task 1 Ahead Price Forecast : {pred_price_next:.2f} THB (Exp Return: {pred_ret_next*100:+.2f}% | Model: {model_name_t1_next})")
     print(f"  • Task 2 Ahead Direction      : {'UP 📈' if pred_dir_next==1 else 'DOWN 📉'} (P(Up) = {prob_up_next*100:.1f}% | Model: {model_name_t2_next})")
     print(f"  • Task 3 Ahead Parity         : {'EVEN' if pred_eo_next==1 else 'ODD'} (P(Even) = {prob_even_next*100:.1f}% | Model: {model_name_t3_next})")
-    print(f"  [Diagnostic Same-Day Signals : T1 ExpRet={pred_ret_sameday*100:+.2f}%, T2 P(Up)={prob_up_sameday*100:.1f}% (Informational Only)]")
+    print(f"  [Diagnostic Same-Day Signals : T1 ExpRet={pred_ret_sameday*100:+.2f}%, T2 P(Up)={prob_up_sameday*100:.1f}%, "
+          f"T3 {'EVEN' if pred_eo_sameday==1 else 'ODD'} (Informational Only)]")
+
+    # 4b. Prediction Log — บันทึกคำทำนายทั้ง 6 โมเดล (Same-Day + Next-Day) ทุกวัน และเติมผลจริงเมื่อมีราคาปิด
+    # ระหว่างตลาดเปิด แท่งล่าสุดยังเป็นราคา Intraday จึงไม่ใช้ Resolve คำทำนาย
+    market_open = mode == "live" and check_thai_market_status()[0]
+    final_date = df_raw['Date'].iloc[-2] if market_open and len(df_raw) > 1 else trade_date
+    now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+    def pred_row(horizon, task, model_name, base_close, pred_close=None, pred_ret=None, label=None, prob=None):
+        return {
+            "Timestamp": now_str, "Ticker": ticker, "Horizon": horizon, "Task": task, "Model": model_name,
+            "Feature_Date": trade_date, "Price_Status": "INTRADAY" if market_open else "CLOSE", "Target_Date": "", "Base_Close": round(base_close, 4),
+            "Predicted_Close": round(pred_close, 4) if pred_close is not None else "",
+            "Predicted_Return_%": round(pred_ret * 100, 3) if pred_ret is not None else "",
+            "Predicted_Label": label or "",
+            "Probability": round(prob, 4) if prob is not None else "",
+            "Actual_Close": "", "Actual_Return_%": "", "Actual_Label": "", "Correct": "", "Abs_Error_THB": "",
+            "Status": "PENDING",
+        }
+
+    prediction_rows = []
+    if m_task1_sameday is not None:
+        prediction_rows.append(pred_row("Same-Day", "task1_price", model_name_t1_sameday, sameday_base_close,
+                                        pred_close=sameday_base_close * (1.0 + pred_ret_sameday), pred_ret=pred_ret_sameday,
+                                        label="UP" if pred_ret_sameday > 0 else "DOWN"))
+    if m_task2_sameday is not None:
+        prediction_rows.append(pred_row("Same-Day", "task2_direction", model_name_t2_sameday, sameday_base_close,
+                                        label="UP" if pred_dir_sameday == 1 else "DOWN", prob=prob_up_sameday))
+    if m_task3_sameday is not None:
+        prediction_rows.append(pred_row("Same-Day", "task3_evenodd", model_name_t3_sameday, sameday_base_close,
+                                        label="EVEN" if pred_eo_sameday == 1 else "ODD", prob=prob_even_sameday))
+    if m_task1_next is not None:
+        prediction_rows.append(pred_row("Next-Day", "task1_next_day_price", model_name_t1_next, curr_close,
+                                        pred_close=pred_price_next, pred_ret=pred_ret_next,
+                                        label="UP" if pred_ret_next > 0 else "DOWN"))
+    if m_task2_next is not None:
+        prediction_rows.append(pred_row("Next-Day", "task2_next_day_direction", model_name_t2_next, curr_close,
+                                        label="UP" if pred_dir_next == 1 else "DOWN", prob=prob_up_next))
+    if m_task3_next is not None:
+        prediction_rows.append(pred_row("Next-Day", "task3_next_day_evenodd", model_name_t3_next, curr_close,
+                                        label="EVEN" if pred_eo_next == 1 else "ODD", prob=prob_even_next))
+    log_predictions(ticker, prediction_rows, df_raw, final_date)
+    if predictions_only:
+        return
 
     # 5. Financial Friction Rules & Hurdle Enforcement
     comm_pct_roundtrip = 0.157 * 1.07 * 2  # 0.33598%
@@ -590,6 +727,7 @@ def main():
     parser.add_argument("--allow-short", action="store_true", help="Enable short selling (assumes institutional SBL / TFEX Single Stock Futures; default is Long-Only)")
     parser.add_argument("--force", action="store_true", help="Force appending ledger entry even if this market bar date is already recorded")
     parser.add_argument("--reset", action="store_true", help="Reset all trade logs, pending orders, and portfolio state to initial capital")
+    parser.add_argument("--predictions-only", action="store_true", help="Only log model predictions (no settlement, ledger row or pending order) — safe to run intraday")
     args = parser.parse_args()
 
     if args.reset:
@@ -598,7 +736,7 @@ def main():
 
     tickers = ["ADVANC", "KBANK"] if args.ticker == "ALL" else [args.ticker]
     for t in tickers:
-        run_paper_trading(ticker=t, mode=args.mode, hurdle=args.hurdle, capital=args.capital, allow_short=args.allow_short, force=args.force)
+        run_paper_trading(ticker=t, mode=args.mode, hurdle=args.hurdle, capital=args.capital, allow_short=args.allow_short, force=args.force, predictions_only=args.predictions_only)
 
 
 if __name__ == "__main__":
