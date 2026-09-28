@@ -10,6 +10,8 @@ Synchronizes local Paper Trading outputs with Supabase Cloud Postgres Database.
 - Upserts rows from 'predictions_next_day.csv' + 'predictions_same_day.csv' -> 'predictions_log' table (unique: timestamp, ticker, task — every run kept)
 - Uses pure HTTP REST via standard urllib (zero extra pip dependencies required)
   with fallback to 'supabase-py' if installed.
+- Dashboard tables read by web/ (full refresh or upsert each run): predictions, task4_decisions,
+  prices_daily, model_runs, job_runs  (needs supabase/migrations/0002_dashboard_horizon.sql)
 
 Environment Variables:
   SUPABASE_URL              : e.g. 'https://xyzcompany.supabase.co'
@@ -20,6 +22,7 @@ Environment Variables:
 import os
 import sys
 import json
+import hashlib
 import urllib.request
 import urllib.error
 import pandas as pd
@@ -69,6 +72,24 @@ def post_to_supabase_rest(table: str, data: list, on_conflict: str = None) -> bo
     if not ok:
         SYNC_FAILURES.append(table)
     return ok
+
+
+def delete_from_supabase(table: str, filter_qs: str) -> bool:
+    """DELETE rows matching a PostgREST filter (e.g. 'ticker=not.is.null'); used for full refreshes."""
+    req = urllib.request.Request(
+        f"{SUPABASE_URL}/rest/v1/{table}?{filter_qs}",
+        headers={"apikey": SUPABASE_KEY, "Authorization": f"Bearer {SUPABASE_KEY}", "Prefer": "return=minimal"},
+        method="DELETE",
+    )
+    try:
+        with urllib.request.urlopen(req) as response:
+            return response.status in (200, 204)
+    except urllib.error.HTTPError as e:
+        print(f"❌ [REST HTTP ERROR] DELETE {table} ({e.code}): {e.read().decode('utf-8')}")
+    except Exception as e:
+        print(f"❌ [REST ERROR] DELETE {table}: {e}")
+    SYNC_FAILURES.append(table)
+    return False
 
 
 def _post_to_supabase_rest(table: str, data: list, on_conflict: str = None) -> bool:
@@ -230,6 +251,194 @@ def sync_predictions_log():
         print(f"✅ [SYNC SUCCESS] {len(records)} prediction rows synchronized to Supabase.")
 
 
+# ======================================================================================
+# Dashboard tables (web/ reads these; schema: supabase/migrations/0001 + 0002)
+# ======================================================================================
+TICKERS = ["ADVANC", "KBANK"]
+MODELS_DIR = BASE_DIR / "models"
+DASH_TASK = {"task1": "t1_price", "task2": "t2_direction", "task3": "t3_parity"}
+DASH_HORIZON = {"Next-Day": "next_day", "Same-Day": "same_day"}
+MODEL_ARTIFACT_TASKS = [
+    "task1_next_day_price", "task2_next_day_direction", "task3_next_day_evenodd",
+    "task1_price", "task2_direction", "task3_evenodd",
+]
+
+
+def _next_weekday(date_str: str) -> str:
+    d = pd.Timestamp(date_str) + pd.Timedelta(days=1)
+    while d.weekday() >= 5:
+        d += pd.Timedelta(days=1)
+    return d.strftime("%Y-%m-%d")
+
+
+def _updown_bit(label):
+    return None if not label else (1.0 if label == "UP" else 0.0)
+
+
+def _even_bit(label):
+    return None if not label else (1.0 if label == "EVEN" else 0.0)
+
+
+def build_dashboard_predictions(df: pd.DataFrame) -> list:
+    """
+    predictions_*.csv -> 'predictions' rows: one row per ticker/target_date/task/horizon.
+    If a day was predicted more than once, keep the CLOSE run over INTRADAY, then the latest run.
+    Pending Next-Day rows have no Target_Date yet -> use the next weekday after Feature_Date.
+    """
+    df = df.copy()
+    df["horizon"] = df["Horizon"].map(DASH_HORIZON)
+    df["task"] = df["Task"].str[:5].map(DASH_TASK)
+    df["target_date"] = [
+        t if t else (f if h == "same_day" else _next_weekday(f))
+        for t, f, h in zip(df["Target_Date"].fillna(""), df["Feature_Date"].astype(str), df["horizon"])
+    ]
+    df["_close"] = (df["Price_Status"] == "CLOSE").astype(int)
+    df = (df.sort_values(["_close", "Timestamp"])
+            .drop_duplicates(["Ticker", "target_date", "task", "horizon"], keep="last")
+            .sort_values(["target_date", "Ticker", "horizon", "task"]))
+    df = _clean_df(df)
+
+    rows = []
+    for _, r in df.iterrows():
+        task, pl, al = r["task"], r["Predicted_Label"], r["Actual_Label"]
+        if task == "t1_price":
+            pred_value, actual_value = _num(r["Predicted_Close"]), _num(r["Actual_Close"])
+        elif task == "t2_direction":
+            pred_value, actual_value = _num(r["Probability"]), _updown_bit(al)
+        else:
+            pred_value, actual_value = _num(r["Probability"]), _even_bit(al)
+        correct = r["Correct"]
+        rows.append({
+            "ticker": r["Ticker"],
+            "target_date": r["target_date"],
+            "task": task,
+            "horizon": r["horizon"],
+            "predicted_value": pred_value,
+            "predicted_label": pl.lower() if pl else None,
+            "threshold": 0.5 if task == "t2_direction" else None,
+            "model_version": r["Model"],
+            "is_backfill": False,
+            "created_at": _bkk_ts(r["Timestamp"]),
+            "actual_value": actual_value,
+            "actual_label": al.lower() if al else None,
+            "is_correct": None if correct is None else str(correct) == "True",
+            "abs_error": _num(r["Abs_Error_THB"]),
+        })
+    return rows
+
+
+def build_dashboard_decisions(ledger: pd.DataFrame) -> list:
+    """Ledger OPEN -> 'buy' filled at the entry close; SETTLE -> 'sell' filled at the exit close.
+    HOLD rows are skipped (the dashboard hides 'hold' anyway)."""
+    rows = []
+    for _, r in _clean_df(ledger).iterrows():
+        if r["Event"] == "OPEN":
+            date, price, action, pos, sec = r["Opened_Date"], _num(r["Entry_Price"]), "buy", 1, "01"
+        elif r["Event"] == "SETTLE":
+            date, price, action, pos, sec = r["Settled_Date"], _num(r["Exit_Price"]), "sell", 0, "00"
+        else:
+            continue
+        if "SHORT" in str(r["Action"]):
+            action, pos = ("short", -1) if r["Event"] == "OPEN" else ("cover", 0)
+        # settle-then-open on the same close must not collide on unique (ticker, bar_ts)
+        bar_ts = f"{date}T16:30:{sec}+07:00"
+        rows.append({
+            "ticker": r["Ticker"], "decided_at": _bkk_ts(r["Timestamp"]), "bar_ts": bar_ts,
+            "price_seen": price, "prev_position": 1 - pos if action in ("buy", "sell") else None,
+            "target_position": pos, "action": action, "reason": r["Decision_Reason"],
+            "status": "filled", "fill_price": price, "fill_time": bar_ts,
+            "fee_est": _num(r["Friction_Fees_THB"]),
+            "rule_name": f"hurdle_{r['Effective_Hurdle_%'] or 0.8}pct_long_only", "is_backfill": False,
+        })
+    return rows
+
+
+def sync_dashboard_predictions():
+    frames = [pd.read_csv(p, dtype={"Feature_Date": str, "Target_Date": str}) for p in PREDICTIONS_FILES if p.exists()]
+    if not frames:
+        return
+    rows = build_dashboard_predictions(pd.concat(frames, ignore_index=True))
+    # full refresh: pending rows get their real target_date once resolved, so stale keys must go
+    if delete_from_supabase("predictions", "ticker=not.is.null") and post_to_supabase_rest("predictions", rows):
+        print(f"✅ [SYNC SUCCESS] {len(rows)} dashboard prediction rows -> predictions")
+
+
+def sync_dashboard_decisions():
+    if not LEDGER_FILE.exists():
+        return
+    rows = build_dashboard_decisions(pd.read_csv(LEDGER_FILE))
+    if delete_from_supabase("task4_decisions", "ticker=not.is.null") and (not rows or post_to_supabase_rest("task4_decisions", rows)):
+        print(f"✅ [SYNC SUCCESS] {len(rows)} trade fills -> task4_decisions")
+
+
+def sync_dashboard_prices(days: int = 120):
+    """Daily bars from Yahoo Finance -> prices_daily (yfinance Close is already dividend-adjusted)."""
+    try:
+        import yfinance as yf
+    except ImportError:
+        print("⚠️ yfinance not installed, skipping prices_daily")
+        return
+    rows = []
+    for t in TICKERS:
+        df = yf.download(f"{t}.BK", period=f"{days}d", interval="1d", progress=False, auto_adjust=False)
+        if df is None or df.empty:
+            print(f"⚠️ No Yahoo Finance data for {t}")
+            continue
+        if isinstance(df.columns, pd.MultiIndex):
+            df.columns = [c[0] for c in df.columns]
+        for date, b in df.dropna(subset=["Close"]).iterrows():
+            rows.append({
+                "ticker": t, "date": date.strftime("%Y-%m-%d"),
+                "open": float(b["Open"]), "high": float(b["High"]), "low": float(b["Low"]),
+                "close": float(b.get("Adj Close", b["Close"])), "adj_close": float(b.get("Adj Close", b["Close"])),
+                "close_raw": float(b["Close"]), "source": "yfinance",
+                "volume": int(b["Volume"]) if pd.notna(b["Volume"]) else None,
+            })
+    if rows and post_to_supabase_rest("prices_daily", rows, on_conflict="ticker,date"):
+        print(f"✅ [SYNC SUCCESS] {len(rows)} daily bars -> prices_daily")
+
+
+def sync_dashboard_models():
+    """models/*.pkl -> model_runs (winner + selected features per ticker/task)."""
+    try:
+        import joblib
+    except ImportError:
+        return
+    rows = []
+    for t in TICKERS:
+        for task in MODEL_ARTIFACT_TASKS:
+            path = MODELS_DIR / f"{t}_{task}_model.pkl"
+            if not path.exists():
+                continue
+            try:
+                art = joblib.load(path)
+            except Exception as e:
+                print(f"⚠️ Could not load {path.name}: {e}")
+                continue
+            winner = art.get("winner_model_name") or art.get("model_name") or type(art["model"]).__name__
+            rows.append({
+                "ticker": t, "task": task,
+                # content hash: stable across CI checkouts (mtime is not), changes only when retrained
+                "model_version": "pkl-" + hashlib.md5(path.read_bytes()).hexdigest()[:8],
+                "winner": winner, "params": art.get("hyperparameters"),
+                "selected_features": list(art.get("feature_columns") or []),
+                "storage_path": f"models/{path.name}",
+            })
+    if rows and post_to_supabase_rest("model_runs", json.loads(json.dumps(rows, default=str)),
+                                      on_conflict="ticker,task,model_version"):
+        print(f"✅ [SYNC SUCCESS] {len(rows)} models -> model_runs")
+
+
+def sync_dashboard_job(started_at: str):
+    status = "failed" if SYNC_FAILURES else "ok"
+    message = "sync failed: " + ", ".join(SYNC_FAILURES) if SYNC_FAILURES else "daily predictions + ledger synced"
+    post_to_supabase_rest("job_runs", [{
+        "job": "daily", "started_at": started_at,
+        "finished_at": pd.Timestamp.now(tz="Asia/Bangkok").isoformat(),
+        "status": status, "data_source": "yfinance", "message": message,
+    }])
+
+
 def main():
     print("================================================================================")
     print("🚀 [SUPABASE SYNC] STARTING SYNCHRONIZATION")
@@ -244,9 +453,16 @@ def main():
         print("   (check the GitHub secret: paste the value only, without 'SUPABASE_URL =' or quotes)")
         sys.exit(1)
 
+    started_at = pd.Timestamp.now(tz="Asia/Bangkok").isoformat()
     sync_portfolio_state()
     sync_trading_ledger()
     sync_predictions_log()
+    # tables the web dashboard reads
+    sync_dashboard_predictions()
+    sync_dashboard_decisions()
+    sync_dashboard_prices()
+    sync_dashboard_models()
+    sync_dashboard_job(started_at)
     print("================================================================================")
     if SYNC_FAILURES:
         print(f"❌ [SUPABASE SYNC] FAILED for: {', '.join(SYNC_FAILURES)}")

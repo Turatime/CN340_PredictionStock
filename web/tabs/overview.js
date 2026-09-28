@@ -60,7 +60,9 @@ function overview() {
     pe != null
       ? `<div class="big">${TH[p.t3.predicted_label] || "—"}</div>
    <div class="bar"><i style="width:${pe * 100}%"></i><b style="left:50%"></b></div><div class="mute num">P(คู่) ${(pe * 100).toFixed(0)}%</div>`
-      : '<div class="big">—</div>'
+      : p.t3?.predicted_label
+        ? `<div class="big">${TH[p.t3.predicted_label] || "—"}</div><div class="mute">โมเดลนี้ไม่ให้ค่าความน่าจะเป็น</div>`
+        : '<div class="big">—</div>'
   }</div></div>
   <div class="mute" style="margin-top:8px">${p.t1 ? "model_version " + esc(p.t1.model_version) : ""}</div>`
  }</div>
