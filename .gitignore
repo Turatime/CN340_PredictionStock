@@ -67,6 +67,9 @@ venv.bak/
 
 # ML Training Logs & Visualization
 logs/
+!paper_trading/logs/
+!paper_trading/logs/paper_trading_ledger.csv
+!paper_trading/logs/portfolio_state.json
 catboost_info/
 runs/
 wandb/

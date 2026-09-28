@@ -33,10 +33,10 @@ def calculate_microstructure_features(df: pd.DataFrame) -> pd.DataFrame:
     df = df.copy()
     close_p = df['Price_1600']
 
-    # 1. Price-VWAP Spread
-    cum_pv = (close_p * df['Volume_1600']).cumsum()
-    cum_v = df['Volume_1600'].cumsum()
-    df['VWAP_1600'] = cum_pv / (cum_v + 1e-9)
+    # 1. Price-VWAP Spread (Rolling 20D เพื่อ Stationary)
+    rolling_pv = (close_p * df['Volume_1600']).rolling(window=20, min_periods=5).sum()
+    rolling_v = df['Volume_1600'].rolling(window=20, min_periods=5).sum()
+    df['VWAP_1600'] = rolling_pv / (rolling_v + 1e-9)
     df['Spread_VWAP'] = (close_p - df['VWAP_1600']) / (df['VWAP_1600'] + 1e-9) * 100
 
     # 2. Volume Ratio เทียบ 5 วัน
@@ -62,6 +62,7 @@ def calculate_range_and_shadows(df: pd.DataFrame) -> pd.DataFrame:
     tr3 = (low_p - close_prev).abs()
     tr = pd.concat([tr1, tr2, tr3], axis=1).max(axis=1)
     df['ATR_14'] = tr.rolling(14).mean()
+    df['ATR_14_Pct'] = (df['ATR_14'] / (close_p + 1e-9)) * 100
     df['Norm_Intraday_Range'] = (high_p - low_p) / (df['ATR_14'] + 1e-9)
 
     # Shadows
@@ -182,18 +183,35 @@ TASK3_CALENDAR_FEATURES = [
 ]
 
 
-# Feature Columns สำหรับแต่ละหุ้นใน Task 3 (Pruned: พร้อมฟีเจอร์แก้ Sideways, ATC Reversal และ Dividend Dilution)
-TASK3_ADVANC_FEATURES = [
+# ชุด Candidate Features เต็มก่อนการคัดเลือก (Input ของ feature_selection/select_features.py)
+TASK3_ADVANC_CANDIDATE_FEATURES = [
     'Spread_VWAP', 'Vol_Ratio_5D', 'Upper_Shadow', 'Lower_Shadow',
-    'Adj_Overnight_Gap', 'Intraday_Return', 'Price_Velocity', 'Volat_5D', 'ATR_14',
+    'Adj_Overnight_Gap', 'Intraday_Return', 'Price_Velocity', 'Volat_5D', 'ATR_14_Pct',
     'BB_Bandwidth', 'RSI_14', 'Reversal_Pressure', 'Is_Dividend_Season', 'Is_Month_End'
 ]
 
-TASK3_KBANK_FEATURES = [
+TASK3_KBANK_CANDIDATE_FEATURES = [
     'Spread_VWAP', 'Vol_Ratio_5D', 'Shadow_Ratio',
-    'Norm_Intraday_Range', 'Garman_Klass_Vol', 'ATR_14',
+    'Norm_Intraday_Range', 'Garman_Klass_Vol', 'ATR_14_Pct',
     'Upper_Shadow', 'Lower_Shadow', 'Adj_Overnight_Gap', 'Intraday_Return',
     'Reversal_Pressure', 'Is_Dividend_Season', 'Is_Month_End'
+]
+
+
+# Feature Columns สำหรับแต่ละหุ้นใน Task 3 (คัดด้วย feature_selection/select_features.py: Backward Elimination จุด Min Validation Loss บน Fold 1 Train):
+TASK3_ADVANC_FEATURES = [
+    'Upper_Shadow',
+    'Adj_Overnight_Gap',
+    'Price_Velocity',
+    'BB_Bandwidth',
+    'Is_Dividend_Season'
+]
+
+TASK3_KBANK_FEATURES = [
+    'Spread_VWAP',
+    'Vol_Ratio_5D',
+    'Adj_Overnight_Gap',
+    'Reversal_Pressure'
 ]
 
 

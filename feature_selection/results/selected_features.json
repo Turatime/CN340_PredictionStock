@@ -1,0 +1,270 @@
+{
+  "task1_price": {
+    "ADVANC": {
+      "metric": "Return MAE",
+      "n_candidates": 20,
+      "phase_a_dropped": [
+        "Dist_EMA10",
+        "Dist_EMA5",
+        "Dist_EMA20",
+        "VWAP_Slope",
+        "Intraday_Return"
+      ],
+      "n_after_phase_a": 15,
+      "baseline_score": 0.007107907922460866,
+      "selected_score": 0.0068510575148159085,
+      "selected_se": 0.000348174566171657,
+      "selected_features": [
+        "Volat_20D",
+        "Overnight_Gap"
+      ]
+    },
+    "KBANK": {
+      "metric": "Return MAE",
+      "n_candidates": 20,
+      "phase_a_dropped": [
+        "Dist_EMA10",
+        "Dist_EMA5",
+        "Dist_EMA20",
+        "EMA_Cross_5_20",
+        "BB_PercentB",
+        "ROC_3D",
+        "Intraday_Return",
+        "Price_vs_SMA20"
+      ],
+      "n_after_phase_a": 12,
+      "baseline_score": 0.0077377064321518885,
+      "selected_score": 0.00760806591695982,
+      "selected_se": 0.0007312219866320358,
+      "selected_features": [
+        "Volat_20D",
+        "Overnight_Gap"
+      ]
+    }
+  },
+  "task2_direction": {
+    "ADVANC": {
+      "metric": "Log-Loss",
+      "n_candidates": 15,
+      "phase_a_dropped": [
+        "BB_PercentB",
+        "Intraday_Return",
+        "Dist_EMA5"
+      ],
+      "n_after_phase_a": 12,
+      "baseline_score": 0.6192265200953431,
+      "selected_score": 0.6136589202438955,
+      "selected_se": 0.015544881806366253,
+      "selected_features": [
+        "RSI_14",
+        "MACD_Hist",
+        "Price_Velocity",
+        "Upper_Shadow",
+        "Overnight_Gap",
+        "ROC_1D",
+        "Lag1_Return"
+      ]
+    },
+    "KBANK": {
+      "metric": "Log-Loss",
+      "n_candidates": 16,
+      "phase_a_dropped": [
+        "Intraday_Return",
+        "Parkinson_Vol"
+      ],
+      "n_after_phase_a": 14,
+      "baseline_score": 0.6270071516374524,
+      "selected_score": 0.6229728086574369,
+      "selected_se": 0.00955274079762217,
+      "selected_features": [
+        "RSI_14",
+        "MACD_Hist",
+        "Overnight_Gap",
+        "Norm_Intraday_Range",
+        "Garman_Klass_Vol"
+      ]
+    }
+  },
+  "task3_evenodd": {
+    "ADVANC": {
+      "metric": "Log-Loss",
+      "n_candidates": 14,
+      "phase_a_dropped": [
+        "Intraday_Return"
+      ],
+      "n_after_phase_a": 13,
+      "baseline_score": 0.7001901402560676,
+      "selected_score": 0.6842281050992943,
+      "selected_se": 0.0062271806615177595,
+      "selected_features": [
+        "Upper_Shadow",
+        "Adj_Overnight_Gap",
+        "Price_Velocity",
+        "BB_Bandwidth",
+        "Is_Dividend_Season"
+      ]
+    },
+    "KBANK": {
+      "metric": "Log-Loss",
+      "n_candidates": 13,
+      "phase_a_dropped": [
+        "Intraday_Return"
+      ],
+      "n_after_phase_a": 12,
+      "baseline_score": 0.7012248414506317,
+      "selected_score": 0.6865154627126739,
+      "selected_se": 0.005222258694337911,
+      "selected_features": [
+        "Spread_VWAP",
+        "Vol_Ratio_5D",
+        "Adj_Overnight_Gap",
+        "Reversal_Pressure"
+      ]
+    }
+  },
+  "task1_next_day_price": {
+    "ADVANC": {
+      "metric": "Return MAE",
+      "n_candidates": 32,
+      "phase_a_dropped": [
+        "ROC_1D",
+        "Dist_EMA5",
+        "ROC_3D",
+        "Price_vs_SMA20",
+        "Dist_EMA10",
+        "Dist_EMA20",
+        "Market_Urgency"
+      ],
+      "n_after_phase_a": 25,
+      "baseline_score": 0.007915938116601745,
+      "selected_score": 0.007415369779721101,
+      "selected_se": 0.00036308824678628576,
+      "selected_features": [
+        "Overnight_Gap",
+        "Lag1_Return",
+        "Upper_Shadow",
+        "MACD_Hist",
+        "Vol_Ratio_5D",
+        "Is_Dividend_Season",
+        "Is_Month_End"
+      ]
+    },
+    "KBANK": {
+      "metric": "Return MAE",
+      "n_candidates": 32,
+      "phase_a_dropped": [
+        "Dist_EMA5",
+        "ROC_3D",
+        "Dist_EMA10",
+        "Dist_EMA20",
+        "Price_vs_SMA20",
+        "Market_Urgency"
+      ],
+      "n_after_phase_a": 26,
+      "baseline_score": 0.009515426765759581,
+      "selected_score": 0.008870457445267039,
+      "selected_se": 0.0008434205469801027,
+      "selected_features": [
+        "Overnight_Gap",
+        "Price_Velocity"
+      ]
+    }
+  },
+  "task2_next_day_direction": {
+    "ADVANC": {
+      "metric": "Log-Loss",
+      "n_candidates": 32,
+      "phase_a_dropped": [
+        "ROC_1D",
+        "Dist_EMA5",
+        "ROC_3D",
+        "Price_vs_SMA20",
+        "Dist_EMA10",
+        "Dist_EMA20",
+        "Market_Urgency"
+      ],
+      "n_after_phase_a": 25,
+      "baseline_score": 0.6957728682966456,
+      "selected_score": 0.6674205933435097,
+      "selected_se": 0.009962420583729337,
+      "selected_features": [
+        "Overnight_Gap",
+        "Lag1_Return",
+        "Lag3_Return",
+        "Price_Velocity",
+        "BB_Bandwidth",
+        "Volat_5D",
+        "Volat_20D",
+        "RSI_14",
+        "MACD_Hist",
+        "Vol_Ratio_5D",
+        "Is_Friday",
+        "Is_Month_End"
+      ]
+    },
+    "KBANK": {
+      "metric": "Log-Loss",
+      "n_candidates": 32,
+      "phase_a_dropped": [
+        "Dist_EMA5",
+        "ROC_3D",
+        "Dist_EMA10",
+        "Dist_EMA20",
+        "Price_vs_SMA20",
+        "Market_Urgency"
+      ],
+      "n_after_phase_a": 26,
+      "baseline_score": 0.7134226968420766,
+      "selected_score": 0.6906034533203295,
+      "selected_se": 0.005579066837622193,
+      "selected_features": [
+        "ROC_5D",
+        "Overnight_Gap",
+        "Lag2_Return",
+        "BB_PercentB",
+        "Upper_Shadow",
+        "RSI_14",
+        "MACD_Hist"
+      ]
+    }
+  },
+  "task3_next_day_evenodd": {
+    "ADVANC": {
+      "metric": "Log-Loss",
+      "n_candidates": 21,
+      "phase_a_dropped": [
+        "Tick_Spread",
+        "ROC_1D"
+      ],
+      "n_after_phase_a": 19,
+      "baseline_score": 0.7042972899892758,
+      "selected_score": 0.6840611575472909,
+      "selected_se": 0.008665133353158558,
+      "selected_features": [
+        "Lag1_EvenOdd",
+        "Lag2_EvenOdd",
+        "Lag3_EvenOdd",
+        "Rolling_Even_Ratio_5D",
+        "Lower_Shadow"
+      ]
+    },
+    "KBANK": {
+      "metric": "Log-Loss",
+      "n_candidates": 21,
+      "phase_a_dropped": [],
+      "n_after_phase_a": 21,
+      "baseline_score": 0.7308167235320001,
+      "selected_score": 0.68728261750035,
+      "selected_se": 0.008043928793014334,
+      "selected_features": [
+        "Price_Fractional",
+        "Tick_Spread",
+        "Lower_Shadow",
+        "Vol_Ratio_5D",
+        "Day_of_Week",
+        "Is_Friday",
+        "Is_Month_End"
+      ]
+    }
+  }
+}

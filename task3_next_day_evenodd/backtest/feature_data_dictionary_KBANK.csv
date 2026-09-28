@@ -1,0 +1,8 @@
+Feature_Name,Raw_Min,Raw_Max,Raw_Mean,Raw_Std,Normalized_Scale
+Price_Fractional,0.0,0.9991,0.456,0.2995,"StandardScaler (Mean=0, Std=1)"
+Tick_Spread,0.0,1.9906,0.9907,0.584,"StandardScaler (Mean=0, Std=1)"
+Lower_Shadow,-0.3906,3.8168,0.4243,0.4006,"StandardScaler (Mean=0, Std=1)"
+Vol_Ratio_5D,0.0,5.0,1.0032,0.5648,"StandardScaler (Mean=0, Std=1)"
+Day_of_Week,0.0,4.0,2.0236,1.4014,"StandardScaler (Mean=0, Std=1)"
+Is_Friday,0.0,1.0,0.2001,0.4003,"StandardScaler (Mean=0, Std=1)"
+Is_Month_End,0.0,1.0,0.2142,0.4104,"StandardScaler (Mean=0, Std=1)"

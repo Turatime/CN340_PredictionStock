@@ -1,0 +1,12 @@
+{
+  "initial_capital": 100000.0,
+  "cash": 100000.0,
+  "portfolio_value": 100000.0,
+  "high_water_mark": 100000.0,
+  "max_drawdown_pct": 0.0,
+  "cumulative_net_pnl": 0.0,
+  "cumulative_fees_paid": 0.0,
+  "total_trades": 0,
+  "winning_trades": 0,
+  "updated_at": "2026-09-28 14:30:00"
+}

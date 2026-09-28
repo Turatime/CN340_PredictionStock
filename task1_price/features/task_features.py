@@ -69,6 +69,7 @@ def calculate_volatility_features(df: pd.DataFrame) -> pd.DataFrame:
     tr3 = (low_p - close_prev).abs()
     tr = pd.concat([tr1, tr2, tr3], axis=1).max(axis=1)
     df['ATR_14'] = tr.rolling(14).mean()
+    df['ATR_14_Pct'] = (df['ATR_14'] / (df['Price_1600'] + 1e-9)) * 100
     df['Norm_Intraday_Range'] = (df['High_1600'] - df['Low_1600']) / (df['ATR_14'] + 1e-9)
 
     # Garman-Klass & Parkinson Volatility
@@ -124,7 +125,9 @@ def create_targets(df: pd.DataFrame) -> pd.DataFrame:
     elif 'Close_actual' in df.columns:
         df['Y_Price'] = df['Close_actual']
     else:
-        df['Y_Price'] = df['Price_1600']
+        # Fallback: ใช้ Close (ราคาปิดวันเดียวกัน) ไม่ใช่ Price_1600=Close.shift(1)
+        # เพื่อป้องกัน Silent Data Leakage กรณี CSV ไม่มีคอลัมน์ target พิเศษ
+        df['Y_Price'] = df['Close']
 
     # Return Target เพื่อป้องกันปัญหา Trend / Non-stationarity
     df['Y_Price_Return'] = (df['Y_Price'] - df['Close_prev']) / (df['Close_prev'] + 1e-9)
@@ -193,9 +196,8 @@ TASK1_CALENDAR_FEATURES = [
 ]
 
 
-# Feature Columns สำหรับแต่ละหุ้นใน Task 1:
-# ADVANC: ผสาน 16 Features เดิม + 4 Kaggle Optiver Auction Dynamics (ลด Test MAE เหลือ 2.9375 บาท, RMSE 3.9685 บาท)
-TASK1_ADVANC_FEATURES = [
+# ชุด Candidate Features เต็มก่อนการคัดเลือก (Input ของ feature_selection/select_features.py)
+TASK1_ADVANC_CANDIDATE_FEATURES = [
     'Dist_EMA5', 'Dist_EMA10', 'Dist_EMA20', 'EMA_Cross_5_20',
     'BB_PercentB', 'BB_Bandwidth', 'Volat_5D', 'Volat_20D',
     'Lag1_Return', 'Lag2_Return', 'Lag3_Return', 'ROC_1D', 'ROC_3D',
@@ -203,14 +205,25 @@ TASK1_ADVANC_FEATURES = [
     'Market_Urgency', 'Vol_Regime_Ratio', 'Price_Acceleration', 'VWAP_Slope'
 ]
 
-
-# KBANK: คัดกรอง Noise ตัดตัวแปรซ้ำซ้อนออก แล้วเน้น Trend, Momentum, Moving Averages และ Volatility (Test MAE ลดเหลือ 1.58 บ.)
-TASK1_KBANK_FEATURES = [
+TASK1_KBANK_CANDIDATE_FEATURES = [
     'Dist_EMA5', 'Dist_EMA10', 'Dist_EMA20', 'EMA_Cross_5_20',
     'BB_PercentB', 'BB_Bandwidth', 'Volat_5D', 'Volat_20D',
     'Lag1_Return', 'Lag2_Return', 'Lag3_Return', 'ROC_1D', 'ROC_3D',
     'Overnight_Gap', 'Intraday_Return', 'Price_Velocity',
     'Price_vs_SMA5', 'Price_vs_SMA20', 'ROC_5D', 'ROC_10D'
+]
+
+
+# Feature Columns สำหรับแต่ละหุ้นใน Task 1 (คัดด้วย feature_selection/select_features.py: Backward Elimination จุด Min Validation Loss บน Fold 1 Train):
+TASK1_ADVANC_FEATURES = [
+    'Volat_20D',
+    'Overnight_Gap'
+]
+
+
+TASK1_KBANK_FEATURES = [
+    'Volat_20D',
+    'Overnight_Gap'
 ]
 
 

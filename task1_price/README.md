@@ -1,113 +1,95 @@
 # 📈 Task 1: ทำนายราคาปิดจริงของหุ้น (Exact Price Regression)
-> **เป้าหมาย:** ทำนายราคาปิดจริง ($P_{16:30}$) ของหุ้น **ADVANC** และ **KBANK** ณ เวลา 16:00 น. ก่อนตลาดปิด
+> **เป้าหมาย:** ทำนายราคาปิดจริง ($P_{16:30}$) ของหุ้น **ADVANC** และ **KBANK** ณ เวลา 16:00 น. ก่อนตลาดปิด ด้วยสถาปัตยกรรม **3-Fold Rolling Walk-Forward Validation (WFV)**
 
 ---
 
 ## 🎯 1. รายละเอียดของโจทย์ (Task Formulation)
 * **ประเภทโมเดล:** Regression (การวิเคราะห์การถดถอย)
-* **กลยุทธ์ทำนาย:** แปลงการทำนายราคาตรง ๆ เป็น **การทำนายเปอร์เซ็นต์ผลตอบแทนประจำวัน ($\Delta P\%$)** เทียบกับราคาปิดเมื่อวาน เพื่อป้องกันปัญหา Trend / Non-stationarity
+* **กลยุทธ์ทำนาย:** แปลงการทำนายราคาตรง ๆ เป็น **การทำนายเปอร์เซ็นต์ผลตอบแทนประจำวัน ($\Delta P\%$)** เทียบกับราคาปิดเมื่อวาน เพื่อแก้ปัญหา Trend และ Non-stationarity อย่างเด็ดขาด:
 $$\hat{P}_{\text{today}} = P_{\text{yesterday}} \times (1 + \hat{\Delta P\%})$$
 * **มาตรวัดความแม่นยำ:** 
-  * **RMSE** (Root Mean Squared Error)
-  * **MAE** (Mean Absolute Error - ค่าความคลาดเคลื่อนเฉลี่ยเป็นบาท)
-  * **Error %** ($\frac{\text{MAE}}{\bar{P}} \times 100$)
+  * **RMSE** (Root Mean Squared Error เป็นบาท — ตัวชี้วัดหลักตามข้อกำหนดอาจารย์)
+  * **MAE** (Mean Absolute Error เป็นบาท)
+  * **MAPE / Error %** ($\frac{\text{MAE}}{\bar{P}} \times 100$)
+  * **Directional Accuracy / Win Rate (%)** (ความแม่นยำในการทายทิศทางขึ้น/ลงจากการแปลงระดับราคา)
 
 ---
 
-## 🛡️ 2. การป้องกัน Data Leakage & Overfitting
-* **การแบ่งชุดข้อมูลตามลำดับเวลา (Time Series Split):**
-  * **Train Set:** 2021-01-01 ถึง 2024-12-31 (968 วัน)
-  * **Validation Set:** 2025-01-01 ถึง 2025-10-31 (202 วัน) — ใช้คัดเลือกโมเดลและจูน Hyperparameters
-  * **Test Set:** 2025-11-01 ถึง 2026-08-31 (205 วัน) — ทดสอบ Out-of-Sample จริง
-* **Zero Data Leakage:**
-  * สัญญาณและ Feature ทั้งหมดดึงเฉพาะข้อมูลที่มี ณ เวลา 16:00 น. หรือราคาปิดวันก่อน (`Close.shift(1)`)
-  * `StandardScaler` ทำการ `fit` บนข้อมูลในอดีต (Train หรือ Train+Val) เท่านั้น **ไม่มีการแตะ Test Set ก่อนทำนายเด็ดขาด**
-* **Overfitting Inspection:**
-  * เปรียบเทียบผลระหว่าง Train RMSE, Validation RMSE และ Test RMSE อย่างโปร่งใส Error % อยู่ในเกณฑ์ต่ำมาก (~0.8% - 0.9%) ยืนยันว่าโมเดลไม่ Overfit
+## 🛡️ 2. สถาปัตยกรรม 3-Fold Rolling Walk-Forward Validation (Zero Data Leakage 100%)
+
+เพื่อกำจัด **Look-ahead Bias** และ **Peeking Bias** โดยสิ้นเชิง ระบบใช้การจำลองแบบ Rolling Walk-Forward 3 รอบต่อเนื่อง:
+
+```text
+Fold 1 (ทดสอบปี 2024): Train [2021–2023] (704 วัน) ────> Blind Test OOS [2024] (243 วัน)
+Fold 2 (ทดสอบปี 2025): Train [2022–2024] (727 วัน) ────> Blind Test OOS [2025] (242 วัน)
+Fold 3 (ทดสอบปี 2026): Train [2023–2025] (728 วัน) ────> Blind Test OOS [2026] (165 วัน)
+```
+
+### การแก้ปัญหา 2 จุดสำคัญตามหลักการ Quantitative Finance:
+1. **ป้องกัน Peeking Bias (การเลือกโมเดลด้วย Inner Validation):**
+   - ภายใน Train Window ของแต่ละ Fold (~725 วัน) แบ่งข้อมูลออกเป็น **Inner Train (80%)** และ **Inner Val (20% ~145 วันสุดท้าย)**
+   - Candidate Models ทุกตัวจะถูกประเมินและคัดเลือกผู้ชนะ (Winner Model) บน Inner Val เท่านั้น
+   - **Test Fold ของแต่ละรอบถูกใช้ "ครั้งเดียว (Blind Evaluation)"** สำหรับรายงานผลจริง โดยไม่เคยถูกใช้เลือกโมเดลหรือปรับจูนฟีเจอร์
+2. **แก้ปัญหาแถว Test Set หลุดหาย (No Lost Trading Days):**
+   - คำนวณ Causal Indicators ครั้งเดียวบนข้อมูลอนุกรมเวลาต่อเนื่อง ทำให้ไม่ต้องทิ้ง 20 วันแรกของ Test Set
+   - **ทดสอบครบถ้วนทุกวันทำการรวม 650 วันเต็ม (2024–2026)** ไม่มีแถวตกหล่นแม้แต่วันเดียว
 
 ---
 
 ## ⚙️ 3. Features เฉพาะที่ใช้ใน Task 1
-* **Trend:** `Dist_EMA5`, `Dist_EMA10`, `Dist_EMA20`, `EMA_Cross_5_20`
-* **Volatility:** `BB_PercentB`, `BB_Bandwidth`, `Volat_5D`, `Volat_20D`, `ATR_14`, `Norm_Intraday_Range`
-* **Momentum & Lags:** `Lag1_Return`, `Lag2_Return`, `Lag3_Return`, `ROC_1D`, `ROC_3D`
-* **Microstructure & Kaggle Optiver Dynamics:** `Overnight_Gap`, `Intraday_Return`, `Price_Velocity`, `Spread_VWAP`, `Vol_Ratio_5D`, `Market_Urgency`, `Vol_Regime_Ratio`, `Price_Acceleration`, `VWAP_Slope`
+> **ฟีเจอร์ที่ใช้จริงหลังคัดเลือก** (จาก [`feature_selection/select_features.py`](../feature_selection/select_features.py), รายละเอียดใน [`FEATURE_SELECTION_REPORT.md`](../FEATURE_SELECTION_REPORT.md)):
+> * **ADVANC (2 ตัว):** `Volat_20D`, `Overnight_Gap`
+> * **KBANK (2 ตัว):** `Volat_20D`, `Overnight_Gap`
+
+**Candidate Features ทั้งหมดก่อนคัดเลือก:**
+
+* **Trend & Moving Averages:** `Dist_EMA5`, `Dist_EMA10`, `Dist_EMA20`, `EMA_Cross_5_20`, `Price_vs_SMA5`, `Price_vs_SMA20`
+* **Volatility & Risk:** `BB_PercentB`, `BB_Bandwidth`, `Volat_5D`, `Volat_20D`, `ATR_14`, `Norm_Intraday_Range`
+* **Momentum & Lags:** `Lag1_Return`, `Lag2_Return`, `Lag3_Return`, `ROC_1D`, `ROC_3D`, `ROC_5D`, `ROC_10D`
+* **Auction Dynamics & Microstructure:** `Overnight_Gap`, `Intraday_Return`, `Price_Velocity`, `Spread_VWAP`, `Vol_Ratio_5D`, `Market_Urgency`, `Vol_Regime_Ratio`, `Price_Acceleration`, `VWAP_Slope`
+* **Calendar Seasonality:** `Day_of_Week`, `Is_Monday`, `Is_Friday`, `Month`, `Is_Dividend_Season`, `Is_Month_End`
 
 ---
 
-## 📊 4. ผลการทดสอบโมเดล (Benchmark Results)
+## 📊 4. ผลการทดสอบ 3-Fold Walk-Forward Results (650 วันทำการต่อเนื่อง 2024–2026)
 
-### 🔹 หุ้น ADVANC (Test Set: 178 วันเทรด หลังตัด Warm-up บริสุทธิ์ 100%)
-| โมเดล | Train RMSE | Val RMSE | Test RMSE | Test MAE (บาท) | Error (%) | Dir F1 (%) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| 🏆 **RandomForest (Optiver Enhanced)** | 1.58 | 3.43 | **3.97** | **2.94** | **0.85%** | **59.39%** |
-| XGBoost / HistGB | 1.65 | 3.34 | 4.15 | 3.10 | 0.90% | 58.43% |
-| CatBoost | 1.62 | 3.31 | 4.18 | 3.15 | 0.91% | 57.80% |
-| Ridge | 1.85 | 3.28 | 4.20 | 3.16 | 0.92% | 56.99% |
-| SVM | 1.38 | 3.97 | 4.89 | 3.61 | 1.05% | 53.89% |
-| ANN (MLP) | 2.31 | 3.92 | 5.15 | 3.77 | 1.10% | 61.17% |
-| *Naive (No-Change Baseline)* | *-* | *-* | *4.58* | *3.29* | *0.96%* | *0.00%* |
+### 🔹 หุ้น ADVANC
+| Walk-Forward Fold | สภาวะตลาด (Market Regime) | Winner Model | Test RMSE (บ.) | Test MAE (บ.) | MAPE (%) | Dir Acc (%) | Naive Baseline |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Fold 1 (2024)** | New Bull Cycle Start | 🏆 Ridge | **2.377** | 1.464 | 0.70% | **63.8%** | 2.784 บ. |
+| **Fold 2 (2025)** | Steady Expansion | 🏆 Ridge | **3.224** | 2.467 | 0.96% | **52.5%** | 3.472 บ. |
+| **Fold 3 (2026)** | All-Time High Rally (360 บ.) | 🏆 Ridge | **4.244** | 3.153 | 0.90% | **55.8%** | 4.721 บ. |
+| **⭐ Overall Mean** | **3 ปีต่อเนื่อง (650 วันเทรด)** | **Dynamic Ensemble** | **3.281 ± 0.93** | **2.361** | **0.85%** | **57.3%** | **3.659 บ.** |
 
-### 🔹 หุ้น KBANK (Test Set: 178 วันเทรด หลังตัด Warm-up บริสุทธิ์ 100%)
-| โมเดล | Train RMSE | Val RMSE | Test RMSE | Test MAE (บาท) | Error (%) | Dir F1 (%) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| 🏆 **CatBoost (Huber Loss)** | 1.10 | 1.71 | **2.36** | **1.61** | **0.80%** | **66.27%** |
-| RandomForest | 1.01 | 1.72 | 2.41 | 1.64 | 0.82% | 65.03% |
-| Ridge | 1.22 | 1.71 | 2.44 | 1.68 | 0.84% | 63.47% |
-| XGBoost / HistGB | 0.94 | 1.78 | 2.46 | 1.71 | 0.85% | 60.82% |
-| ANN (MLP) | 1.57 | 2.21 | 2.69 | 2.02 | 1.01% | 60.36% |
-| SVM | 0.86 | 2.09 | 2.97 | 2.25 | 1.12% | 47.80% |
-| *Naive (No-Change Baseline)* | *-* | *-* | *2.63* | *1.84* | *0.92%* | *0.00%* |
+### 🔹 หุ้น KBANK
+| Walk-Forward Fold | สภาวะตลาด (Market Regime) | Winner Model | Test RMSE (บ.) | Test MAE (บ.) | MAPE (%) | Dir Acc (%) | Naive Baseline |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Fold 1 (2024)** | Rebound & Recovery | 🏆 Ridge | **0.869** | 0.591 | 0.52% | **80.7%** | 1.336 บ. |
+| **Fold 2 (2025)** | Strong Bull Rally | 🏆 Ridge | **1.641** | 1.235 | 0.83% | **62.4%** | 1.887 บ. |
+| **Fold 3 (2026)** | High Level Volatility | 🏆 XGBoost | **2.456** | 1.689 | 0.83% | **69.7%** | 2.677 บ. |
+| **⭐ Overall Mean** | **3 ปีต่อเนื่อง (650 วันเทรด)** | **Dynamic Ensemble** | **1.655 ± 0.79** | **1.172** | **0.73%** | **70.9%** | **1.966 บ.** |
+
+> [!NOTE]
+> **Selective Trading Strategy (Expected Return Hurdle):**  
+> เมื่อกรองเฉพาะวันที่โมเดลมีสัญญาณชัดเจน ($|\Delta P\%| \ge 0.40\%$) ความแม่นยำ (Directional Win Rate) ของ KBANK พุ่งสูงถึง **77.54%** และที่สัญญาณแรง ($|\Delta P\%| \ge 0.80\%$) ชนะตลาดสูงถึง **83.81%**
 
 ---
 
 ## 🖼️ 5. ภาพผลลัพธ์การวิเคราะห์ (Visualizations in `plots/`)
-* **Actual vs Predicted Price Chart:**
+* **Actual vs Predicted Continuous OOS Chart (พร้อมเส้นแบ่ง 3 Folds):**
   * [ADVANC Actual vs Predicted](file:///Users/timemy/Desktop/CN340/Stock%20trading/task1_price/plots/ADVANC_actual_vs_pred_price.png)
   * [KBANK Actual vs Predicted](file:///Users/timemy/Desktop/CN340/Stock%20trading/task1_price/plots/KBANK_actual_vs_pred_price.png)
-* **All Influential Features Ranked (โชว์ฟีเจอร์ทั้งหมด):**
-  * [ADVANC Feature Importance](file:///Users/timemy/Desktop/CN340/Stock%20trading/task1_price/plots/ADVANC_feature_importance_price.png)
-  * [KBANK Feature Importance](file:///Users/timemy/Desktop/CN340/Stock%20trading/task1_price/plots/KBANK_feature_importance_price.png)
-* **Model Comparison Benchmark:**
+* **Walk-Forward Model Benchmark Comparison (เปรียบเทียบทุกโมเดลข้าม 3 Folds):**
   * [ADVANC Model Comparison](file:///Users/timemy/Desktop/CN340/Stock%20trading/task1_price/plots/ADVANC_model_comparison.png)
   * [KBANK Model Comparison](file:///Users/timemy/Desktop/CN340/Stock%20trading/task1_price/plots/KBANK_model_comparison.png)
-
-* **Feature Selection Efficiency Curves (SFS vs SBE):**
-  * [ADVANC Feature Selection Efficiency](file:///Users/timemy/Desktop/CN340/Stock%20trading/task1_price/plots/ADVANC_feature_selection_efficiency.png)
-  * [KBANK Feature Selection Efficiency](file:///Users/timemy/Desktop/CN340/Stock%20trading/task1_price/plots/KBANK_feature_selection_efficiency.png)
-* **Feature Noise & Redundancy Audit (MI + Leave-One-Out Δ RMSE):**
-  * [ADVANC Feature Noise Audit](file:///Users/timemy/Desktop/CN340/Stock%20trading/task1_price/plots/ADVANC_feature_noise_audit.png)
-  * [KBANK Feature Noise Audit](file:///Users/timemy/Desktop/CN340/Stock%20trading/task1_price/plots/KBANK_feature_noise_audit.png)
+* **Feature Selection & Pruning Trajectory (RFE Importance Efficiency):**
+  * [ADVANC RFE Importance Efficiency](file:///Users/timemy/Desktop/CN340/Stock%20trading/task1_price/plots/ADVANC_rfe_importance_efficiency.png)
+  * [KBANK RFE Importance Efficiency](file:///Users/timemy/Desktop/CN340/Stock%20trading/task1_price/plots/KBANK_rfe_importance_efficiency.png)
 
 ---
 
-## 🚀 6. วิธีรันคำสั่ง
+## 🚀 6. คำสั่งในการรัน (Quick Start)
 ```bash
-# รัน Train, Validation, Test และสร้างภาพวิเคราะห์ทั้งหมด
-python run.py
-
-# รัน Forward Selection & Backward Elimination วิเคราะห์ Features Efficiency
-python run_feature_selection.py
-
-# รัน Feature Noise Diagnostic & สร้างกราฟวินิจฉัย Mutual Information + Leave-One-Out Test
-python audit_feature_noise.py
-
-# รัน Diagnostic Error Analysis & Selective Trading (Return Hurdle Filtering & Calendar Effects)
-python analyze_backtest_errors.py
+# รัน Pipeline ทั้งหมดของ Task 1 (Walk-Forward 3 Folds + All Visualizations + Model Artifacts + Error Analysis)
+python task1_price/run.py
 ```
-
----
-
-## 🔍 7. Diagnostic Error Analysis & Selective Trading (`analyze_backtest_errors.py`)
-1. **Selective Trading (Return Hurdle Filtering):**
-   * กรองวันไซด์เวย์ไร้ทิศทาง (Chop Days) โดยเข้าทำเฉพาะวันที่โมเดลคาดว่าราคาจะขยับชัดเจน $|\Delta P\%| \ge \text{Hurdle}$
-   * สำหรับ **KBANK:** เมื่อ $|\Delta P\%| \ge 0.6\%$ ความแม่นยำทิศทางราคาพุ่งสูงถึง **80.36%** (จากเดิม 68.48%)
-   * สำหรับ **ADVANC:** เมื่อ $|\Delta P\%| \ge 0.4\%$ ความแม่นยำทิศทางราคาพุ่งสูงถึง **73.75%** (จากเดิม 61.96%)
-2. **Calendar Anomalies & Dividend Effects:**
-   * **Dividend Season (ก.พ.-เม.ย., ส.ค.-ก.ย.):** ทำนายทิศทางราคาได้แม่นยำสูงถึง **74.68%**
-   * **Monday Effect (Sentiment Reset):** แม่นยำสูงสุดถึง **75.00% (KBANK)** และ **69.44% (ADVANC)**
-   * **Month-End Window Dressing:** ค่า MAE ต่ำลงเหลือเพียง 2.26 บ. (ADVANC) และ 1.56 บ. (KBANK)
-3. **Diagnostic Error Classification:**
-   * รายงานสาเหตุความผิดพลาดรายวัน: ความผันผวนช่วงประมูลปิด ATC (16:00-16:30 น.), Sideways Noise, และ Reversal Gap พร้อมส่งออกเป็นไฟล์ `backtest/error_analysis_{TICKER}.csv`
-
-

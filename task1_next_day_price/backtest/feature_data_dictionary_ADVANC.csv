@@ -1,0 +1,8 @@
+Feature_Name,Description,Raw_Min,Raw_Max,Raw_Mean,Raw_Std,Normalized_Scale
+Overnight_Gap,Overnight Open vs Prev Close Gap %,-5.7534,5.5838,0.0935,0.655,"StandardScaler (Mean=0, Std=1)"
+Lag1_Return,Lag-1 Day Return %,-4.5249,8.0972,0.0823,1.2452,"StandardScaler (Mean=0, Std=1)"
+Upper_Shadow,Upper Candlestick Shadow %,-0.4444,4.2105,0.4152,0.4197,"StandardScaler (Mean=0, Std=1)"
+MACD_Hist,MACD Histogram (Momentum Shift),-3.068,3.0255,-0.0021,0.7571,"StandardScaler (Mean=0, Std=1)"
+Vol_Ratio_5D,Volume vs 5-Day Average Volume Ratio,0.0,5.0,1.0029,0.4976,"StandardScaler (Mean=0, Std=1)"
+Is_Dividend_Season,"SET Dividend XD Season (Feb-Apr, Aug-Sep) [0, 1]",0.0,1.0,0.4313,0.4954,"StandardScaler (Mean=0, Std=1)"
+Is_Month_End,"Institutional Window Dressing (Date >= 25) [0, 1]",0.0,1.0,0.2142,0.4104,"StandardScaler (Mean=0, Std=1)"

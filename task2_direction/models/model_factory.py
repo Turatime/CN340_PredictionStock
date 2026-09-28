@@ -99,7 +99,7 @@ def get_task2_models(ticker: str = "STOCK", random_state: int = 42) -> Dict[str,
         'CatBoost': cat_cls,
         'StackingEnsemble': stacking_cls,
         'RandomForest': rf_cls,
-        'SVM': SVC(kernel='rbf', C=1.0, random_state=random_state),
+        'SVM': SVC(kernel='rbf', C=1.0, probability=True, random_state=random_state),
         'LogisticRegression': LogisticRegression(C=1.0, max_iter=1000, random_state=random_state)
     }
 

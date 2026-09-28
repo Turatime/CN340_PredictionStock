@@ -61,9 +61,8 @@ def get_task1_models(ticker: str = "STOCK", random_state: int = 42) -> Dict[str,
         svm_reg = SVR(kernel='rbf', C=1.0, epsilon=0.01)
         ridge_reg = Ridge(alpha=1.0, random_state=random_state)
     else:
-        # KBANK: Cyclical bank stock, ความผันผวนสูงกว่า
-        # ปรับจูนตาม task1(js) & Fine-tuning: RF 1000 ต้น, depth=8, sqrt features
-        # เพิ่มรอบ CatBoost เป็น 1500, ANN 3 ชั้น (64, 32, 16) + alpha=1.0 (ลด Test MAE สู่ 1.58 บ.)
+        # ปรับจูนตามโครงสร้างความผันผวน: RF 1000 ต้น, depth=8, sqrt features
+        # CatBoost 1500 iterations, ANN 3 ชั้น (64, 32, 16) + L2 Regularization alpha=1.0 ป้องกัน Overfitting
         xgb_reg = XGBRegressor(
             n_estimators=1000, max_depth=3, learning_rate=0.01,
             subsample=0.8, colsample_bytree=0.8, reg_alpha=0.3, reg_lambda=3.0,

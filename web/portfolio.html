@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="th">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>พอร์ตจำลอง · CN340 Live Forecast</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body data-page="portfolio">
+    <div class="shell">
+        <header>
+            <div>
+                <h1>CN340 Live Forecast</h1>
+                <p>ทดลองพยากรณ์หุ้นไทยแบบเรียลไทม์</p>
+            </div>
+            <div class="segment" id="tickerPicker"><button class="active" data-ticker="ADVANC">ADVANC</button><button
+                    data-ticker="KBANK">KBANK</button></div>
+        </header>
+        <nav aria-label="หน้าหลัก"><a class="" href="index.html">ภาพรวม</a><a class="" href="log.html">Log พยากรณ์</a><a
+                class="active" href="portfolio.html">พอร์ตจำลอง</a><a class="" href="system.html">สถานะระบบ</a></nav>
+        <main>
+            <div class="notice" id="dataNotice">กำลังโหลดข้อมูลจาก API…</div>
+            <section id="portfolio" class="tab active">
+                <article class="card">
+                    <h2>ตั้งค่าพอร์ต</h2>
+                    <div class="controls"><label>เงินทุนเริ่มต้น (บาท)<input id="capital" type="number" min="1000"
+                                step="1000" value="100000"></label><label>ค่าธรรมเนียม (%)<input id="fee" type="number"
+                                min="0" max="10" step="0.001" value="0.157"></label><label>มุมมอง<select
+                                id="portfolioTicker">
+                                <option>ADVANC</option>
+                                <option>KBANK</option>
+                                <option value="combined">รวมสองหุ้น</option>
+                            </select></label><label>ทิศทางที่เล่นได้<select id="longOnly">
+                                <option value="true">Long only</option>
+                                <option value="false">Long / Short</option>
+                            </select></label></div>
+                    <div class="allocation" id="allocationBox" hidden><label>สัดส่วน ADVANC <span
+                                id="allocationLabel">50%</span><input id="allocation" type="range" min="0" max="100"
+                                value="50"></label></div>
+                    <p class="muted">ซื้อขายเป็นล็อต 100 หุ้น (ปัดลง)</p>
+                </article>
+                <article class="card">
+                    <div class="row">
+                        <div>
+                            <div class="muted" id="equityDate"></div>
+                            <div class="big" id="equity"></div>
+                            <div class="positive" id="portfolioReturn"></div>
+                        </div><button class="action" id="replay">▶ เล่นย้อนหลัง</button>
+                    </div>
+                    <div class="chart"><svg id="equityChart" viewBox="0 0 1000 290" preserveAspectRatio="none"
+                            role="img" aria-label="กราฟพอร์ตจำลองเทียบ Buy and Hold"></svg></div>
+                    <div class="legend"><span class="greenLine">กลยุทธ์ Task 4</span><span class="grayLine">Buy &amp;
+                            Hold</span></div><input id="replayStep" type="range" min="1" max="10" value="10"
+                        aria-label="เลือกช่วงเวลาเล่นย้อนหลัง">
+                </article>
+                <article class="card">
+                    <div class="metricGrid six" id="portfolioMetrics"></div>
+                </article>
+            </section>
+        </main>
+        <footer>จำลองเพื่อการศึกษาเท่านั้น ไม่ใช่คำแนะนำการลงทุน</footer>
+    </div>
+    <script type="module" src="js/render.js"></script>
+</body>
+
+</html>
