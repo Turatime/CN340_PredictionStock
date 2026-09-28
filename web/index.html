@@ -1,73 +1,59 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="th">
-
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>ภาพรวม · CN340 Live Forecast</title>
-    <link rel="stylesheet" href="css/style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CN340 Live Forecast</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<link rel="stylesheet" href="style.css">
 </head>
+<body>
+<header><div class="wrap">
+ <div class="top">
+  <div class="brand">CN340 Live Forecast<small>ทดลองพยากรณ์หุ้นไทยแบบเรียลไทม์</small></div>
+  <div class="seg" id="tk"></div>
+ </div>
+ <nav id="nav"></nav>
+</div></header>
+<main class="wrap">
+ <div class="banner" id="bn">กำลังโหลดข้อมูล…</div>
+ <section id="t-ov"></section>
+ <section id="t-log" class="hide"></section>
+ <section id="t-pf" class="hide"></section>
+ <section id="t-sys" class="hide"></section>
+</main>
+<footer>จำลองเพื่อการศึกษาเท่านั้น ไม่ใช่คำแนะนำการลงทุน</footer>
+<script src="data/mock.js"></script>
+<script src="data/api.js"></script>
+<script src="tabs/overview.js"></script>
+<script src="tabs/log.js"></script>
+<script src="tabs/portfolio.js"></script>
+<script src="tabs/system.js"></script>
+<script>
+// ---- state ที่ UI ใช้ + helper กลาง + router ----
+let cur='ADVANC',tab='ov',F={task:'all',from:'',to:'',bf:true},pf={cap:100000,fee:.157,longOnly:true,mode:'ADVANC',alloc:50,step:0};
+const $=id=>document.getElementById(id);
+const f2=x=>Number(x).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const bkk=t=>new Date(t).toLocaleDateString('sv-SE',{timeZone:'Asia/Bangkok'});
+const hm=t=>new Date(t).toLocaleString('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const E='<div class="mute" style="padding:8px 0">ยังไม่มีข้อมูล</div>',TH={up:'ขึ้น',down:'ลง',even:'คู่',odd:'คี่'};
+const pill=(c,t)=>`<span class="pill ${c}">${esc(t)}</span>`;
 
-<body data-page="overview">
-    <div class="shell">
-        <header>
-            <div>
-                <h1>CN340 Live Forecast</h1>
-                <p>ทดลองพยากรณ์หุ้นไทยแบบเรียลไทม์</p>
-            </div>
-            <div class="segment" id="tickerPicker"><button class="active" data-ticker="ADVANC">ADVANC</button><button
-                    data-ticker="KBANK">KBANK</button></div>
-        </header>
-        <nav aria-label="หน้าหลัก"><a class="active" href="index.html">ภาพรวม</a><a class="" href="log.html">Log
-                พยากรณ์</a><a class="" href="portfolio.html">พอร์ตจำลอง</a><a class="" href="system.html">สถานะระบบ</a>
-        </nav>
-        <main>
-            <div class="notice" id="dataNotice">กำลังโหลดข้อมูลจาก API…</div>
-            <section id="overview" class="tab active">
-                <article class="card price">
-                    <div class="muted" id="priceTitle"></div>
-                    <div class="big" id="latestPrice"></div>
-                    <div class="positive" id="priceChange"></div>
-                    <div class="priceTime muted" id="priceTime"></div>
-                </article>
-                <article class="card">
-                    <h2 id="forecastTitle"></h2>
-                    <div class="forecastGrid">
-                        <div class="subcard">
-                            <div class="muted">Task 1 · ราคาปิด</div><strong id="t1Value"></strong><span class="pill"
-                                id="t1Return"></span>
-                        </div>
-                        <div class="subcard">
-                            <div class="muted">Task 2 · ทิศทาง</div><strong class="positive" id="t2Label"></strong>
-                            <div class="meter"><span id="t2Meter"></span><i id="t2Threshold"></i></div><small
-                                id="t2Details"></small>
-                        </div>
-                        <div class="subcard">
-                            <div class="muted">Task 3 · เลขจำนวนเต็มของราคาปิด</div><strong id="t3Label"></strong>
-                            <div class="meter"><span id="t3Meter"></span><i></i></div><small id="t3Details"></small>
-                        </div>
-                    </div>
-                </article>
-                <article class="card">
-                    <h2>สถานะ Task 4</h2>
-                    <div class="three">
-                        <div>
-                            <div class="muted">ตำแหน่งปัจจุบัน</div><b id="position"></b> <span class="pill neutral"
-                                id="ruleName"></span>
-                        </div>
-                        <div>
-                            <div class="muted">มูลค่าพอร์ตจำลอง</div><b id="overviewEquity"></b>
-                        </div>
-                        <div>
-                            <div class="muted">ทายทิศทางถูก 15 วันล่าสุด</div><b id="recentAccuracy"></b>
-                        </div>
-                    </div>
-                </article>
-            </section>
-        </main>
-        <footer>จำลองเพื่อการศึกษาเท่านั้น ไม่ใช่คำแนะนำการลงทุน</footer>
-    </div>
-    <script type="module" src="js/render.js"></script>
+
+// ---- tabs ----
+const TABS=[['ov','ภาพรวม'],['log','Log พยากรณ์'],['pf','พอร์ตจำลอง'],['sys','สถานะระบบ']];
+function head(){
+ $('tk').innerHTML=TICKERS.map(k=>`<button class="${k==cur?'on':''}" onclick="cur='${k}';if(pf.mode!='ALL')pf.mode=cur;draw()">${k}</button>`).join('');
+ $('nav').innerHTML=TABS.map(([k,l])=>`<button class="${k==tab?'on':''}" onclick="tab='${k}';draw()">${l}</button>`).join('');
+ TABS.forEach(([k])=>$('t-'+k).classList.toggle('hide',k!=tab));
+ $('bn').textContent=!CFGOK?'ข้อมูลในหน้านี้เป็นตัวอย่างเพื่อแสดงดีไซน์ ระบบจริงจะดึงจาก Supabase':S.err?'โหลดข้อมูลไม่สำเร็จ: '+S.err:S.at?'โหลดข้อมูลล่าสุด '+hm(S.at):'กำลังโหลดข้อมูล…'}
+
+
+function draw(){head();overview();log();portfolio();system()}
+draw();
+load().then(draw);setInterval(()=>{if(tab!='pf')load().then(draw)},60000)
+</script>
 </body>
-
 </html>
