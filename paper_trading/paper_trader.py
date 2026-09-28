@@ -197,10 +197,21 @@ def predict_with_artifact(artifact: dict, df_feats: pd.DataFrame, scaled_models:
     return pred, prob, model_name
 
 
-def round_to_tick(ticker: str, price: float) -> float:
-    """ปัดราคาทายให้ลงช่องราคาจริงของ SET (ราคาปิดจริงอยู่บนช่องราคาเสมอ เช่น 200-400 บาท ขยับทีละ 1.00)"""
+def round_to_tick(ticker: str, price: float, base_close: float = None) -> float:
+    """
+    ปัดราคาทายให้ลงช่องราคาจริงของ SET (ราคาปิดจริงอยู่บนช่องราคาเสมอ เช่น 200-400 บาท ขยับทีละ 1.00)
+    ปัดไปช่องที่ใกล้ที่สุด ถ้าตกกึ่งกลางพอดี (เช่น 345.50) ปัดตามทิศที่โมเดลทายเทียบกับ base_close
+    (ไม่ใช้ round() ของ Python เพราะปัดครึ่งไปหาเลขคู่ ทำให้ราคาเอียงไปทางคู่)
+    """
     tick = get_tick_size(ticker, price)
-    return round(round(price / tick) * tick, 2)
+    steps = price / tick
+    lower = np.floor(steps)
+    frac = steps - lower
+    if abs(frac - 0.5) < 1e-9:
+        n = lower + 1 if (base_close is None or price >= base_close) else lower
+    else:
+        n = lower + 1 if frac > 0.5 else lower
+    return round(float(n * tick), 2)
 
 
 def price_parity(price: float) -> str:
@@ -251,7 +262,7 @@ def resolve_prediction_row(row: pd.Series, df_raw: pd.DataFrame, final_date: str
         row["Abs_Error_THB"] = round(abs(actual_close - float(row["Predicted_Close"])), 4)
         tick_pred = row["Predicted_Close_Tick"]
         if tick_pred in (None, "") or pd.isna(tick_pred):
-            tick_pred = round_to_tick(row["Ticker"], float(row["Predicted_Close"]))
+            tick_pred = round_to_tick(row["Ticker"], float(row["Predicted_Close"]), base_close)
             row["Predicted_Close_Tick"] = tick_pred
         row["Tick_Error_THB"] = round(abs(actual_close - float(tick_pred)), 2)
         row["Correct"] = row["Tick_Error_THB"] == 0
@@ -595,7 +606,7 @@ def run_paper_trading(ticker: str, mode: str = "simulate", hurdle: float = 0.80,
             "Timestamp": now_str, "Ticker": ticker, "Horizon": horizon, "Task": task, "Model": model_name,
             "Feature_Date": trade_date, "Price_Status": "INTRADAY" if market_open else "CLOSE", "Target_Date": "", "Base_Close": round(base_close, 4),
             "Predicted_Close": round(pred_close, 4) if pred_close is not None else "",
-            "Predicted_Close_Tick": round_to_tick(ticker, pred_close) if pred_close is not None else "",
+            "Predicted_Close_Tick": round_to_tick(ticker, pred_close, base_close) if pred_close is not None else "",
             "Predicted_Return_%": round(pred_ret * 100, 3) if pred_ret is not None else "",
             "Predicted_Label": label or "",
             "Probability": round(prob, 4) if prob is not None else "",
