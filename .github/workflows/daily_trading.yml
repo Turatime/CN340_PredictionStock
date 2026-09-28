@@ -35,13 +35,7 @@ jobs:
         run: |
           python3 paper_trading/paper_trader.py --mode live --ticker ALL
 
-      - name: Synchronize Ledger to Supabase Cloud
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-        run: |
-          python3 paper_trading/sync_to_supabase.py
-
+      # Commit ก่อน Sync: ถ้า Supabase มีปัญหา log ของวันนั้นยังถูกเก็บใน repo ไม่หาย
       - name: Commit & Push Updated Trade Ledger
         run: |
           git config user.name "github-actions[bot]"
@@ -49,3 +43,10 @@ jobs:
           git add paper_trading/logs/
           git diff --staged --quiet || git commit -m "chore(paper-trade): update ledger $(date +'%Y-%m-%d')"
           git push
+
+      - name: Synchronize Ledger to Supabase Cloud
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          python3 paper_trading/sync_to_supabase.py

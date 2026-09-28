@@ -49,7 +49,18 @@ def _clean_df(df: pd.DataFrame) -> pd.DataFrame:
     return df.astype(object).where(pd.notnull(df), None)
 
 
+SYNC_FAILURES = []
+
+
 def post_to_supabase_rest(table: str, data: list, on_conflict: str = None) -> bool:
+    """POST to Supabase and remember failed tables so main() can exit non-zero (fails the workflow)."""
+    ok = _post_to_supabase_rest(table, data, on_conflict)
+    if not ok:
+        SYNC_FAILURES.append(table)
+    return ok
+
+
+def _post_to_supabase_rest(table: str, data: list, on_conflict: str = None) -> bool:
     """Sends JSON data to Supabase PostgREST API using standard library."""
     if not SUPABASE_URL or not SUPABASE_KEY:
         print("⚠️ [SYNC WARNING] SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY not configured.")
@@ -217,11 +228,19 @@ def main():
         print("   Run with: SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... python3 paper_trading/sync_to_supabase.py")
         print("   This script will be executed automatically in GitHub Actions!")
         return
+    if not SUPABASE_URL.startswith("https://"):
+        print("❌ SUPABASE_URL must be only the project URL, e.g. https://abcd1234.supabase.co")
+        print("   (check the GitHub secret: paste the value only, without 'SUPABASE_URL =' or quotes)")
+        sys.exit(1)
 
     sync_portfolio_state()
     sync_trading_ledger()
     sync_predictions_log()
     print("================================================================================")
+    if SYNC_FAILURES:
+        print(f"❌ [SUPABASE SYNC] FAILED for: {', '.join(SYNC_FAILURES)}")
+        print("================================================================================")
+        sys.exit(1)
     print("🏁 [SUPABASE SYNC] COMPLETED")
     print("================================================================================")
 
