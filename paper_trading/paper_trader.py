@@ -261,6 +261,15 @@ def log_predictions(ticker: str, new_rows: list, df_raw: pd.DataFrame, final_dat
     for horizon, log_path in PREDICTION_LOG_FILES.items():
         rows = [r for r in new_rows if r["Horizon"] == horizon]
         df_log = load_predictions_log(log_path)
+        # รันซ้ำ (เช่นกด Run workflow) ต้องไม่บันทึกคำทำนายที่ให้ผลเหมือนเดิมซ้ำ:
+        # - Next-Day จากราคาปิดจริง (CLOSE) ของวันเดียวกันให้ผลเดิมทุกครั้ง
+        # - Same-Day ใช้แค่ราคาเปิด จึงให้ผลเดิมทั้งวันไม่ว่ารันตอนไหน
+        if not df_log.empty:
+            dup_src = df_log if horizon == "Same-Day" else df_log[df_log["Price_Status"] == "CLOSE"]
+            logged = set(zip(dup_src["Ticker"], dup_src["Task"], dup_src["Feature_Date"].astype(str)))
+            rows = [r for r in rows
+                    if not ((horizon == "Same-Day" or r["Price_Status"] == "CLOSE")
+                            and (r["Ticker"], r["Task"], str(r["Feature_Date"])) in logged)]
         if rows:
             df_new = pd.DataFrame(rows, columns=PREDICTION_LOG_COLUMNS, dtype=object)
             df_log = df_new if df_log.empty else pd.concat([df_log, df_new], ignore_index=True)
