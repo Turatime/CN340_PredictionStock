@@ -48,6 +48,9 @@ DECISION_COLUMNS = [
     "Pred_Return_%", "Proba_Up", "Signal", "Prev_Position", "Target_Position", "Action",
     "Prev_Bar_Date", "Day_Return_%", "Gross_PnL_%", "Cost_%", "Net_PnL_%",
     "Equity_Gross", "Equity_Net",
+    # long-only version of the same signal (short -> flat), for SET cash accounts
+    "LO_Prev_Position", "LO_Target_Position", "LO_Action",
+    "LO_Gross_PnL_%", "LO_Cost_%", "LO_Net_PnL_%", "LO_Equity_Gross", "LO_Equity_Net",
 ]
 
 
@@ -139,6 +142,23 @@ def action_for(prev: float, target: float) -> str:
     return "sell" if prev > 0 and target >= 0 else "short"
 
 
+def settle(prev, prefix: str, target: float, day_ret, close: float):
+    """Settle yesterday's position (columns with `prefix`) at today's close and pay the cost of
+    moving to `target`. Returns (prev_pos, gross, cost, net, equity_gross, equity_net)."""
+    def col(name, default):
+        v = prev.get(prefix + name) if prev is not None else None
+        return default if v is None or v == "" or pd.isna(v) else float(v)
+    prev_pos = col("Target_Position", 0.0)
+    eq_g, eq_n = col("Equity_Gross", 1.0), col("Equity_Net", 1.0)
+    gross = prev_pos * day_ret if day_ret is not None else None
+    if gross is not None:
+        eq_g *= 1 + gross
+    cost = abs(target - prev_pos) * (COMMISSION_PCT + TICK / 2 / close * 100) / 100
+    net = (gross or 0.0) - cost
+    eq_n *= 1 + net
+    return prev_pos, gross, cost, net, eq_g, eq_n
+
+
 def run_daily(use_yahoo: bool = True):
     if use_yahoo and market_open_now():
         print("SET is open: the latest Yahoo bar is intraday, not the close. Run after 16:45 ICT.")
@@ -164,19 +184,11 @@ def run_daily(use_yahoo: bool = True):
         signal, target = position_for(art["strategy"], pred_return, proba_up)
         close = float(last["Close"])
 
-        # settle yesterday's position against today's close
         prev = mine.iloc[-1] if len(mine) else None
-        prev_pos = float(prev["Target_Position"]) if prev is not None else 0.0
-        eq_g = float(prev["Equity_Gross"]) if prev is not None else 1.0
-        eq_n = float(prev["Equity_Net"]) if prev is not None else 1.0
-        day_ret = gross = None
-        if prev is not None:
-            day_ret = close / float(prev["Close"]) - 1
-            gross = prev_pos * day_ret
-            eq_g *= 1 + gross
-        cost = abs(target - prev_pos) * (COMMISSION_PCT + TICK / 2 / close * 100) / 100
-        net = (gross or 0.0) - cost
-        eq_n *= 1 + net
+        day_ret = close / float(prev["Close"]) - 1 if prev is not None else None
+        ls = settle(prev, "", target, day_ret, close)                 # long + short (ploy-v2 as-is)
+        lo = settle(prev, "LO_", max(0.0, target), day_ret, close)    # long-only
+        prev_pos, gross, cost, net, eq_g, eq_n = ls
 
         row = {
             "Timestamp": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
@@ -190,10 +202,16 @@ def run_daily(use_yahoo: bool = True):
             "Gross_PnL_%": round(gross * 100, 4) if gross is not None else "",
             "Cost_%": round(cost * 100, 4), "Net_PnL_%": round(net * 100, 4),
             "Equity_Gross": round(eq_g, 6), "Equity_Net": round(eq_n, 6),
+            "LO_Prev_Position": round(lo[0], 4), "LO_Target_Position": round(max(0.0, target), 4),
+            "LO_Action": action_for(lo[0], max(0.0, target)),
+            "LO_Gross_PnL_%": round(lo[1] * 100, 4) if lo[1] is not None else "",
+            "LO_Cost_%": round(lo[2] * 100, 4), "LO_Net_PnL_%": round(lo[3] * 100, 4),
+            "LO_Equity_Gross": round(lo[4], 6), "LO_Equity_Net": round(lo[5], 6),
         }
         new_rows.append(row)
         print(f"{ticker} {bar_date}: {row['Strategy']} | pred {row['Pred_Return_%']:+.3f}% P(up)={proba_up:.3f} "
-              f"-> position {prev_pos:+.2f} -> {target:+.2f} ({row['Action']}) | equity net {eq_n:.4f}")
+              f"-> position {prev_pos:+.2f} -> {target:+.2f} ({row['Action']}) | equity net {eq_n:.4f} "
+              f"| long-only {lo[0]:+.2f} -> {max(0.0, target):+.2f} ({row['LO_Action']}) equity net {lo[5]:.4f}")
 
     if new_rows:
         out = pd.concat([log, pd.DataFrame(new_rows, columns=DECISION_COLUMNS)], ignore_index=True)

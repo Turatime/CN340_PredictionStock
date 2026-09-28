@@ -1,6 +1,6 @@
 // เจ้าของ: คนทำหน้าเว็บ — แท็บพอร์ตจำลอง (คำนวณฝั่งเบราว์เซอร์จากรายการ fill ของ Task 4)
 // ---- portfolio: computed client-side from filled decisions + daily prices ----
-function sim(t, cap) {
+function sim(t, cap, longOnly = pf.longOnly) {
   const fee = pf.fee / 100,
     px = (S.px[t] || []).filter((r) => r.date >= (C.LIVE_START || ""));
   if (!px.length) return null;
@@ -18,7 +18,7 @@ function sim(t, cap) {
     while (i < fills.length && fills[i].d <= r.date) {
       // apply every fill up to this day, in time order
       const f = fills[i++],
-        tg = pf.longOnly ? Math.max(0, f.t) : f.t,
+        tg = longOnly ? Math.max(0, f.t) : f.t,
         e = cash + sh * f.p;
       const w = Math.floor((Math.abs(tg) * e) / f.p / 100) * 100 * Math.sign(tg),
         ds = w - sh; // lots of 100, round down
@@ -37,10 +37,10 @@ function sim(t, cap) {
     bf = bh * bo * fee; // Buy & Hold at first live open
   return { eq, bhq: px.map((r) => cap - bh * bo - bf + bh * r.close), fees, n, dates: px.map((r) => r.date) };
 }
-function combo() {
-  if (pf.mode != "ALL") return sim(pf.mode, pf.cap);
-  const a = sim("ADVANC", (pf.cap * pf.alloc) / 100),
-    b = sim("KBANK", (pf.cap * (100 - pf.alloc)) / 100);
+function combo(longOnly = pf.longOnly) {
+  if (pf.mode != "ALL") return sim(pf.mode, pf.cap, longOnly);
+  const a = sim("ADVANC", (pf.cap * pf.alloc) / 100, longOnly),
+    b = sim("KBANK", (pf.cap * (100 - pf.alloc)) / 100, longOnly);
   if (!a || !b) return null;
   const n = Math.min(a.eq.length, b.eq.length),
     z = (k) => a[k].slice(0, n).map((v, i) => v + b[k][i]);
@@ -61,6 +61,36 @@ function chart(a, b, n) {
       .map((v, i) => X(i) + "," + Y(v))
       .join(" ")}"/>`;
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="กราฟมูลค่าพอร์ต"><line x1="20" x2="${W - 10}" y1="${Y(pf.cap)}" y2="${Y(pf.cap)}" stroke="var(--line)" stroke-dasharray="4"/>${line(b, "var(--mute)", 1.5)}${line(a, "var(--up)", 2.5)}</svg>`;
+}
+// เทียบ Long only กับ Long + Short บนสัญญาณ Task 4 ชุดเดียวกัน (short ทำได้เฉพาะบัญชี SBL / TFEX)
+function compareCard() {
+  const lo = combo(true),
+    ls = combo(false);
+  if (!lo || !ls) return "";
+  const st = (r) => {
+    let pk = 0,
+      mdd = 0;
+    r.eq.forEach((v) => {
+      pk = Math.max(pk, v);
+      mdd = Math.min(mdd, v / pk - 1);
+    });
+    return { ret: (r.eq.at(-1) / pf.cap - 1) * 100, mdd: mdd * 100, n: r.n, fees: r.fees, end: r.eq.at(-1) };
+  };
+  const a = st(lo),
+    b = st(ls),
+    c = (v) => (v >= 0 ? "up" : "dn"),
+    row = (label, x, y, fmt, diffFmt) =>
+      `<tr><td>${label}</td><td class="r num">${fmt(x)}</td><td class="r num">${fmt(y)}</td><td class="r num ${c(y - x)}">${diffFmt(y - x)}</td></tr>`,
+    pct = (v) => v.toFixed(2) + "%",
+    dpct = (v) => (v >= 0 ? "+" : "") + v.toFixed(2) + " จุด";
+  return `<div class="card"><h2>เทียบ Long only vs Long + Short</h2>
+  <table><tr><th></th><th class="r">Long only</th><th class="r">Long + Short</th><th class="r">ต่าง (L+S − LO)</th></tr>
+  ${row("มูลค่าพอร์ต", a.end, b.end, (v) => "฿" + f2(v), (v) => (v >= 0 ? "+฿" : "−฿") + f2(Math.abs(v)))}
+  ${row("ผลตอบแทนรวม", a.ret, b.ret, pct, dpct)}
+  ${row("Max Drawdown", a.mdd, b.mdd, pct, dpct)}
+  ${row("จำนวนเทรด", a.n, b.n, (v) => v, (v) => (v >= 0 ? "+" : "") + v)}
+  ${row("ค่าธรรมเนียมรวม", a.fees, b.fees, (v) => "฿" + f2(v), (v) => (v >= 0 ? "+฿" : "−฿") + f2(Math.abs(v)))}</table>
+  <div class="mute">สัญญาณ Task 4 ชุดเดียวกัน · Long only = วันที่สัญญาณให้ short จะไม่ถือหุ้น (บัญชีเงินสดทั่วไป) · Long + Short ต้องมีบัญชียืมหุ้น (SBL) หรือใช้ Single Stock Futures</div></div>`;
 }
 function portfolio() {
   const r = combo(),
@@ -97,7 +127,7 @@ function portfolio() {
   <div>Max Drawdown<b class="num dn">${(mdd * 100).toFixed(2)}%</b></div><div>Win rate (รายวัน)<b class="num">${((dr.filter((x) => x > 0).length / dr.length) * 100).toFixed(0)}%</b></div>
   <div>จำนวนเทรด<b class="num">${r.n}</b></div><div>ค่าธรรมเนียมรวม<b class="num">฿${f2(r.fees)}</b></div></div></div>`;
   }
-  $("t-pf").innerHTML = ctl + res;
+  $("t-pf").innerHTML = ctl + res + compareCard();
   $("mode").value = pf.mode;
   $("lo").value = pf.longOnly ? "1" : "0";
   const upd = () => {
