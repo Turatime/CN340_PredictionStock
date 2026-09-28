@@ -1,0 +1,469 @@
+:root {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: #102622;
+    background: #f4f6f5
+}
+
+* {
+    box-sizing: border-box
+}
+
+body {
+    margin: 0
+}
+
+.shell {
+    max-width: 1240px;
+    margin: auto;
+    padding: 0 24px
+}
+
+header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 0 18px
+}
+
+h1 {
+    font-size: 21px;
+    margin: 0;
+    font-weight: 750
+}
+
+header p {
+    font-size: 14px;
+    color: #6b7976;
+    margin: 2px 0 0
+}
+
+button,
+input,
+select {
+    font: inherit
+}
+
+button {
+    cursor: pointer;
+    border: 0
+}
+
+.segment {
+    display: inline-flex;
+    background: #eaf0ee;
+    padding: 3px;
+    border-radius: 32px;
+    gap: 1px
+}
+
+.segment button {
+    border-radius: 28px;
+    padding: 11px 20px;
+    color: #697a76;
+    background: transparent;
+    font-weight: 650
+}
+
+.segment button.active,
+.action {
+    background: #0d4339;
+    color: white
+}
+
+.segment.small button {
+    padding: 8px 15px
+}
+
+nav {
+    display: flex;
+    gap: 18px;
+    border-bottom: 1px solid #dce4e1;
+    overflow: auto
+}
+
+nav button {
+    background: none;
+    color: #6c7976;
+    padding: 13px 13px 15px;
+    font-weight: 700;
+    white-space: nowrap;
+    border-bottom: 3px solid transparent
+}
+
+nav button.active {
+    border-bottom-color: #0d4339;
+    color: #122b26
+}
+
+.notice {
+    margin: 0 0 18px;
+    padding: 12px 16px;
+    background: #edf3f1;
+    color: #677b75;
+    border-radius: 0 0 14px 14px;
+    font-size: 14px
+}
+
+.tab {
+    display: none
+}
+
+.tab.active {
+    display: block
+}
+
+.card {
+    background: white;
+    border: 1px solid #dce4e1;
+    border-radius: 18px;
+    margin: 18px 0;
+    padding: 20px;
+    box-shadow: 0 1px 1px #e5ebe8
+}
+
+.card h2 {
+    font-size: 18px;
+    margin: 0 0 18px
+}
+
+.muted,
+small {
+    color: #667873
+}
+
+.big {
+    font-size: 44px;
+    font-weight: 780;
+    line-height: 1.15;
+    letter-spacing: -1px
+}
+
+.positive {
+    color: #11946d;
+    font-weight: 700
+}
+
+.price {
+    position: relative;
+    min-height: 145px
+}
+
+.priceTime {
+    position: absolute;
+    right: 20px;
+    bottom: 22px;
+    font-size: 14px
+}
+
+.forecastGrid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px
+}
+
+.subcard {
+    border: 1px solid #dce4e1;
+    border-radius: 15px;
+    padding: 20px;
+    min-height: 160px
+}
+
+.subcard strong {
+    display: block;
+    font-size: 31px;
+    margin: 10px 0
+}
+
+.pill {
+    display: inline-block;
+    border-radius: 20px;
+    background: #dff4ec;
+    color: #10916c;
+    padding: 5px 10px;
+    font-size: 13px;
+    font-weight: 700
+}
+
+.pill.neutral {
+    background: #edf2f0;
+    color: #667873
+}
+
+.meter {
+    height: 9px;
+    border-radius: 8px;
+    background: #edf1f0;
+    position: relative;
+    overflow: visible;
+    margin: 16px 0 8px
+}
+
+.meter span {
+    height: 100%;
+    background: #15976e;
+    display: block;
+    border-radius: 8px
+}
+
+.meter i {
+    position: absolute;
+    left: 50%;
+    height: 18px;
+    width: 2px;
+    background: #173a34;
+    top: -4px
+}
+
+.three {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px
+}
+
+.three b {
+    font-size: 17px
+}
+
+.metricGrid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px
+}
+
+.metricGrid.six {
+    grid-template-columns: repeat(6, 1fr)
+}
+
+.metric {
+    background: #edf3f1;
+    border-radius: 13px;
+    padding: 15px;
+    min-height: 87px
+}
+
+.metric b {
+    display: block;
+    font-size: 20px;
+    margin-top: 8px
+}
+
+.row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px
+}
+
+.row h2 {
+    margin: 0 0 18px
+}
+
+.tableWrap {
+    overflow-x: auto
+}
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+    text-align: left;
+    min-width: 620px
+}
+
+th {
+    color: #6b7b75;
+    font-size: 14px;
+    font-weight: 600
+}
+
+th,
+td {
+    padding: 14px 10px;
+    border-bottom: 1px solid #e0e7e4
+}
+
+td:nth-child(3),
+td:nth-child(4) {
+    font-variant-numeric: tabular-nums
+}
+
+.bad {
+    background: #fae9ec;
+    color: #c44e60
+}
+
+.controls {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 15px
+}
+
+.controls label,
+.allocation label {
+    display: block;
+    color: #657771;
+    font-size: 14px
+}
+
+.controls input,
+.controls select {
+    display: block;
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #dce4e1;
+    border-radius: 10px;
+    background: #f4f6f5;
+    color: #19302a;
+    margin-top: 4px
+}
+
+.allocation {
+    margin-top: 16px
+}
+
+.allocation input {
+    width: 100%
+}
+
+.action {
+    border-radius: 30px;
+    padding: 13px 20px;
+    font-weight: 700
+}
+
+.chart {
+    height: 300px;
+    margin: 20px 0 5px
+}
+
+.chart svg {
+    width: 100%;
+    height: 100%
+}
+
+.legend {
+    display: flex;
+    gap: 18px;
+    color: #687a74;
+    font-size: 14px
+}
+
+.greenLine:before,
+.grayLine:before {
+    content: '— ';
+    color: #139871
+}
+
+.grayLine:before {
+    color: #74817c
+}
+
+#replayStep {
+    width: 100%;
+    accent-color: #14976f
+}
+
+footer {
+    text-align: center;
+    padding: 30px 0 18px;
+    color: #71817a;
+    font-size: 13px
+}
+
+@media(max-width:800px) {
+
+    .forecastGrid,
+    .three,
+    .controls {
+        grid-template-columns: 1fr 1fr
+    }
+
+    .metricGrid,
+    .metricGrid.six {
+        grid-template-columns: repeat(2, 1fr)
+    }
+
+    .priceTime {
+        position: static;
+        margin-top: 10px
+    }
+
+    .row {
+        align-items: flex-start;
+        flex-wrap: wrap
+    }
+}
+
+@media(max-width:520px) {
+    .shell {
+        padding: 0 14px
+    }
+
+    header {
+        align-items: flex-start
+    }
+
+    h1 {
+        font-size: 18px
+    }
+
+    .segment button {
+        padding: 8px 10px;
+        font-size: 13px
+    }
+
+    nav {
+        gap: 0
+    }
+
+    nav button {
+        font-size: 13px;
+        padding: 10px
+    }
+
+    .forecastGrid,
+    .three,
+    .controls {
+        grid-template-columns: 1fr
+    }
+
+    .big {
+        font-size: 36px
+    }
+
+    .card {
+        padding: 16px
+    }
+
+    .subcard {
+        min-height: 120px
+    }
+
+    .metricGrid,
+    .metricGrid.six {
+        gap: 8px
+    }
+
+    .metric {
+        padding: 12px
+    }
+}
+
+
+nav a {
+    text-decoration: none;
+    color: #6c7976;
+    padding: 13px 13px 15px;
+    font-weight: 700;
+    white-space: nowrap;
+    border-bottom: 3px solid transparent
+}
+
+nav a.active {
+    border-bottom-color: #0d4339;
+    color: #122b26
+}
+
+.notice.error {
+    background: #fff0ed;
+    color: #9e3124
+}
