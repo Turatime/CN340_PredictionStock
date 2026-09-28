@@ -436,7 +436,7 @@ def is_already_recorded_in_ledger(ticker: str, trade_date: str) -> bool:
         return False
 
 
-def run_paper_trading(ticker: str, mode: str = "simulate", hurdle: float = 0.80, capital: float = 100_000.0, allow_short: bool = False, force: bool = False, predictions_only: bool = False):
+def run_paper_trading(ticker: str, mode: str = "simulate", hurdle: float = 0.80, capital: float = 100_000.0, allow_short: bool = False, force: bool = False, predictions_only: bool = False, horizon: str = "all"):
     """Execute trading decision engine for a specific stock.
     predictions_only: log model predictions only — no settlement, no ledger row, no new pending trade."""
     print(f"\n{'='*80}")
@@ -635,6 +635,14 @@ def run_paper_trading(ticker: str, mode: str = "simulate", hurdle: float = 0.80,
     if m_task3_next is not None:
         prediction_rows.append(pred_row("Next-Day", "task3_next_day_evenodd", model_name_t3_next, curr_close,
                                         label="EVEN" if pred_eo_next == 1 else "ODD", prob=prob_even_next))
+    if horizon != "all":
+        wanted = "Same-Day" if horizon == "same-day" else "Next-Day"
+        prediction_rows = [r for r in prediction_rows if r["Horizon"] == wanted]
+    today_bkk = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=7)).strftime("%Y-%m-%d")
+    if horizon == "same-day" and mode == "live" and trade_date != today_bkk:
+        # รอบเช้า: ยังไม่มีแท่งราคาของวันนี้ (Yahoo ดีเลย์ หรือวันหยุดตลาด) -> ไม่บันทึกคำทำนายของวันเก่า
+        print(f" ⏭️ No {today_bkk} bar yet for {ticker} (latest {trade_date}); skipping Same-Day logging.")
+        prediction_rows = []
     log_predictions(ticker, prediction_rows, df_raw, final_date)
     if predictions_only:
         return
@@ -773,6 +781,8 @@ def main():
     parser.add_argument("--force", action="store_true", help="Force appending ledger entry even if this market bar date is already recorded")
     parser.add_argument("--reset", action="store_true", help="Reset all trade logs, pending orders, and portfolio state to initial capital")
     parser.add_argument("--predictions-only", action="store_true", help="Only log model predictions (no settlement, ledger row or pending order) — safe to run intraday")
+    parser.add_argument("--horizon", default="all", choices=["all", "next-day", "same-day"],
+                        help="Which predictions to log (morning run: --predictions-only --horizon same-day)")
     args = parser.parse_args()
 
     if args.reset:
@@ -781,7 +791,7 @@ def main():
 
     tickers = ["ADVANC", "KBANK"] if args.ticker == "ALL" else [args.ticker]
     for t in tickers:
-        run_paper_trading(ticker=t, mode=args.mode, hurdle=args.hurdle, capital=args.capital, allow_short=args.allow_short, force=args.force, predictions_only=args.predictions_only)
+        run_paper_trading(ticker=t, mode=args.mode, hurdle=args.hurdle, capital=args.capital, allow_short=args.allow_short, force=args.force, predictions_only=args.predictions_only, horizon=args.horizon)
 
 
 if __name__ == "__main__":

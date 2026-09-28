@@ -438,7 +438,7 @@ def sync_dashboard_job(started_at: str):
     status = "failed" if SYNC_FAILURES else "ok"
     message = "sync failed: " + ", ".join(SYNC_FAILURES) if SYNC_FAILURES else "daily predictions + ledger synced"
     post_to_supabase_rest("job_runs", [{
-        "job": "daily", "started_at": started_at,
+        "job": os.environ.get("JOB_NAME", "daily"), "started_at": started_at,
         "finished_at": pd.Timestamp.now(tz="Asia/Bangkok").isoformat(),
         "status": status, "data_source": "yfinance", "message": message,
     }])
