@@ -55,6 +55,12 @@ jobs:
             python3 paper_trading/paper_trader.py --mode live --ticker ALL
           fi
 
+      # Task 4 (ploy-v2 trading signal) ตัดสินใจสถานะของวันถัดไปจากราคาปิด: รอบเย็นเท่านั้น
+      - name: Execute Task 4 (ploy-v2) Live Decision
+        if: env.RUN_TYPE == 'evening'
+        run: |
+          python3 ploy-v2/src/live_task4.py
+
       # Commit ก่อน Sync: ถ้า Supabase มีปัญหา log ของวันนั้นยังถูกเก็บใน repo ไม่หาย
       - name: Commit & Push Updated Trade Ledger
         run: |

@@ -79,6 +79,7 @@ def train_and_evaluate(ticker: str) -> dict:
         "pred_label": best_lr["model"].predict(X_val_sel),
         "proba_up": proba_up,
         "params": best_lr["params"],
+        "model": best_lr["model"],
     }
 
     best_xgb = sweep_xgb_classifier(X_train_sel, y_train, X_val_sel, y_val, scale_pos_weight=n_down / n_up)
@@ -88,6 +89,7 @@ def train_and_evaluate(ticker: str) -> dict:
         "pred_label": best_xgb["model"].predict(X_val_sel),
         "proba_up": proba_up,
         "params": best_xgb["params"],
+        "model": best_xgb["model"],
     }
 
     sample_weight = compute_sample_weight("balanced", y_train)
@@ -98,6 +100,7 @@ def train_and_evaluate(ticker: str) -> dict:
         "pred_label": best_mlp["model"].predict(X_val_sel),
         "proba_up": proba_up,
         "params": best_mlp["params"],
+        "model": best_mlp["model"],
     }
 
     best_model_name = max(models, key=lambda name: models[name]["metrics"]["F1"])
@@ -108,6 +111,8 @@ def train_and_evaluate(ticker: str) -> dict:
         "close_val": close_val,
         "actual_direction": y_val,
         "selected_features": selected_names,
+        "feature_cols": feature_cols,
+        "feature_idx": idx,
         "n_features": k,
         "models": models,
         "best_model_name": best_model_name,

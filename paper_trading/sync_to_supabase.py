@@ -31,6 +31,7 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 PORTFOLIO_FILE = BASE_DIR / "paper_trading" / "logs" / "portfolio_state.json"
 LEDGER_FILE = BASE_DIR / "paper_trading" / "logs" / "paper_trading_ledger.csv"
+TASK4_FILE = BASE_DIR / "paper_trading" / "logs" / "task4_decisions.csv"
 PREDICTIONS_FILES = [
     BASE_DIR / "paper_trading" / "logs" / "predictions_next_day.csv",
     BASE_DIR / "paper_trading" / "logs" / "predictions_same_day.csv",
@@ -368,12 +369,40 @@ def sync_dashboard_predictions():
         print(f"✅ [SYNC SUCCESS] {len(rows)} dashboard prediction rows -> predictions")
 
 
+def build_dashboard_task4(decisions: pd.DataFrame) -> list:
+    """ploy-v2 live Task 4 (paper_trading/logs/task4_decisions.csv) -> 'task4_decisions' rows.
+    One row per ticker per close; the position change is filled at that close."""
+    rows = []
+    for _, r in _clean_df(decisions).iterrows():
+        bar_ts = f"{r['Bar_Date']}T16:30:00+07:00"
+        close = _num(r["Close"])
+        rows.append({
+            "ticker": r["Ticker"], "decided_at": _bkk_ts(r["Timestamp"]), "bar_ts": bar_ts,
+            "price_seen": close,
+            "t1_pred_close": round(close * (1 + _num(r["Pred_Return_%"]) / 100), 4) if close else None,
+            "t2_proba_up": _num(r["Proba_Up"]), "t2_threshold": 0.5,
+            "prev_position": _num(r["Prev_Position"]), "target_position": _num(r["Target_Position"]),
+            "action": r["Action"],
+            "reason": f"{r['Strategy']} · T1 {r['T1_Model']} {_num(r['Pred_Return_%']):+.3f}% · "
+                      f"T2 {r['T2_Model']} P(up) {_num(r['Proba_Up']):.2f}",
+            "status": "filled" if r["Action"] != "hold" else "skipped",
+            "fill_price": close if r["Action"] != "hold" else None,
+            "fill_time": bar_ts if r["Action"] != "hold" else None,
+            "fee_est": _num(r["Cost_%"]),
+            "rule_name": f"ploy_v2 {r['Strategy']}", "is_backfill": False,
+        })
+    return rows
+
+
 def sync_dashboard_decisions():
-    if not LEDGER_FILE.exists():
+    """Web Task 4 tab = ploy-v2 live Task 4 (see TASK4_PLAN.md). The paper_trader hurdle ledger
+    stays in trading_ledger / portfolio_state."""
+    if not TASK4_FILE.exists():
+        print(f"ℹ️ {TASK4_FILE.name} not found yet, skipping task4_decisions")
         return
-    rows = build_dashboard_decisions(pd.read_csv(LEDGER_FILE))
+    rows = build_dashboard_task4(pd.read_csv(TASK4_FILE, dtype={"Bar_Date": str}))
     if delete_from_supabase("task4_decisions", "ticker=not.is.null") and (not rows or post_to_supabase_rest("task4_decisions", rows)):
-        print(f"✅ [SYNC SUCCESS] {len(rows)} trade fills -> task4_decisions")
+        print(f"✅ [SYNC SUCCESS] {len(rows)} Task 4 decisions -> task4_decisions")
 
 
 def sync_dashboard_prices(days: int = 120):

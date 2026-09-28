@@ -86,6 +86,7 @@ def train_and_evaluate(ticker: str) -> dict:
         "pred_price": pred_price,
         "pred_return": pred_ret,
         "params": {},
+        "model": lr,
     }
 
     best_xgb = sweep_xgb_regressor(X_train_sel, y_train_ret, X_val_sel, y_val_ret)
@@ -96,6 +97,7 @@ def train_and_evaluate(ticker: str) -> dict:
         "pred_price": pred_price,
         "pred_return": pred_ret,
         "params": best_xgb["params"],
+        "model": best_xgb["model"],
     }
 
     best_mlp = sweep_mlp_regressor(X_train_sel, y_train_ret, X_val_sel, y_val_ret)
@@ -106,6 +108,7 @@ def train_and_evaluate(ticker: str) -> dict:
         "pred_price": pred_price,
         "pred_return": pred_ret,
         "params": best_mlp["params"],
+        "model": best_mlp["model"],
     }
 
     best_model_name = min(models, key=lambda name: models[name]["metrics"]["MAE"])
@@ -116,6 +119,8 @@ def train_and_evaluate(ticker: str) -> dict:
         "close_val": close_val,
         "actual_price": price_val,
         "selected_features": selected_names,
+        "feature_cols": feature_cols,
+        "feature_idx": idx,
         "n_features": k,
         "models": models,
         "best_model_name": best_model_name,
