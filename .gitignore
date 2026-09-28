@@ -80,3 +80,4 @@ wandb/
 *.tar.gz
 *.rar
 *.7z
+.vercel
