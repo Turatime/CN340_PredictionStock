@@ -44,6 +44,17 @@ def _num(value, default=None, cast=float):
     return cast(value)
 
 
+def _bkk_ts(value):
+    """Log timestamps are Thai local time without a zone ('2026-09-29 17:00:05'); tag them +07:00
+    so Supabase (timestamptz) stores the correct instant instead of assuming UTC."""
+    if value is None or value == "" or (isinstance(value, float) and pd.isna(value)):
+        return None
+    value = str(value).strip()
+    if value.endswith("Z") or value[-6:-5] in "+-" and value[-3:-2] == ":":
+        return value
+    return value.replace(" ", "T", 1) + "+07:00"
+
+
 def _clean_df(df: pd.DataFrame) -> pd.DataFrame:
     # Cast to object first: on float columns, where(..., None) would silently keep NaN (invalid JSON)
     return df.astype(object).where(pd.notnull(df), None)
@@ -120,7 +131,7 @@ def sync_portfolio_state():
         "cumulative_fees_paid": float(state.get("cumulative_fees_paid", 0.0)),
         "total_trades": int(state.get("total_trades", 0)),
         "winning_trades": int(state.get("winning_trades", 0)),
-        "updated_at": state.get("updated_at")
+        "updated_at": _bkk_ts(state.get("updated_at"))
     }]
 
     success = post_to_supabase_rest("portfolio_state", payload, on_conflict="id")
@@ -144,7 +155,7 @@ def sync_trading_ledger():
     records = []
     for _, row in df.iterrows():
         entry = {
-            "timestamp": row.get("Timestamp"),
+            "timestamp": _bkk_ts(row.get("Timestamp")),
             "event": row.get("Event") or "HOLD",
             "ticker": row.get("Ticker"),
             "opened_date": row.get("Opened_Date") or None,
@@ -193,7 +204,7 @@ def sync_predictions_log():
     for _, row in df.iterrows():
         correct = row.get("Correct")
         records.append({
-            "timestamp": row.get("Timestamp"),
+            "timestamp": _bkk_ts(row.get("Timestamp")),
             "ticker": row.get("Ticker"),
             "horizon": row.get("Horizon"),
             "task": row.get("Task"),
