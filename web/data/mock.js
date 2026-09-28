@@ -29,10 +29,12 @@ window.MOCK = (function () {
         done = i < days.length - 1,
         a = done ? px[i].close : null,
         mv = "2026-09-26";
-      const pr = +(ref * (1 + (R() - 0.5) * 0.02)).toFixed(2),
+      // Same-Day เห็นราคาเปิดของวันนั้นแล้ว จึงคลาดเคลื่อนน้อยกว่า Next-Day
+      for (const [horizon, noise] of [["next_day", 0.02], ["same_day", 0.01]]) {
+      const pr = +(ref * (1 + (R() - 0.5) * noise)).toFixed(2),
         pu = +R().toFixed(2),
         pe = +R().toFixed(2),
-        b = { ticker: t, target_date: d, model_version: mv, is_backfill: i < 5 };
+        b = { ticker: t, target_date: d, horizon, model_version: mv, is_backfill: i < 5 };
       M.pred.push({
         ...b,
         id: id++,
@@ -65,6 +67,7 @@ window.MOCK = (function () {
         actual_label: done ? (ev ? "even" : "odd") : null,
         is_correct: done ? pe >= 0.5 == ev : null,
       });
+      }
       if (i % 4 == 0 && done) {
         const buy = (i / 4) % 2 == 1;
         M.dec.push({

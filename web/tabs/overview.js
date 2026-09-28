@@ -2,7 +2,7 @@
 // อ่านจาก window.S เท่านั้น ห้ามเรียก Supabase ตรง ๆ
 // ---- overview: today's forecast ----
 function todayPred(t) {
-  const P = S.pred.filter((p) => p.ticker == t);
+  const P = PR().filter((p) => p.ticker == t);
   if (!P.length) return null;
   const d = P.reduce((m, p) => (p.target_date > m ? p.target_date : m), ""),
     g = (k) => P.find((p) => p.target_date == d && p.task == k);
@@ -35,7 +35,7 @@ function overview() {
   const t2 = p?.t2,
     thr = t2 ? +t2.threshold || 0.5 : 0.5,
     pe = p?.t3 ? +p.t3.predicted_value : null;
-  const hits = S.pred.filter((x) => x.ticker == t && x.task == "t2_direction" && x.is_correct != null);
+  const hits = PR().filter((x) => x.ticker == t && x.task == "t2_direction" && x.is_correct != null);
   $("t-ov").innerHTML = `
  <div class="card">${
    price == null
@@ -44,7 +44,7 @@ function overview() {
   <div class="price num">${f2(price)}</div>${chg == null ? "" : `<div class="chg num ${chg >= 0 ? "up" : "dn"}">${chg >= 0 ? "▲" : "▼"} ${f2(Math.abs(chg))} (${((chg / base) * 100).toFixed(2)}%)</div>`}</div>
   <div class="mute">อัปเดต ${when}</div></div>`
  }</div>
- <div class="card"><h2>พยากรณ์วันนี้${p ? " · " + p.d : ""}</h2>${
+ <div class="card"><h2>พยากรณ์ล่าสุด · ${hz == "same_day" ? "Same-Day" : "Next-Day"}${p ? " · " + p.d : ""}</h2>${
    !p
      ? E
      : `<div class="grid">

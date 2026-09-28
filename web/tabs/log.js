@@ -2,7 +2,7 @@
 // ---- log: past forecasts + trades ----
 const inR = (d) => (!F.from || d >= F.from) && (!F.to || d <= F.to);
 function log() {
-  const P = S.pred.filter((x) => x.ticker == cur && inR(x.target_date) && (F.bf || !x.is_backfill));
+  const P = PR().filter((x) => x.ticker == cur && inR(x.target_date) && (F.bf || !x.is_backfill));
   const rows = P.filter((x) => F.task == "all" || x.task == F.task).sort((a, b) =>
     a.target_date < b.target_date ? 1 : a.target_date > b.target_date ? -1 : a.task < b.task ? -1 : 1,
   );
