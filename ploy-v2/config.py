@@ -10,6 +10,9 @@ from pathlib import Path
 # --- Paths -------------------------------------------------------------
 PROJECT_ROOT = Path(__file__).resolve().parent
 RAW_DATA_DIR = PROJECT_ROOT / "data" / "raw"
+# ใน repo รวม (feat/deploy) ข้อมูลชุดเดียวกันอยู่ที่ <repo>/data/ ใช้ตรงนั้นถ้าไม่มี ploy-v2/data/raw
+if not RAW_DATA_DIR.exists() and (PROJECT_ROOT.parent / "data").exists():
+    RAW_DATA_DIR = PROJECT_ROOT.parent / "data"
 PROCESSED_DATA_DIR = PROJECT_ROOT / "data" / "processed"
 RESULTS_DIR = PROJECT_ROOT / "results"
 

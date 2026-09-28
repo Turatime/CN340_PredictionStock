@@ -81,3 +81,6 @@ wandb/
 *.rar
 *.7z
 .vercel
+
+# ploy-v2 generated splits (rebuild with: cd ploy-v2 && python3 src/prepare_dataset.py)
+ploy-v2/data/
