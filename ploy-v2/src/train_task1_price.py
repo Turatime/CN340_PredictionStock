@@ -113,7 +113,15 @@ def train_and_evaluate(ticker: str) -> dict:
 
     best_model_name = min(models, key=lambda name: models[name]["metrics"]["MAE"])
 
+    # Test-set predictions from the SAME fitted models (fit on train, every choice
+    # made on val). Nothing here is used for selection -- Task 4 reports on it once.
+    test_df = load_split(ticker, "test")
+    X_test, _, price_test, close_test, dates_test = prepare_xy_return(test_df, feature_cols)
+    test = {"dates": dates_test, "close": close_test, "actual_price": price_test,
+            "pred_return": {name: info["model"].predict(X_test[:, idx]) for name, info in models.items()}}
+
     return {
+        "test": test,
         "ticker": ticker,
         "dates": dates_val,
         "close_val": close_val,

@@ -46,6 +46,162 @@ function combo(longOnly = pf.longOnly) {
     z = (k) => a[k].slice(0, n).map((v, i) => v + b[k][i]);
   return { eq: z("eq"), bhq: z("bhq"), fees: a.fees + b.fees, n: a.n + b.n, dates: a.dates.slice(0, n) };
 }
+function priceSignalChart(ticker, n) {
+  // ถ้าเลือก ALL ให้วาดทั้ง ADVANC และ KBANK
+  if (ticker === "ALL") {
+    return priceSignalChart("ADVANC", n) + priceSignalChart("KBANK", n);
+  }
+
+  const t = ticker;
+
+  const prices = (S.px[t] || [])
+    .filter((r) => r.date >= (C.LIVE_START || ""))
+    .slice(0, n || undefined);
+
+  if (!prices.length) {
+    return "";
+  }
+
+  // เอาเฉพาะการตัดสินใจ BUY / SELL ของ Task 4
+  const decisions = S.dec.filter((d) => {
+    const action = String(d.action || "").toLowerCase();
+
+    return (
+      d.ticker === t &&
+      (action === "buy" || action === "sell")
+    );
+  });
+
+  const W = 640;
+  const H = 240;
+  const PAD_X = 30;
+  const PAD_TOP = 35;
+  const PAD_BOTTOM = 30;
+
+  const values = prices
+    .map((r) => +r.close)
+    .filter(Number.isFinite);
+
+  if (!values.length) {
+    return "";
+  }
+
+  const lo = Math.min(...values);
+  const hi = Math.max(...values);
+  const margin = (hi - lo || 1) * 0.15;
+
+  const X = (i) =>
+    PAD_X +
+    (i * (W - PAD_X * 2)) /
+      Math.max(1, prices.length - 1);
+
+  const Y = (v) =>
+    H -
+    PAD_BOTTOM -
+    ((v - lo + margin) /
+      (hi - lo + margin * 2)) *
+      (H - PAD_TOP - PAD_BOTTOM);
+
+  // เส้นราคาจริง
+  const points = prices
+    .map((r, i) => `${X(i)},${Y(+r.close)}`)
+    .join(" ");
+
+  // จับคู่วันที่กับตำแหน่งบนกราฟ
+  const dateIndex = new Map(
+    prices.map((r, i) => [
+      String(r.date).slice(0, 10),
+      i,
+    ])
+  );
+
+  let markers = "";
+
+  decisions.forEach((d) => {
+    const ts =
+      d.bar_ts ||
+      d.decided_at ||
+      d.fill_time;
+
+    if (!ts) return;
+
+    const date = bkk(ts);
+    const i = dateIndex.get(date);
+
+    if (i == null) return;
+
+    const price = +prices[i].close;
+    const x = X(i);
+    const y = Y(price);
+
+    const action = String(d.action || "").toLowerCase();
+
+    if (action === "buy") {
+      markers += `
+        <g>
+          <title>BUY ${t} · ${date} · ฿${price.toFixed(2)}</title>
+
+          <polygon
+            points="${x},${y - 14} ${x - 7},${y - 3} ${x + 7},${y - 3}"
+            fill="var(--up)"
+          />
+
+          <text
+            x="${x}"
+            y="${y - 19}"
+            text-anchor="middle"
+            font-size="10"
+            fill="var(--up)"
+          >
+            BUY
+          </text>
+        </g>
+      `;
+    }
+
+    if (action === "sell") {
+      markers += `
+        <g>
+          <title>SELL ${t} · ${date} · ฿${price.toFixed(2)}</title>
+
+          <polygon
+            points="${x},${y + 14} ${x - 7},${y + 3} ${x + 7},${y + 3}"
+            fill="#ff5c5c"
+          />
+
+          <text
+            x="${x}"
+            y="${y + 25}"
+            text-anchor="middle"
+            font-size="10"
+            fill="#ff5c5c"
+          >
+            SELL
+          </text>
+        </g>
+      `;
+    }
+  });
+
+  return `
+    <svg
+      viewBox="0 0 ${W} ${H}"
+      role="img"
+      aria-label="กราฟราคา ${t} และสัญญาณ Task 4"
+    >
+      <polyline
+        fill="none"
+        stroke="var(--mute)"
+        stroke-width="2"
+        stroke-linejoin="round"
+        stroke-linecap="round"
+        points="${points}"
+      />
+
+      ${markers}
+    </svg>
+  `;
+}
 function chart(a, b, n) {
   const W = 640,
     H = 220,
@@ -121,7 +277,7 @@ function portfolio() {
     res = `<div class="card"><div class="hero"><div><div class="mute">มูลค่าพอร์ต ณ ${r.dates[n - 1]}</div><div class="price num">฿${f2(e.at(-1))}</div>
   <div class="chg num ${c(ret)}">${ret >= 0 ? "▲" : "▼"} ${Math.abs(ret).toFixed(2)}% <span class="mute">vs Buy &amp; Hold ${bret.toFixed(2)}%</span></div></div>
   ${len > 1 ? '<div><button class="btn" id="play">▶ เล่นย้อนหลัง</button></div>' : ""}</div>
-  ${chart(r.eq, r.bhq, n)}<div class="mute"><span class="up">━</span> กลยุทธ์ Task 4 &nbsp; <span>━</span> Buy &amp; Hold</div>
+  ${priceSignalChart(pf.mode, n)}
   ${len > 1 ? `<input type="range" id="step" min="1" max="${len}" value="${n}" aria-label="เลื่อนวัน">` : ""}</div>
   <div class="card"><div class="kpi"><div>ผลตอบแทนรวม<b class="num ${c(ret)}">${ret.toFixed(2)}%</b></div><div>Sharpe<b class="num">${((mu / sd) * Math.sqrt(252)).toFixed(2)}</b></div>
   <div>Max Drawdown<b class="num dn">${(mdd * 100).toFixed(2)}%</b></div><div>Win rate (รายวัน)<b class="num">${((dr.filter((x) => x > 0).length / dr.length) * 100).toFixed(0)}%</b></div>
