@@ -42,7 +42,7 @@ async function load() {
         db.from("prices_daily").select("ticker,date,open,close,close_raw").order("date").order("ticker"),
       ),
       all(() => db.from("predictions").select("*").order("id")),
-      all(() => db.from("task4_decisions").select("*").neq("action", "hold").order("bar_ts").order("id")),
+      all(() => db.from("task4_decisions").select("*").order("bar_ts").order("id")),
       db.from("job_runs").select("*").order("started_at", { ascending: false }).limit(15),
       db.from("model_runs").select("*").order("trained_at", { ascending: false }).limit(30),
     ]);
