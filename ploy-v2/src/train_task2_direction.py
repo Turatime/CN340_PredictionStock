@@ -105,7 +105,15 @@ def train_and_evaluate(ticker: str) -> dict:
 
     best_model_name = max(models, key=lambda name: models[name]["metrics"]["F1"])
 
+    # Test-set probabilities from the SAME fitted models (fit on train, every choice
+    # made on val). Nothing here is used for selection -- Task 4 reports on it once.
+    test_df = load_split(ticker, "test")
+    X_test, y_test, dates_test, close_test = prepare_xy_with_dates(test_df, TARGET_COL, feature_cols)
+    test = {"dates": dates_test, "close": close_test, "actual_direction": y_test,
+            "proba_up": {name: info["model"].predict_proba(X_test[:, idx])[:, 1] for name, info in models.items()}}
+
     return {
+        "test": test,
         "ticker": ticker,
         "dates": dates_val,
         "close_val": close_val,
