@@ -54,9 +54,7 @@ function priceSignalChart(ticker, n) {
 
   const t = ticker;
 
-  const prices = (S.px[t] || [])
-    .filter((r) => r.date >= (C.LIVE_START || ""))
-    .slice(0, n || undefined);
+  const prices = (S.px[t] || []).slice(-30);
 
   if (!prices.length) {
     return "";
@@ -277,7 +275,7 @@ function portfolio() {
     res = `<div class="card"><div class="hero"><div><div class="mute">มูลค่าพอร์ต ณ ${r.dates[n - 1]}</div><div class="price num">฿${f2(e.at(-1))}</div>
   <div class="chg num ${c(ret)}">${ret >= 0 ? "▲" : "▼"} ${Math.abs(ret).toFixed(2)}% <span class="mute">vs Buy &amp; Hold ${bret.toFixed(2)}%</span></div></div>
   ${len > 1 ? '<div><button class="btn" id="play">▶ เล่นย้อนหลัง</button></div>' : ""}</div>
-  ${priceSignalChart(pf.mode, n)}
+  ${priceSignalChart(pf.mode)}
   ${len > 1 ? `<input type="range" id="step" min="1" max="${len}" value="${n}" aria-label="เลื่อนวัน">` : ""}</div>
   <div class="card"><div class="kpi"><div>ผลตอบแทนรวม<b class="num ${c(ret)}">${ret.toFixed(2)}%</b></div><div>Sharpe<b class="num">${((mu / sd) * Math.sqrt(252)).toFixed(2)}</b></div>
   <div>Max Drawdown<b class="num dn">${(mdd * 100).toFixed(2)}%</b></div><div>Win rate (รายวัน)<b class="num">${((dr.filter((x) => x > 0).length / dr.length) * 100).toFixed(0)}%</b></div>
