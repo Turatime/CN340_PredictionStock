@@ -17,3 +17,9 @@ Timestamp,Ticker,Horizon,Task,Model,Feature_Date,Price_Status,Target_Date,Base_C
 2026-09-29 23:13:14,KBANK,Next-Day,task1_next_day_price,SVM,2026-09-29,CLOSE,2026-09-30,242.0,246.0188,246.0,1.661,UP,,234.0,-3.306,DOWN,False,12.0188,12.0,RESOLVED
 2026-09-29 23:13:14,KBANK,Next-Day,task2_next_day_direction,LogisticRegression,2026-09-29,CLOSE,2026-09-30,242.0,,,,DOWN,0.3265,234.0,-3.306,DOWN,True,,,RESOLVED
 2026-09-29 23:13:14,KBANK,Next-Day,task3_next_day_evenodd,RandomForest,2026-09-29,CLOSE,2026-09-30,242.0,,,,EVEN,0.5341,234.0,-3.306,EVEN,True,,,RESOLVED
+2026-09-30 23:09:54,ADVANC,Next-Day,task1_next_day_price,RandomForest,2026-09-30,CLOSE,,342.0,342.612,343.0,0.179,UP,,,,,,,,PENDING
+2026-09-30 23:09:54,ADVANC,Next-Day,task2_next_day_direction,CatBoost,2026-09-30,CLOSE,,342.0,,,,UP,0.5217,,,,,,,PENDING
+2026-09-30 23:09:54,ADVANC,Next-Day,task3_next_day_evenodd,LogisticRegression,2026-09-30,CLOSE,,342.0,,,,EVEN,0.567,,,,,,,PENDING
+2026-09-30 23:09:54,KBANK,Next-Day,task1_next_day_price,SVM,2026-09-30,CLOSE,,234.0,234.2536,234.0,0.108,UP,,,,,,,,PENDING
+2026-09-30 23:09:54,KBANK,Next-Day,task2_next_day_direction,LogisticRegression,2026-09-30,CLOSE,,234.0,,,,DOWN,0.1833,,,,,,,PENDING
+2026-09-30 23:09:54,KBANK,Next-Day,task3_next_day_evenodd,RandomForest,2026-09-30,CLOSE,,234.0,,,,EVEN,0.5188,,,,,,,PENDING
