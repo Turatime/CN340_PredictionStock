@@ -1,0 +1,3 @@
+Ticker,Strategy,Kind,Cap,Hurdle_Fraction,Hurdle,Validation_Sharpe,Validation_Return_%,Validation_Trades
+ADVANC,Task1 Hurdle (0.75xcap),t1_hurdle,0.29,0.75,0.21749999999999997,1.4029185012724592,29.731009047236423,111
+KBANK,Task1 Continuous,t1_continuous,0.17,,,0.5597284270720464,8.348788417008834,466

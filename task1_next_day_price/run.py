@@ -265,6 +265,13 @@ def run_next_day_price_walk_forward_pipeline(ticker: str, full_csv: str, tick_si
     # 4. สรุปผลลัพธ์ 3-Fold Walk-Forward ทั้งหมด
     df_fold_summary = pd.DataFrame(fold_results)
     df_oos_all = pd.concat(all_oos_predictions, ignore_index=True)
+    
+    # Export Walk-Forward OOS predictions สำหรับ Task 4 Trading
+    backtest_dir = os.path.join(CURRENT_DIR, "backtest")
+    os.makedirs(backtest_dir, exist_ok=True)
+    oos_path = os.path.join(backtest_dir,f"oos_predictions_{ticker}.csv")
+    df_oos_all.to_csv(oos_path, index=False)
+    print(f"💾 Saved OOS predictions for Task 4: {oos_path}")
 
     print(f"\n{'='*85}")
     print(f"📊 3-FOLD ROLLING WALK-FORWARD PERFORMANCE SUMMARY: [{ticker}]")
