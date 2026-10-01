@@ -1,0 +1,3 @@
+Ticker,Winning_Strategy,Decision_Status,Reason
+ADVANC,current,EXPLORATORY_ONLY,Exploratory run: --untouched-test flag not declared.
+KBANK,current,EXPLORATORY_ONLY,Exploratory run: --untouched-test flag not declared.

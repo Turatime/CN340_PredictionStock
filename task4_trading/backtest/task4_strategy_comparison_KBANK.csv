@@ -1,0 +1,6 @@
+Strategy,Ticker,Total_Return_%,Sharpe,Max_Drawdown_%,N_Trades,Win_Rate_%,Total_Fees_THB,Final_Equity_THB,Reliable
+Buy & Hold,KBANK,121.81,1.669,-12.5,1,100.0,1905.56,221812.76,n/a (single position)
+Current Rule (T1>=0.8% & P(Up)>=55%),KBANK,2.53,0.655,-0.72,3,66.67,2267.74,102530.89,⚠️ LOW SAMPLE
+T1-only Hurdle,KBANK,2.15,0.206,-5.8,23,47.83,16668.44,102151.12,OK
+T2-only Hurdle,KBANK,-13.83,-1.078,-15.3,50,36.0,32446.03,86165.94,OK
+Ploy-v2 Position Sizing,KBANK,2.64,0.77,-0.29,4,50.0,1827.07,102639.26,⚠️ LOW SAMPLE

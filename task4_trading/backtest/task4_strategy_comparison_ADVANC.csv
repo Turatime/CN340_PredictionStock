@@ -1,0 +1,6 @@
+Strategy,Ticker,Total_Return_%,Sharpe,Max_Drawdown_%,N_Trades,Win_Rate_%,Total_Fees_THB,Final_Equity_THB,Reliable
+Buy & Hold,ADVANC,90.63,1.292,-13.11,1,100.0,1314.3,190629.37,n/a (single position)
+Current Rule (T1>=0.8% & P(Up)>=55%),ADVANC,0.0,0.0,0.0,0,0.0,0.0,100000.0,⚠️ LOW SAMPLE
+T1-only Hurdle,ADVANC,0.0,0.0,0.0,0,0.0,0.0,100000.0,⚠️ LOW SAMPLE
+T2-only Hurdle,ADVANC,3.29,0.954,-0.38,7,71.43,5202.19,103285.28,⚠️ LOW SAMPLE
+Ploy-v2 Position Sizing,ADVANC,0.0,0.0,0.0,0,0.0,0.0,100000.0,⚠️ LOW SAMPLE
