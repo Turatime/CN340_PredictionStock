@@ -1,0 +1,10 @@
+{
+  "signals_file": "C:\\working\\cn340\\p1_2\\task4_trading\\signals.csv",
+  "signals_sha256": "7bcede37badbfecf3a6c395807893953b38869e98348425325b183acf7881f26",
+  "start_date": "2024-01-01",
+  "end_date": "2026-08-28",
+  "untouched_test": false,
+  "commission_rate": 0.0033598,
+  "bootstrap_rounds": 10000,
+  "bootstrap_block_size": 5
+}
