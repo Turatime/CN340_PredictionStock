@@ -643,6 +643,10 @@ def run_paper_trading(ticker: str, mode: str = "simulate", hurdle: float = 0.80,
         # รอบเช้า: ยังไม่มีแท่งราคาของวันนี้ (Yahoo ดีเลย์ หรือวันหยุดตลาด) -> ไม่บันทึกคำทำนายของวันเก่า
         print(f" ⏭️ No {today_bkk} bar yet for {ticker} (latest {trade_date}); skipping Same-Day logging.")
         prediction_rows = []
+    elif horizon == "same-day" and mode == "live" and not market_open:
+        # GitHub Actions cron มักดีเลย์หลายชั่วโมง -> ถ้ารอบเช้าไปรันหลังตลาดปิด ราคาปิดรู้แล้ว ไม่ใช่การทำนายจริง จึงไม่บันทึก
+        print(f" ⏭️ Market closed at run time; skipping Same-Day logging for {ticker} (not a genuine pre-close prediction).")
+        prediction_rows = []
     log_predictions(ticker, prediction_rows, df_raw, final_date)
     if predictions_only:
         return
