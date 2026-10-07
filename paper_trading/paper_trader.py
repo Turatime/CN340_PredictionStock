@@ -139,13 +139,27 @@ def fetch_stock_data(ticker: str, mode: str = "simulate", days_back: int = 60) -
                     'Date': 'Date', 'Open': 'Open', 'High': 'High',
                     'Low': 'Low', 'Close': 'Close', 'Volume': 'Volume'
                 }, inplace=True)
-                # Yahoo sometimes returns a placeholder bar with NaN OHLC (e.g. a run delayed past midnight): drop it
-                n_before = len(df_yf)
-                df_yf = df_yf.dropna(subset=['Open', 'High', 'Low', 'Close']).reset_index(drop=True)
-                if len(df_yf) < n_before:
-                    print(f" ⚠️ Dropped {n_before - len(df_yf)} bar(s) with NaN prices from Yahoo Finance.")
-                if len(df_yf) < 30:
-                    raise RuntimeError(f"Only {len(df_yf)} valid bars left for {yf_symbol} after dropping NaN rows.")
+                # Manual bars (paper_trading/manual_bars.csv) override Yahoo bars that came back as NaN placeholders
+                manual_csv = os.path.join(os.path.dirname(os.path.abspath(__file__)), "manual_bars.csv")
+                if os.path.exists(manual_csv):
+                    df_man = pd.read_csv(manual_csv)
+                    df_man = df_man[df_man['Ticker'] == ticker]
+                    for _, mrow in df_man.iterrows():
+                        mdate = pd.to_datetime(mrow['Date'])
+                        hit = pd.to_datetime(df_yf['Date']) == mdate
+                        if hit.any() and df_yf.loc[hit, 'Close'].isna().all():
+                            for col in ['Open', 'High', 'Low', 'Close', 'Volume']:
+                                df_yf.loc[hit, col] = mrow[col]
+                            print(f" 🛠️ Applied manual bar for {ticker} {mrow['Date']} (Close {mrow['Close']}) over NaN Yahoo bar.")
+                # Never predict from stale data: a NaN price bar means Yahoo has no valid data for that day yet
+                bad = df_yf[df_yf[['Open', 'High', 'Low', 'Close']].isna().any(axis=1)]
+                if len(bad) > 0:
+                    bad_dates = ", ".join(pd.to_datetime(bad['Date']).dt.strftime('%Y-%m-%d'))
+                    raise RuntimeError(
+                        f"Yahoo Finance returned NaN prices for {yf_symbol} on {bad_dates}. "
+                        f"Refusing to fall back to an older bar. Wait for Yahoo to fix it, "
+                        f"or add the bar to paper_trading/manual_bars.csv."
+                    )
                 df_yf['Date'] = pd.to_datetime(df_yf['Date']).dt.strftime('%Y-%m-%d')
                 print(f" ✅ Successfully fetched {len(df_yf)} daily bars from Yahoo Finance ({df_yf['Date'].iloc[0]} to {df_yf['Date'].iloc[-1]}).")
                 return df_yf
