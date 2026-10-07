@@ -139,6 +139,13 @@ def fetch_stock_data(ticker: str, mode: str = "simulate", days_back: int = 60) -
                     'Date': 'Date', 'Open': 'Open', 'High': 'High',
                     'Low': 'Low', 'Close': 'Close', 'Volume': 'Volume'
                 }, inplace=True)
+                # Yahoo sometimes returns a placeholder bar with NaN OHLC (e.g. a run delayed past midnight): drop it
+                n_before = len(df_yf)
+                df_yf = df_yf.dropna(subset=['Open', 'High', 'Low', 'Close']).reset_index(drop=True)
+                if len(df_yf) < n_before:
+                    print(f" ⚠️ Dropped {n_before - len(df_yf)} bar(s) with NaN prices from Yahoo Finance.")
+                if len(df_yf) < 30:
+                    raise RuntimeError(f"Only {len(df_yf)} valid bars left for {yf_symbol} after dropping NaN rows.")
                 df_yf['Date'] = pd.to_datetime(df_yf['Date']).dt.strftime('%Y-%m-%d')
                 print(f" ✅ Successfully fetched {len(df_yf)} daily bars from Yahoo Finance ({df_yf['Date'].iloc[0]} to {df_yf['Date'].iloc[-1]}).")
                 return df_yf
