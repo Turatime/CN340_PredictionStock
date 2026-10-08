@@ -178,14 +178,21 @@ def load_history(ticker: str, use_yahoo: bool = True) -> pd.DataFrame:
     raw = pd.read_csv(config.RAW_DATA_DIR / config.RAW_FILENAME_TEMPLATE.format(ticker=ticker), parse_dates=["Date"])
     raw = raw[["Date", "Adj Close", "Close", "High", "Low", "Open", "Volume"]]
     if use_yahoo:
-        import yfinance as yf
-        yf_df = yf.download(f"{ticker}.BK", period="120d", interval="1d", progress=False, auto_adjust=True)
+        root_dir = str(Path(__file__).resolve().parents[2])
+        if root_dir not in sys.path:
+            sys.path.insert(0, root_dir)
+        from paper_trading.paper_trader import fetch_history_bars, fetch_backup_quote
+        yf_df = fetch_history_bars(ticker, days=120)
         if yf_df is None or yf_df.empty:
-            raise RuntimeError(f"Yahoo Finance returned no data for {ticker}.BK")
-        if isinstance(yf_df.columns, pd.MultiIndex):
-            yf_df.columns = [c[0] for c in yf_df.columns]
-        yf_df = yf_df.reset_index()[["Date", "Close", "High", "Low", "Open", "Volume"]]
+            raise RuntimeError(f"Failed to fetch market data across all APIs for {ticker}.BK")
+        yf_df = yf_df[["Date", "Close", "High", "Low", "Open", "Volume"]].copy()
         yf_df["Date"] = pd.to_datetime(yf_df["Date"]).dt.tz_localize(None).dt.normalize()
+        if len(yf_df) > 0 and pd.isna(yf_df["Close"].iloc[-1]):
+            quote = fetch_backup_quote(ticker)
+            if quote:
+                last_idx = yf_df.index[-1]
+                for col in ["Close", "High", "Low", "Open", "Volume"]:
+                    yf_df.loc[last_idx, col] = quote[col]
         yf_df["Adj Close"] = yf_df["Close"]
         raw = pd.concat([raw, yf_df[yf_df["Date"] > raw["Date"].max()]], ignore_index=True)
     return raw.dropna(subset=["Close"]).sort_values("Date").reset_index(drop=True)

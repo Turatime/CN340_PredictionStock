@@ -118,6 +118,141 @@ def check_thai_market_status():
     return False, ""
 
 
+def fetch_backup_quote(ticker: str) -> dict:
+    """Fetch latest market quote via multiple fallback APIs when yf.download() returns NaN."""
+    yf_symbol = f"{ticker}.BK"
+
+    # Fallback 1: Direct Yahoo Chart REST API (query1/query2)
+    for host in ["query1.finance.yahoo.com", "query2.finance.yahoo.com"]:
+        try:
+            import requests
+            url = f"https://{host}/v8/finance/chart/{yf_symbol}?range=1d&interval=1d"
+            headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
+            r = requests.get(url, headers=headers, timeout=10)
+            if r.status_code == 200:
+                data = r.json()
+                res = data.get("chart", {}).get("result", [])
+                if res:
+                    meta = res[0].get("meta", {})
+                    close_p = meta.get("regularMarketPrice")
+                    high_p = meta.get("regularMarketDayHigh")
+                    low_p = meta.get("regularMarketDayLow")
+                    open_p = meta.get("regularMarketOpen")
+                    vol = meta.get("regularMarketVolume", 0)
+
+                    if open_p is None:
+                        try:
+                            quotes = res[0].get("indicators", {}).get("quote", [{}])[0]
+                            opens = [x for x in quotes.get("open", []) if x is not None]
+                            if opens:
+                                open_p = opens[0]
+                        except Exception:
+                            pass
+                    if open_p is None and close_p is not None:
+                        open_p = close_p
+
+                    if close_p is not None and not np.isnan(close_p):
+                        print(f" 🔄 [Fallback API] Retrieved live quote for {yf_symbol} from Yahoo Chart REST API ({host}): Close={close_p}")
+                        return {
+                            "Open": float(open_p if open_p is not None else close_p),
+                            "High": float(high_p if high_p is not None else close_p),
+                            "Low": float(low_p if low_p is not None else close_p),
+                            "Close": float(close_p),
+                            "Volume": int(vol if vol is not None else 0),
+                        }
+        except Exception:
+            pass
+
+    # Fallback 2: yfinance fast_info
+    try:
+        import yfinance as yf
+        t = yf.Ticker(yf_symbol)
+        fi = t.fast_info
+        last_p = getattr(fi, "last_price", None)
+        if last_p is not None and not np.isnan(last_p):
+            print(f" 🔄 [Fallback API] Retrieved live quote for {yf_symbol} from yfinance fast_info: Close={last_p}")
+            open_v = getattr(fi, "open", None)
+            high_v = getattr(fi, "day_high", None)
+            low_v = getattr(fi, "day_low", None)
+            vol_v = getattr(fi, "last_volume", 0)
+            return {
+                "Open": float(open_v if open_v is not None and not np.isnan(open_v) else last_p),
+                "High": float(high_v if high_v is not None and not np.isnan(high_v) else last_p),
+                "Low": float(low_v if low_v is not None and not np.isnan(low_v) else last_p),
+                "Close": float(last_p),
+                "Volume": int(vol_v if vol_v is not None and not np.isnan(vol_v) else 0),
+            }
+    except Exception:
+        pass
+
+    return None
+
+
+def fetch_history_bars(ticker: str, days: int = 60) -> pd.DataFrame:
+    """Fetch recent market bars via multiple APIs (yf.download -> Ticker.history -> direct Chart REST API)."""
+    yf_symbol = f"{ticker}.BK"
+    df_yf = None
+
+    try:
+        import yfinance as yf
+        df_yf = yf.download(yf_symbol, period=f"{days}d", interval="1d", progress=False)
+        if df_yf is not None and len(df_yf) >= 30:
+            df_yf = df_yf.reset_index()
+            if isinstance(df_yf.columns, pd.MultiIndex):
+                df_yf.columns = [col[0] for col in df_yf.columns]
+            df_yf.rename(columns={
+                'Date': 'Date', 'Open': 'Open', 'High': 'High',
+                'Low': 'Low', 'Close': 'Close', 'Volume': 'Volume'
+            }, inplace=True)
+        else:
+            df_yf = None
+    except Exception:
+        df_yf = None
+
+    # Fallback API 1: Ticker.history if yf.download returned < 30 bars
+    if df_yf is None or len(df_yf) < 30:
+        try:
+            import yfinance as yf
+            t_obj = yf.Ticker(yf_symbol)
+            hist = t_obj.history(period=f"{days}d", interval="1d")
+            if hist is not None and len(hist) >= 30:
+                df_yf = hist.reset_index()
+                if 'Date' in df_yf.columns:
+                    df_yf = df_yf[['Date', 'Open', 'High', 'Low', 'Close', 'Volume']]
+        except Exception:
+            pass
+
+    # Fallback API 2: Direct Yahoo Chart REST API if still < 30 bars
+    if df_yf is None or len(df_yf) < 30:
+        for host in ["query1.finance.yahoo.com", "query2.finance.yahoo.com"]:
+            try:
+                import requests
+                url = f"https://{host}/v8/finance/chart/{yf_symbol}?range={days}d&interval=1d"
+                headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
+                r = requests.get(url, headers=headers, timeout=8)
+                if r.status_code == 200:
+                    data = r.json()
+                    res = data.get("chart", {}).get("result", [])
+                    if res:
+                        ts = res[0].get("timestamp", [])
+                        q = res[0].get("indicators", {}).get("quote", [{}])[0]
+                        df_cand = pd.DataFrame({
+                            "Date": pd.to_datetime(ts, unit="s"),
+                            "Open": q.get("open", []),
+                            "High": q.get("high", []),
+                            "Low": q.get("low", []),
+                            "Close": q.get("close", []),
+                            "Volume": q.get("volume", [])
+                        })
+                        if len(df_cand) >= 30:
+                            df_yf = df_cand
+                            break
+            except Exception:
+                pass
+
+    return df_yf
+
+
 def fetch_stock_data(ticker: str, mode: str = "simulate", days_back: int = 60) -> pd.DataFrame:
     """Fetch recent market data via yfinance or load from historical project datasets."""
     yf_symbol = f"{ticker}.BK"
@@ -128,17 +263,9 @@ def fetch_stock_data(ticker: str, mode: str = "simulate", days_back: int = 60) -
             print(f"\n{warning_msg}\n")
 
         try:
-            import yfinance as yf
             print(f" 🌐 Fetching live market data for {yf_symbol} from Yahoo Finance...")
-            df_yf = yf.download(yf_symbol, period=f"{days_back}d", interval="1d", progress=False)
+            df_yf = fetch_history_bars(ticker, days=days_back)
             if df_yf is not None and len(df_yf) >= 30:
-                df_yf = df_yf.reset_index()
-                if isinstance(df_yf.columns, pd.MultiIndex):
-                    df_yf.columns = [col[0] for col in df_yf.columns]
-                df_yf.rename(columns={
-                    'Date': 'Date', 'Open': 'Open', 'High': 'High',
-                    'Low': 'Low', 'Close': 'Close', 'Volume': 'Volume'
-                }, inplace=True)
                 # Manual bars (paper_trading/manual_bars.csv) override Yahoo bars that came back as NaN placeholders
                 manual_csv = os.path.join(os.path.dirname(os.path.abspath(__file__)), "manual_bars.csv")
                 if os.path.exists(manual_csv):
@@ -151,6 +278,17 @@ def fetch_stock_data(ticker: str, mode: str = "simulate", days_back: int = 60) -
                             for col in ['Open', 'High', 'Low', 'Close', 'Volume']:
                                 df_yf.loc[hit, col] = mrow[col]
                             print(f" 🛠️ Applied manual bar for {ticker} {mrow['Date']} (Close {mrow['Close']}) over NaN Yahoo bar.")
+                # Fallback API: auto-patch latest bar if OHLC are NaN
+                bad = df_yf[df_yf[['Open', 'High', 'Low', 'Close']].isna().any(axis=1)]
+                if len(bad) > 0:
+                    last_idx = df_yf.index[-1]
+                    if last_idx in bad.index:
+                        backup = fetch_backup_quote(ticker)
+                        if backup:
+                            for col in ['Open', 'High', 'Low', 'Close', 'Volume']:
+                                df_yf.loc[last_idx, col] = backup[col]
+                            bar_date_str = pd.to_datetime(df_yf.loc[last_idx, 'Date']).strftime('%Y-%m-%d')
+                            print(f" 🛠️ Auto-patched latest NaN bar for {ticker} on {bar_date_str} via fallback API (Close: {backup['Close']}).")
                 # Never predict from stale data: a NaN price bar means Yahoo has no valid data for that day yet
                 bad = df_yf[df_yf[['Open', 'High', 'Low', 'Close']].isna().any(axis=1)]
                 if len(bad) > 0:

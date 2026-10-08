@@ -414,12 +414,25 @@ def sync_dashboard_prices(days: int = 120):
         return
     rows = []
     for t in TICKERS:
-        df = yf.download(f"{t}.BK", period=f"{days}d", interval="1d", progress=False, auto_adjust=False)
+        try:
+            from paper_trading.paper_trader import fetch_history_bars, fetch_backup_quote
+            df = fetch_history_bars(t, days=days)
+        except Exception:
+            df = yf.download(f"{t}.BK", period=f"{days}d", interval="1d", progress=False, auto_adjust=False)
         if df is None or df.empty:
-            print(f"⚠️ No Yahoo Finance data for {t}")
+            print(f"⚠️ No market data for {t}")
             continue
         if isinstance(df.columns, pd.MultiIndex):
             df.columns = [c[0] for c in df.columns]
+        if len(df) > 0 and pd.isna(df["Close"].iloc[-1]):
+            try:
+                quote = fetch_backup_quote(t)
+                if quote:
+                    last_idx = df.index[-1]
+                    for col in ["Open", "High", "Low", "Close", "Volume"]:
+                        df.loc[last_idx, col] = quote[col]
+            except Exception:
+                pass
         for date, b in df.dropna(subset=["Close"]).iterrows():
             rows.append({
                 "ticker": t, "date": date.strftime("%Y-%m-%d"),
