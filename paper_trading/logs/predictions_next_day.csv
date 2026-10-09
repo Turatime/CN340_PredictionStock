@@ -53,9 +53,9 @@ Timestamp,Ticker,Horizon,Task,Model,Feature_Date,Price_Status,Target_Date,Base_C
 2026-10-08 01:52:29,KBANK,Next-Day,task1_next_day_price,SVM,2026-10-07,CLOSE,2026-10-08,235.0,235.3421,235.0,0.146,UP,,230.0,-2.128,DOWN,False,5.3421,5.0,RESOLVED
 2026-10-08 01:52:29,KBANK,Next-Day,task2_next_day_direction,LogisticRegression,2026-10-07,CLOSE,2026-10-08,235.0,,,,DOWN,0.1684,230.0,-2.128,DOWN,True,,,RESOLVED
 2026-10-08 01:52:29,KBANK,Next-Day,task3_next_day_evenodd,RandomForest,2026-10-07,CLOSE,2026-10-08,235.0,,,,EVEN,0.5051,230.0,-2.128,EVEN,True,,,RESOLVED
-2026-10-09 01:41:35,ADVANC,Next-Day,task1_next_day_price,RandomForest,2026-10-08,CLOSE,,335.0,336.1561,336.0,0.345,UP,,,,,,,,PENDING
-2026-10-09 01:41:35,ADVANC,Next-Day,task2_next_day_direction,CatBoost,2026-10-08,CLOSE,,335.0,,,,DOWN,0.4778,,,,,,,PENDING
-2026-10-09 01:41:35,ADVANC,Next-Day,task3_next_day_evenodd,LogisticRegression,2026-10-08,CLOSE,,335.0,,,,ODD,0.4987,,,,,,,PENDING
-2026-10-09 01:41:38,KBANK,Next-Day,task1_next_day_price,SVM,2026-10-08,CLOSE,,230.0,231.8525,232.0,0.805,UP,,,,,,,,PENDING
-2026-10-09 01:41:38,KBANK,Next-Day,task2_next_day_direction,LogisticRegression,2026-10-08,CLOSE,,230.0,,,,DOWN,0.2178,,,,,,,PENDING
-2026-10-09 01:41:38,KBANK,Next-Day,task3_next_day_evenodd,RandomForest,2026-10-08,CLOSE,,230.0,,,,EVEN,0.5816,,,,,,,PENDING
+2026-10-09 01:41:35,ADVANC,Next-Day,task1_next_day_price,RandomForest,2026-10-08,CLOSE,2026-10-09,335.0,336.1561,336.0,0.345,UP,,334.0,-0.299,DOWN,False,2.1561,2.0,RESOLVED
+2026-10-09 01:41:35,ADVANC,Next-Day,task2_next_day_direction,CatBoost,2026-10-08,CLOSE,2026-10-09,335.0,,,,DOWN,0.4778,334.0,-0.299,DOWN,True,,,RESOLVED
+2026-10-09 01:41:35,ADVANC,Next-Day,task3_next_day_evenodd,LogisticRegression,2026-10-08,CLOSE,2026-10-09,335.0,,,,ODD,0.4987,334.0,-0.299,EVEN,False,,,RESOLVED
+2026-10-09 01:41:38,KBANK,Next-Day,task1_next_day_price,SVM,2026-10-08,CLOSE,2026-10-09,230.0,231.8525,232.0,0.805,UP,,228.0,-0.87,DOWN,False,3.8525,4.0,RESOLVED
+2026-10-09 01:41:38,KBANK,Next-Day,task2_next_day_direction,LogisticRegression,2026-10-08,CLOSE,2026-10-09,230.0,,,,DOWN,0.2178,228.0,-0.87,DOWN,True,,,RESOLVED
+2026-10-09 01:41:38,KBANK,Next-Day,task3_next_day_evenodd,RandomForest,2026-10-08,CLOSE,2026-10-09,230.0,,,,EVEN,0.5816,228.0,-0.87,EVEN,True,,,RESOLVED
