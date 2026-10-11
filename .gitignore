@@ -85,3 +85,6 @@ wandb/
 # ploy-v2 generated splits (rebuild with: cd ploy-v2 && python3 src/prepare_dataset.py)
 ploy-v2/data/
 !ploy-v2/models/*.pkl
+
+# CNN: รูปสร้างใหม่ได้ด้วย cnn/build_dataset.py
+cnn/*/images/*.npz
