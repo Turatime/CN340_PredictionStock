@@ -1,6 +1,6 @@
 Feature_Name,Raw_Min,Raw_Max,Raw_Mean,Raw_Std,Normalized_Scale
-Lag1_EvenOdd,0.0,1.0,0.5414,0.4985,"StandardScaler (Mean=0, Std=1)"
-Lag2_EvenOdd,0.0,1.0,0.5414,0.4985,"StandardScaler (Mean=0, Std=1)"
-Lag3_EvenOdd,0.0,1.0,0.5414,0.4985,"StandardScaler (Mean=0, Std=1)"
-Rolling_Even_Ratio_5D,0.0,1.0,0.5412,0.2388,"StandardScaler (Mean=0, Std=1)"
-Lower_Shadow,0.0,2.7149,0.4342,0.4088,"StandardScaler (Mean=0, Std=1)"
+Lag1_EvenOdd,0.0,1.0,0.5427,0.4984,"StandardScaler (Mean=0, Std=1)"
+Lag2_EvenOdd,0.0,1.0,0.5427,0.4984,"StandardScaler (Mean=0, Std=1)"
+Lag3_EvenOdd,0.0,1.0,0.5427,0.4984,"StandardScaler (Mean=0, Std=1)"
+Rolling_Even_Ratio_5D,0.0,1.0,0.5425,0.228,"StandardScaler (Mean=0, Std=1)"
+Lower_Shadow,0.0,2.7149,0.4546,0.4069,"StandardScaler (Mean=0, Std=1)"
