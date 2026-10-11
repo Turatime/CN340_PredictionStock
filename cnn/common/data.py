@@ -9,8 +9,8 @@ cnn/common/data.py
   Y_EvenOdd_Next   = 1 ถ้า floor(Close_Raw_{t+1}) เป็นเลขคู่        (task3_next_day_evenodd)
 รูปวัน t ใช้ข้อมูลถึงวัน t เท่านั้น ส่วน target ใช้ Close วัน t+1
 ทำความสะอาดก่อนใช้ (load_clean_ohlcv):
-- ตัดแถว Volume = 0: เป็นแท่งค้าง (OHLC เท่ากันหมด = ราคาปิดวันก่อน) ที่ Yahoo ไม่มีข้อมูลวันนั้น
-  KBANK มี 83 แถว (75 แถวอยู่ในปี 2024 = Test ของ Fold 1) ถ้าไม่ตัด จะกลายเป็นวัน "ราคาไม่เปลี่ยน" ปลอม
+- แท่งค้าง (Volume = 0, OHLC = ราคาปิดวันก่อน) ที่ Yahoo ไม่มีข้อมูล ถูกซ่อมในไฟล์ข้อมูลแล้วด้วยราคาจริงจาก
+  TradingView (data/fill_stale_bars.py) ส่วนวันหยุด SET ถูกลบออก · ตรงนี้ยังกรอง Volume = 0 ไว้กันข้อมูลใหม่ที่ยังไม่ได้ซ่อม
 - Close ในไฟล์เป็นราคาปรับปันผล ใช้ทำรูปและ return ได้ แต่เลขคู่/คี่ต้องใช้ราคาดิบ Close_Raw
   (data/<TICKER>_raw_close_2021_2026.csv จาก cnn/fetch_raw_prices.py) และใช้ floor ไม่ใช่ round
   เพราะราคา KBANK ลงท้าย .50 ได้ และ np.round(x.5) ปัดไปหาเลขคู่เสมอ (124.5 -> 124, 125.5 -> 126)
@@ -40,7 +40,7 @@ def load_clean_ohlcv(ticker):
     """ตารางราคาที่ตัดแท่งค้าง (Volume = 0) แล้ว + คอลัมน์ราคาดิบ Close_Raw"""
     tk = ticker.upper()
     df = pd.read_csv(os.path.join(PROJECT_ROOT, "data", f"{tk}_full_2021_2026.csv"), parse_dates=["Date"])
-    df = df[df["Volume"] > 0].sort_values("Date").reset_index(drop=True)
+    df = df[df["Volume"] > 0].sort_values("Date").reset_index(drop=True)   # กันแท่งค้างที่ยังไม่ได้ซ่อม
     raw = pd.read_csv(os.path.join(PROJECT_ROOT, "data", f"{tk}_raw_close_2021_2026.csv"), parse_dates=["Date"],
                       usecols=["Date", "Close_Raw"])
     df = df.merge(raw, on="Date", how="left", validate="one_to_one")
