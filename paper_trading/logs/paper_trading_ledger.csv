@@ -19,3 +19,5 @@ Timestamp,Event,Ticker,Opened_Date,Settled_Date,Action,Entry_Price,Exit_Price,Pr
 2026-10-09 01:41:38,HOLD,KBANK,2026-10-08,,HOLD,,,0.805,,0,,,,100000.0,0.0,0.8,⏸️ SKIPPED CHOPPY DAY (Expected Move 0.81% < Hurdle 0.80% or Direction Neutral P(Up)=21.8%)
 2026-10-09 23:42:31,HOLD,ADVANC,2026-10-09,,HOLD,,,0.164,,0,,,,100000.0,0.0,0.8,⏸️ SKIPPED CHOPPY DAY (Expected Move 0.16% < Hurdle 0.80% or Direction Neutral P(Up)=38.6%)
 2026-10-09 23:42:32,HOLD,KBANK,2026-10-09,,HOLD,,,0.141,,0,,,,100000.0,0.0,0.8,⏸️ SKIPPED CHOPPY DAY (Expected Move 0.14% < Hurdle 0.80% or Direction Neutral P(Up)=21.2%)
+2026-10-13 02:30:06,HOLD,ADVANC,2026-10-12,,HOLD,,,-0.124,,0,,,,100000.0,0.0,0.8,⏸️ SKIPPED CHOPPY DAY (Expected Move 0.12% < Hurdle 0.80% or Direction Neutral P(Up)=43.7%)
+2026-10-13 02:30:10,HOLD,KBANK,2026-10-12,,HOLD,,,0.161,,0,,,,100000.0,0.0,0.8,⏸️ SKIPPED CHOPPY DAY (Expected Move 0.16% < Hurdle 0.80% or Direction Neutral P(Up)=50.0%)
