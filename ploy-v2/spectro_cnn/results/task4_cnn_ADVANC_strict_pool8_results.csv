@@ -1,0 +1,25 @@
+Ticker,Source,Mode,Strategy,Chosen_On_Val,Split,Round_Trips,Active_Days,Win_Rate_%,Gross_Return_%,Net_Return_%,Total_Cost_%,Sharpe_Net,Max_DD_Net_%
+ADVANC,"CNN (strict, pool_t=8)",Long only,Buy & Hold,False,val,1,138,100.0,3.06,2.3,0.73,0.29,-13.11
+ADVANC,"CNN (strict, pool_t=8)",Long only,Buy & Hold,False,test,1,204,100.0,28.03,27.19,0.66,1.53,-10.53
+ADVANC,"CNN (strict, pool_t=8)",Long only,No trade,False,val,0,0,,0.0,0.0,0.0,0.0,0.0
+ADVANC,"CNN (strict, pool_t=8)",Long only,No trade,False,test,0,0,,0.0,0.0,0.0,0.0,0.0
+ADVANC,"CNN (strict, pool_t=8)",Long only,Task1 return-sized,False,val,10,114,60.0,22.23,12.26,8.52,1.43,-7.13
+ADVANC,"CNN (strict, pool_t=8)",Long only,Task1 return-sized,False,test,17,128,35.29,30.44,18.13,9.91,1.8,-4.24
+ADVANC,"CNN (strict, pool_t=8)",Long only,Task2 confidence-sized,False,val,7,93,57.14,0.77,0.37,0.4,0.84,-0.37
+ADVANC,"CNN (strict, pool_t=8)",Long only,Task2 confidence-sized,False,test,13,64,38.46,0.41,0.13,0.28,0.45,-0.2
+ADVANC,"CNN (strict, pool_t=8)",Long only,Task1 hurdle (0.50xcap),True,val,12,59,83.33,33.85,22.56,8.83,2.15,-6.59
+ADVANC,"CNN (strict, pool_t=8)",Long only,Task1 hurdle (0.50xcap),True,test,17,74,52.94,22.11,9.32,11.04,0.91,-8.2
+ADVANC,"CNN (strict, pool_t=8)",Long only,Task2 hurdle (|signal|>=0.00),False,val,7,93,57.14,8.2,2.74,5.14,0.33,-12.87
+ADVANC,"CNN (strict, pool_t=8)",Long only,Task2 hurdle (|signal|>=0.00),False,test,13,64,30.77,3.46,-4.57,8.05,-0.38,-14.84
+ADVANC,"CNN (strict, pool_t=8)",Long + Short,Buy & Hold,False,val,1,138,100.0,3.06,2.3,0.73,0.29,-13.11
+ADVANC,"CNN (strict, pool_t=8)",Long + Short,Buy & Hold,False,test,1,204,100.0,28.03,27.19,0.66,1.53,-10.53
+ADVANC,"CNN (strict, pool_t=8)",Long + Short,No trade,False,val,0,0,,0.0,0.0,0.0,0.0,0.0
+ADVANC,"CNN (strict, pool_t=8)",Long + Short,No trade,False,test,0,0,,0.0,0.0,0.0,0.0,0.0
+ADVANC,"CNN (strict, pool_t=8)",Long + Short,Task1 return-sized,False,val,21,138,61.9,25.71,13.12,10.56,1.5,-7.17
+ADVANC,"CNN (strict, pool_t=8)",Long + Short,Task1 return-sized,False,test,33,204,36.36,31.24,13.18,14.8,1.23,-5.71
+ADVANC,"CNN (strict, pool_t=8)",Long + Short,Task2 confidence-sized,False,val,14,138,42.86,1.03,0.4,0.63,0.84,-0.5
+ADVANC,"CNN (strict, pool_t=8)",Long + Short,Task2 confidence-sized,False,test,27,204,29.63,-0.0,-0.68,0.68,-0.97,-0.82
+ADVANC,"CNN (strict, pool_t=8)",Long + Short,Task1 hurdle (0.50xcap),True,val,13,60,84.62,36.21,23.8,9.58,2.24,-6.59
+ADVANC,"CNN (strict, pool_t=8)",Long + Short,Task1 hurdle (0.50xcap),True,test,23,93,47.83,24.66,7.47,14.81,0.68,-10.69
+ADVANC,"CNN (strict, pool_t=8)",Long + Short,Task2 hurdle (|signal|>=0.00),False,val,14,138,50.0,12.77,1.66,10.28,0.24,-12.89
+ADVANC,"CNN (strict, pool_t=8)",Long + Short,Task2 hurdle (|signal|>=0.00),False,test,27,204,25.93,-18.25,-30.93,16.76,-2.04,-32.43
