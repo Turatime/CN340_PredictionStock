@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="th">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Log พยากรณ์ · CN340 Live Forecast</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body data-page="log">
+    <div class="shell">
+        <header>
+            <div>
+                <h1>CN340 Live Forecast</h1>
+                <p>ทดลองพยากรณ์หุ้นไทยแบบเรียลไทม์</p>
+            </div>
+            <div class="segment" id="tickerPicker"><button class="active" data-ticker="ADVANC">ADVANC</button><button
+                    data-ticker="KBANK">KBANK</button></div>
+        </header>
+        <nav aria-label="หน้าหลัก"><a class="" href="index.html">ภาพรวม</a><a class="active" href="log.html">Log
+                พยากรณ์</a><a class="" href="portfolio.html">พอร์ตจำลอง</a><a class="" href="system.html">สถานะระบบ</a>
+        </nav>
+        <main>
+            <div class="notice" id="dataNotice">กำลังโหลดข้อมูลจาก API…</div>
+            <section id="log" class="tab active">
+                <article class="card">
+                    <h2 id="metricsTitle"></h2>
+                    <div class="metricGrid" id="modelMetrics"></div>
+                </article>
+                <article class="card">
+                    <div class="row">
+                        <h2>ประวัติพยากรณ์</h2>
+                        <div class="segment small" id="taskPicker"><button class="active"
+                                data-task="all">ทั้งหมด</button><button data-task="t1_price">ราคา</button><button
+                                data-task="t2_direction">ทิศทาง</button><button data-task="t3_parity">คู่/คี่</button>
+                        </div>
+                    </div>
+                    <div class="tableWrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>วันที่</th>
+                                    <th>Task</th>
+                                    <th>ที่ทาย</th>
+                                    <th>ที่เกิดจริง</th>
+                                    <th>ผล</th>
+                                </tr>
+                            </thead>
+                            <tbody id="predictionsBody"></tbody>
+                        </table>
+                    </div>
+                </article>
+            </section>
+        </main>
+        <footer>จำลองเพื่อการศึกษาเท่านั้น ไม่ใช่คำแนะนำการลงทุน</footer>
+    </div>
+    <script type="module" src="js/render.js"></script>
+</body>
+
+</html>
