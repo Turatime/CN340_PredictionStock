@@ -1,0 +1,9 @@
+{
+  "intervals": [
+    "1m",
+    "5m"
+  ],
+  "fast": false,
+  "seconds": 693.6,
+  "main_interval": "5m"
+}

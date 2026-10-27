@@ -1,0 +1,37 @@
+{
+  "chosen_from": "forward",
+  "chosen": [
+    "close_loc_15m",
+    "signed_vol_15m",
+    "day_ret",
+    "vol_rel_15m",
+    "ret_15m",
+    "rsi_14",
+    "is_afternoon",
+    "ret_60m"
+  ],
+  "cv_rmse": 0.7331845146621899,
+  "best_forward": [
+    "close_loc_15m",
+    "signed_vol_15m",
+    "day_ret",
+    "vol_rel_15m",
+    "ret_15m",
+    "rsi_14",
+    "is_afternoon",
+    "ret_60m"
+  ],
+  "best_backward": [
+    "ret_15m",
+    "ret_30m",
+    "ret_60m",
+    "close_loc_15m",
+    "signed_vol_15m",
+    "day_ret",
+    "is_afternoon"
+  ],
+  "naive_cv_rmse": 0.8008743900765062,
+  "dropped_constant": [
+    "zero_vol_frac_15m"
+  ]
+}
