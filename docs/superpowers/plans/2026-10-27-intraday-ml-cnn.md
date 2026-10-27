@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** สร้าง pipeline ใหม่บน branch `final` ที่ใช้ข้อมูล 1 นาทีของ ADVANC/KBANK ทำ Task 1-4 ทั้งสาย ML และ CNN โดยเทรนจาก "ข้อมูลไม่กี่วันล่าสุด" แทนข้อมูลย้อนหลังหลายปีแบบเดิม
+**Goal:** สร้าง pipeline ใหม่บน branch `final` ที่ใช้ข้อมูล 1 นาทีของ ADVANC/KBANK ทำ Task 1-4 ทั้งสาย ML และ CNN โดยเทรนจาก "ข้อมูลไม่กี่วันล่าสุด" แทนข้อมูลย้อนหลังหลายปีแบบเดิม · แล้ว **เทียบกับแท่ง 5 นาที** (Task 14) และเพิ่ม **ชั้นฐานระยะยาว** ตามที่อาจารย์แนะนำ ทั้งแบบ feature (Task 15) และแบบเอาโมเดลระยะยาวมาเป็น feature ของโมเดลระยะสั้น (stacking, Task 16)
 
 **Architecture:** แพ็กเกจกลาง `intraday/` (โหลดข้อมูล, target, feature, การแบ่ง fold, metric, ต้นทุน) ใช้ร่วมกันทุก task · แต่ละ task มี `tasks/taskN_*/run.py` ของตัวเอง เรียก walk-forward runner ตัวเดียว (`intraday/wfv.py`) ที่สลับได้ระหว่าง family `ml` (scikit-learn) กับ `cnn` (PyTorch) · Task 4 อ่านผลทำนายนอกชุดเทรนของ Task 1/2 มาจำลองเทรด
 
@@ -18,7 +18,7 @@
 
 | # | ปัญหาเดิม | หลักฐานใน repo | แผนนี้แก้ยังไง |
 |---|---|---|---|
-| 1 | **เทรนจากข้อมูลไกลเกินไป** ใช้ daily 2021-2026, train window 2-3 ปีต่อ fold ตลาดเปลี่ยนสภาพ (non-stationary) ระหว่างนั้น | README main ส่วน WFV: Fold 3 train 2023-2025 → test 2026 | เทรนด้วย **3, 5 หรือ 8 วันล่าสุด** (เลือกบน val) และมีตัวเลือก "ใช้ทุกวันที่มี" ไว้เทียบ เพื่อตอบตรง ๆ ว่าข้อมูลใกล้ดีกว่าจริงไหม |
+| 1 | **เทรนจากข้อมูลไกลเกินไป** ใช้ daily 2021-2026, train window 2-3 ปีต่อ fold ตลาดเปลี่ยนสภาพ (non-stationary) ระหว่างนั้น | README main ส่วน WFV: Fold 3 train 2023-2025 → test 2026 | เทรนด้วย **1, 3, 5 หรือ 8 วันล่าสุด** (1m; 5m ใช้ 5, 20, 40 วัน · เลือกบน val) และมีตัวเลือก "ใช้ทุกวันที่มี" ไว้เทียบ เพื่อตอบตรง ๆ ว่าข้อมูลใกล้ดีกว่าจริงไหม |
 | 2 | ข้อมูลน้อย: daily ~1,300 แถว, ภาพ CNN ซ้อนกัน 63/64 วัน ข้อมูลอิสระจริงน้อยมาก | `spectro_cnn/README.md` ข้อสรุปข้อ 3 | ใช้ 1 นาที: ~280 จุดตัดสินใจต่อวันต่อหุ้น |
 | 3 | Same-Day เดิมใช้ `Close.shift(1)`+`Open` แทนราคา 16:00 (ไม่ใช่ราคา intraday จริง) | README main หมายเหตุ Data Hygiene | ใช้ราคาจริงทุกนาที ไม่มีตัวแทน |
 | 4 | Task 3 เดิมคิดจากราคาปรับปันผล ไม่มีความหมายจริง | README main Task 3 | ข้อมูล TradingView เป็นราคากระดานจริง ช่องราคา 1 บาท (ราคาอยู่ 200-400) คู่/คี่ = ช่องราคาจริง |
@@ -57,7 +57,7 @@
 วันทำการ:  d0 d1 d2 d3 d4 d5 d6 d7 d8 | d9 d10 ... d17   (18 วันตอนนี้; เพิ่มเองทุกวันจาก GitHub Action)
                                      ^ test_start = max(window)+1 = 9
 
-Fold ของวัน test d:  val = d-1,  train = W วันก่อน val   (W ∈ {3, 5, 8, all})
+Fold ของวัน test d:  val = d-1,  train = W วันก่อน val   (1m: W ∈ {1, 3, 5, 8, all} · 5m: W ∈ {5, 20, 40, all})
   ขั้น 1 (เลือก): fit บน train(W) → ทาย val → เลือก (model, W) ที่ loss บน val ต่ำสุด
   ขั้น 2 (ทดสอบ): fit ใหม่บน W วันล่าสุด "จบที่ val" (เลื่อนหน้าต่าง 1 วันให้สดที่สุด) → ทาย test วันเดียว ครั้งเดียว
 ```
@@ -75,7 +75,7 @@ flowchart TD
     C --> E[intraday/features.py<br/>17 feature แบบ causal]
     C --> F[intraday/cnn/imaging.py<br/>ภาพ candle 64x64 / cwt 32x64]
     D & E & F --> G[intraday/dataset.py<br/>build_dataset]
-    G --> H[intraday/splits.py<br/>fold รายวัน W ∈ 3,5,8,all]
+    G --> H[intraday/splits.py<br/>fold รายวัน 1m: W ∈ 1,3,5,8,all · 5m: 5,20,40,all]
     H --> I{intraday/wfv.py<br/>run_wfv}
     I -->|family=ml| J[ridge / logreg / hgb + baselines]
     I -->|family=cnn| K[SmallCNN 3 seed]
@@ -91,6 +91,30 @@ flowchart TD
 - หน้าเว็บ `web/`: ไม่แตะในแผนนี้
 - LSTM/Transformer: ข้อมูลน้อย และชีทวิชาเน้น CNN
 
+### 7. ความถี่ข้อมูล + ชั้นเวลา (เพิ่ม 27 ต.ค. ตามคำแนะนำอาจารย์)
+
+คำแนะนำ: "เทรน 1 เดือน เห็นแพทเทิร์นระยะยาว/รายสัปดาห์ (ศุกร์เทขาย) · เทรน 1 อาทิตย์ เห็นแพทเทิร์นรายวัน · เทรน 1 วัน เห็นแพทเทิร์นรายชั่วโมง · เอาพฤติกรรมระยะยาวมาเป็นฐาน"
+
+ความลึกข้อมูล TradingView ที่วัดจริง (27 ต.ค. 2026, KBANK/ADVANC): **1m ถึง 2026-09-28 (~1 เดือน)** · 5m ถึง 2026-06-29 (~4 เดือน) · 15m ถึง 2025-11-03 · 30m ถึง 2025-01-02 · **1h ถึง 2024-01-02** · 1D ถึงวันเข้าตลาด (ทุกความถี่ย่อยได้ ~5,000 แท่ง)
+
+| ชั้น | แพทเทิร์นที่อยากเห็น | ต้องมีอะไร | ข้อมูลที่ใช้ | ทำใน |
+|---|---|---|---|---|
+| ระยะยาว / รายสัปดาห์ | ศุกร์เทขาย (ผลของวันในสัปดาห์) | **จำนวนสัปดาห์เยอะ** (1 เดือน = 4 ศุกร์ ช่วงนี้มีจริงแค่ 2 เพราะ 16, 23 ต.ค. ตลาดปิด · ความถี่แท่งเล็กลงไม่ได้เพิ่มจำนวนศุกร์) | 1h ตั้งแต่ 2024 (~130+ ศุกร์) | Task 15: feature + `friday_study` |
+| 1 เดือน | รูปแบบในวันที่เกิดซ้ำ, แนวโน้มรายเดือน | ~20 วัน | 5m (1m มีไม่ถึง 1 เดือนที่ยังเหลือ val/test) | Task 14 (W=20), Task 16 (โมเดลระยะยาว) |
+| 1 อาทิตย์ | รูปแบบรายวัน (เปิด/พักเที่ยง/ก่อนปิด) | 5 วันทำการ (ไม่ใช่ 7 วันปฏิทิน) | 1m และ 5m, W=5 | Task 8/11/14 |
+| 1 วัน | โมเมนตัมรายชั่วโมงในวัน | วันล่าสุด | 1m, W=1 | Task 8/11 (เพิ่ม W=1) |
+
+**"เอาระยะยาวมาเป็นฐาน" ทำได้ 2 แบบ เทียบกันทั้งคู่:**
+1. **Feature (Task 15):** คำนวณสถิติระยะยาวจาก 1h ด้วยข้อมูล *ก่อนวันนั้น* เท่านั้น (เช่น ผลตอบแทนเฉลี่ยของวันศุกร์ช่วงบ่าย 52 สัปดาห์ที่ผ่านมา) แล้วใส่เป็นคอลัมน์ให้โมเดลระยะสั้น · ง่าย ไม่มีความเสี่ยงรั่ว
+2. **Stacking (Task 16):** โมเดลระยะยาว L (5m, เทรน 20 วัน) รัน walk-forward ทุกวัน → ผลทาย *นอกชุดเทรน* ของ L ทุกวัน (รวมวันที่เป็น train ของโมเดลสั้น) กลายเป็น feature `p_long`/`ret_long` ของโมเดลสั้น S (1m) · ต้อง OOS ทุกแถว ไม่งั้น S จะเรียนจากผลทายที่ L เคยเห็นคำตอบแล้ว (รั่ว)
+
+ข้อ 1 ของตารางปัญหา (ข้อมูลไกลทำให้แย่) ยังถือตามเดิม: ข้อมูลไกลใช้แค่เป็น **ฐาน/feature** ไม่ใช้เป็นชุดเทรนหลัก และต้องมีแถว "ไม่ใส่ฐาน" ไว้เทียบเสมอ
+
+**กติกาเทียบ 1m vs 5m ให้ยุติธรรม (Task 14):**
+- **วัน test ชุดเดียวกัน:** ตั้งแต่ `TEST_FROM = 2026-10-08` (= d9 ของข้อมูล 1m)
+- **จุดตัดสินใจเดียวกัน:** แท่ง 5m ที่ป้ายเวลา 10:00 ปิดตอน 10:04:59 = ข้อมูลเท่ากับแท่ง 1m ป้าย 10:04 → เทียบเฉพาะแถวที่ `decision_minute` ตรงกัน (`decision_minute = minute + bar_minutes − 1`) · target เดียวกัน = close ที่ +15 นาที
+- **แยกผลของ "ขนาดแท่ง" ออกจาก "ข้อมูลยาวขึ้น":** รัน 3 ชุด · A = 1m · B = 5m เฉพาะวันที่ 1m มี · C = 5m ทุกวัน (ย้อนถึง 29 มิ.ย.) · A vs B = ผลของขนาดแท่ง · B vs C = ผลของจำนวนวัน
+
 ---
 
 ## Global Constraints
@@ -102,7 +126,8 @@ flowchart TD
 - Horizon `H = 15` นาที, ช่วงซื้อขาย `morning = [10:00, 12:30)`, `afternoon = [14:00, 16:30)`
 - ค่าคอม+VAT `0.00168` ต่อขา · slippage = ครึ่งช่องราคา SET ต่อขา · long-only · ไม่ถือข้ามช่วง
 - ตารางช่องราคา SET: <2: 0.01 · <5: 0.02 · <10: 0.05 · <25: 0.10 · <100: 0.25 · <200: 0.50 · <400: 1.00 · ≥400: 2.00
-- `WINDOW_GRID = (3, 5, 8, None)` (None = ทุกวันก่อน val), `TEST_START = 9`, `SEEDS = (0, 1, 2)`, `random_state=0` ทุกโมเดล sklearn
+- `WINDOW_GRID = {"1m": (1, 3, 5, 8, None), "5m": (5, 20, 40, None)}` (None = ทุกวันก่อน val · 1 = เทรน 1 วัน, 5 = 1 อาทิตย์, 20 = 1 เดือน), `TEST_START = 9`, `TEST_FROM = date(2026, 10, 8)`, `SEEDS = (0, 1, 2)`, `random_state=0` ทุกโมเดล sklearn
+- `INTERVALS = ("1m", "5m")`, `BAR_MINUTES = {"1m": 1, "5m": 5, "1h": 60}` · ไฟล์ข้อมูล `data/<T>_<interval>.csv` · ทุก lookback และ horizon นิยามเป็น **นาที** แล้วแปลงเป็นจำนวนแท่งด้วย `max(1, k // bar_minutes)`
 - matplotlib ใช้ backend `Agg`
 - โฟลเดอร์ผลลัพธ์ `results/` commit เข้า git ได้ (csv/md/png) แต่ไม่ commit ไฟล์โมเดล (`*.pt`, `*.pkl`) และภาพ `*.npz`
 
@@ -166,9 +191,9 @@ Stock trading/   (branch final)
 
 **Interfaces:**
 - Produces:
-  - `config`: `TICKERS=("ADVANC","KBANK")`, `DATA_DIR: Path` (= `<repo>/data`), `RESULTS_DIR: Path`, `TZ="Asia/Bangkok"`, `HORIZON=15`, `SEGMENTS={"morning":("10:00","12:30"),"afternoon":("14:00","16:30")}`, `COMMISSION_PER_SIDE=0.00168`, `WINDOW_GRID=(3,5,8,None)`, `TEST_START=9`, `SEEDS=(0,1,2)`, `CNN_LOOKBACK=64`
-  - `load_bars(ticker: str, data_dir: Path = DATA_DIR) -> pd.DataFrame` — index tz-aware `DatetimeIndex` ชื่อ `datetime`, คอลัมน์ `open high low close volume` (float), เรียงเวลา, ไม่ซ้ำ
-  - `to_minute_grid(bars: pd.DataFrame) -> pd.DataFrame` — เฉพาะนาทีในช่วง morning/afternoon ของทุกวันที่มีข้อมูล ครบทุกนาที · นาทีที่ไม่มีแท่ง: `close` = close ล่าสุดก่อนหน้า (รวมแท่งประมูล), `open=high=low=close`, `volume=0` · เพิ่มคอลัมน์ `date` (`datetime.date`), `segment` (`"morning"|"afternoon"`), `minute` (นาทีนับจาก 10:00 ของช่วงซื้อขาย: เช้า 0-149, บ่าย 150-299), `day_open` (open แท่งแรกของวันรวมประมูล), `prev_close` (close แท่งสุดท้ายของวันก่อน, NaN วันแรก), `after_last_bar` (bool: นาทีนี้อยู่หลังแท่งจริงแท่งสุดท้ายของไฟล์ ใช้กันวันที่ดึงตอนตลาดยังเปิด) · grid ครอบคลุมช่วงเช้า+บ่ายเต็มทุกวันเสมอ (วันละ 300 นาที)
+  - `config`: `TICKERS=("ADVANC","KBANK")`, `DATA_DIR: Path` (= `<repo>/data`), `RESULTS_DIR: Path`, `TZ="Asia/Bangkok"`, `HORIZON=15`, `SEGMENTS={"morning":("10:00","12:30"),"afternoon":("14:00","16:30")}`, `COMMISSION_PER_SIDE=0.00168`, `WINDOW_GRID`, `TEST_START=9`, `TEST_FROM`, `INTERVALS`, `BAR_MINUTES` (ตาม Global Constraints), `SEEDS=(0,1,2)`, `CNN_LOOKBACK=64`
+  - `load_bars(ticker: str, data_dir: Path = DATA_DIR, interval: str = "1m") -> pd.DataFrame` — อ่าน `<ticker>_<interval>.csv` · index tz-aware `DatetimeIndex` ชื่อ `datetime`, คอลัมน์ `open high low close volume` (float), เรียงเวลา, ไม่ซ้ำ
+  - `to_minute_grid(bars: pd.DataFrame, bar_minutes: int = 1) -> pd.DataFrame` — เฉพาะแท่งในช่วง morning/afternoon ของทุกวันที่มีข้อมูล ครบทุกช่อง `bar_minutes` นาที · ช่องที่ไม่มีแท่ง: `close` = close ล่าสุดก่อนหน้า (รวมแท่งประมูล), `open=high=low=close`, `volume=0` · เพิ่มคอลัมน์ `date` (`datetime.date`), `segment` (`"morning"|"afternoon"`), `minute` (นาทีเริ่มแท่งนับจาก 10:00 ของช่วงซื้อขาย: เช้า 0-149, บ่าย 150-299), `decision_minute` (= `minute + bar_minutes − 1` = นาทีที่แท่งปิด ใช้จับคู่ 1m กับ 5m), `day_open` (open แท่งแรกของวันรวมประมูล), `prev_close` (close แท่งสุดท้ายของวันก่อน, NaN วันแรก), `after_last_bar` (bool: แท่งนี้อยู่หลังแท่งจริงแท่งสุดท้ายของไฟล์ ใช้กันวันที่ดึงตอนตลาดยังเปิด) · grid ครอบคลุมช่วงเช้า+บ่ายเต็มทุกวันเสมอ (วันละ 300 / `bar_minutes` แท่ง)
   - `trading_days(grid: pd.DataFrame) -> list[datetime.date]`
 
 - [ ] **Step 1: ติดตั้งแพ็กเกจที่ขาดใน venv**
@@ -215,6 +240,13 @@ def test_prev_close_comes_from_previous_day():
     bars = _bars([("2026-10-01T16:37:00+07:00",5,5,5,5,1), ("2026-10-02T10:00:00+07:00",6,6,6,6,1)])
     g = to_minute_grid(bars)
     assert g.loc["2026-10-02 10:00", "prev_close"] == 5
+
+def test_5m_grid_has_60_bars_and_decision_minute():
+    bars = _bars([("2026-10-01T09:55:00+07:00",9,9,9,9,1), ("2026-10-01T10:05:00+07:00",10,10,10,10,1)])
+    g = to_minute_grid(bars, bar_minutes=5)
+    assert len(g) == 60 and g.index[1].strftime("%H:%M") == "10:05"
+    assert list(g["close"].iloc[:2]) == [9, 10]                     # 10:00 ไม่มีแท่ง → ราคาประมูล
+    assert g.loc["2026-10-01 10:05", "decision_minute"] == 9 and g["minute"].max() == 295
 ```
 
 - [ ] **Step 3: รันให้เห็นว่า fail**
@@ -229,7 +261,7 @@ Expected: FAIL `ModuleNotFoundError: No module named 'intraday'`
 - [ ] **Step 5: รันให้ผ่าน**
 
 Run: `~/.venvs/cn340-cnn/bin/python -m pytest tests/test_data.py -v`
-Expected: 4 passed
+Expected: 5 passed
 
 - [ ] **Step 6: Commit**
 
@@ -255,7 +287,7 @@ git commit -m "feat(intraday): config and minute-grid data loader"
 - Produces:
   - `fetch_bars(symbol: str, interval: str = "1") -> pd.DataFrame` (คอลัมน์และ index แบบเดียวกับ `load_bars`; ต่อ websocket `wss://data.tradingview.com/socket.io/websocket` แบบ `unauthorized_user_token`, `create_series` 5000 แล้ว `request_more_data` จนจำนวนแท่งไม่เพิ่ม, SSL ใช้ `certifi.where()`)
   - `merge_bars(old: pd.DataFrame, new: pd.DataFrame) -> pd.DataFrame` — รวม, timestamp ซ้ำให้ใช้ของ `new`, เรียงเวลา
-  - CLI: `python scripts/fetch_intraday.py [--tickers ADVANC KBANK] [--min-bars 100]` เขียน `data/<T>_1m.csv` · ถ้าดึงได้ < `--min-bars` ให้ exit code 1 และไม่เขียนไฟล์
+  - CLI: `python scripts/fetch_intraday.py [--tickers ADVANC KBANK] [--intervals 1m 5m 1h] [--min-bars 100]` เขียน `data/<T>_<interval>.csv` (แปลง `1m→"1"`, `5m→"5"`, `1h→"60"` ตอนส่งให้ TradingView) · ถ้าดึงได้ < `--min-bars` ให้ exit code 1 และไม่เขียนไฟล์นั้น · 5m/1h ก็ต้อง merge ต่อท้ายทุกวันเหมือน 1m (5m จะหายเมื่อเก่ากว่า ~4 เดือน)
 
 - [ ] **Step 1: เขียน test ที่ fail**
 
@@ -284,7 +316,7 @@ def test_cli_refuses_tiny_fetch(tmp_path, monkeypatch):
 - [ ] **Step 5: รัน test ให้ผ่าน + ดึงจริง 1 ครั้ง**
 
 Run: `$PY -m pytest tests/test_fetch.py -v && $PY scripts/fetch_intraday.py`
-Expected: 2 passed · CSV มีจำนวนแท่ง ≥ เดิม (ADVANC ≥ 5,338) และแถวเดิมไม่หาย (`git diff --stat data/` มีแต่บรรทัดเพิ่ม/แก้แท่งท้ายวัน)
+Expected: 2 passed · `<T>_1m.csv` มีจำนวนแท่ง ≥ เดิม (ADVANC ≥ 5,338) และแถวเดิมไม่หาย (`git diff --stat data/` มีแต่บรรทัดเพิ่ม/แก้แท่งท้ายวัน) · มี `<T>_5m.csv` เริ่ม ~2026-06-29 และ `<T>_1h.csv` เริ่ม ~2024-01-02 (ถ้า token แบบไม่ล็อกอินได้แท่งน้อยกว่านี้ ให้จดวันเริ่มจริงไว้ใน `data/README.md`)
 
 - [ ] **Step 6: Commit**
 
@@ -305,7 +337,7 @@ git commit -m "feat(data): TradingView 1m fetcher and daily collection workflow"
 
 **Interfaces:**
 - Consumes: `to_minute_grid` (คอลัมน์ `date`, `segment`, `close`, `after_last_bar`)
-- Produces: `make_targets(grid: pd.DataFrame, horizon: int = HORIZON) -> pd.DataFrame` index เดียวกับ grid, คอลัมน์ `y_price` (close ที่ t+h), `y_ret` (= y_price/close − 1), `y_up` (Int8: 1 ถ้า y_price > close), `y_even` (Int8: 1 ถ้า floor(y_price) % 2 == 0) · แถวที่ t+h ไม่อยู่ใน (date, segment) เดียวกันหรือเลยแท่งจริงล่าสุดของวัน = NaN ทุกคอลัมน์
+- Produces: `make_targets(grid: pd.DataFrame, horizon: int = HORIZON, bar_minutes: int = 1) -> pd.DataFrame` (`horizon` เป็นนาที เลื่อน `horizon // bar_minutes` แถว · 5m: 3 แถว) index เดียวกับ grid, คอลัมน์ `y_price` (close ที่ t+h), `y_ret` (= y_price/close − 1), `y_up` (Int8: 1 ถ้า y_price > close), `y_even` (Int8: 1 ถ้า floor(y_price) % 2 == 0) · แถวที่ t+h ไม่อยู่ใน (date, segment) เดียวกันหรือเลยแท่งจริงล่าสุดของวัน = NaN ทุกคอลัมน์
 
 - [ ] **Step 1: เขียน test ที่ fail**
 
@@ -344,7 +376,9 @@ def test_targets_drop_when_future_missing(grid_partial_day): # แท่งจ�
 
 **Interfaces:**
 - Consumes: grid จาก Task 1
-- Produces: `FEATURE_NAMES: tuple[str, ...]` (ตามลำดับนี้) และ `build_features(grid: pd.DataFrame) -> pd.DataFrame` (float64, index เดียวกับ grid)
+- Produces: `FEATURE_NAMES: tuple[str, ...]` (ตามลำดับนี้) และ `build_features(grid: pd.DataFrame, bar_minutes: int = 1) -> pd.DataFrame` (float64, index เดียวกับ grid)
+
+ตัวเลขในชื่อ feature เป็น **นาที** · แท่ง 5m ใช้ `max(1, k // bar_minutes)` แท่ง (`ret_1` = 1 แท่งเสมอ, `rsi_14` = 14 แท่ง) · `minute_frac` ใช้ `decision_minute`
 
 | ชื่อ | นิยาม (ทุกตัวใช้แค่ ≤ t) |
 |---|---|
@@ -379,12 +413,16 @@ def test_ret_1_and_parity_values(grid_two_days):
     c = grid_two_days["close"]
     assert f.loc[i, "ret_1"] == pytest.approx(np.log(c.iloc[10] / c.iloc[9]))
     assert f.loc[i, "parity_now"] == float(np.floor(c.iloc[10]) % 2 == 0)
+
+def test_5m_lookbacks_are_in_minutes(grid_two_days_5m):        # fixture: 2 วัน, bar_minutes=5
+    f = build_features(grid_two_days_5m, bar_minutes=5); c = grid_two_days_5m["close"]; i = grid_two_days_5m.index[20]
+    assert f.loc[i, "ret_15"] == pytest.approx(np.log(c.iloc[20] / c.iloc[17]))   # 15 นาที = 3 แท่ง
 ```
 (ตารางข้างบนมี 17 ชื่อ)
 
 - [ ] **Step 2: รันให้ fail** — Expected: FAIL import error
 - [ ] **Step 3: เขียน `build_features`** ตามตาราง
-- [ ] **Step 4: รันให้ผ่าน** — Expected: 3 passed
+- [ ] **Step 4: รันให้ผ่าน** — Expected: 4 passed
 - [ ] **Step 5: Commit** — `git commit -m "feat(intraday): causal 1-minute features"`
 
 ---
@@ -398,7 +436,7 @@ def test_ret_1_and_parity_values(grid_two_days):
 **Interfaces:**
 - Produces:
   - `@dataclass(frozen=True) class Fold: test_day: date; val_day: date; train_days: tuple[date, ...]; refit_days: tuple[date, ...]` (`refit_days` = W วันล่าสุดจบที่ val_day รวม val)
-  - `make_folds(days: list[date], window: int | None, test_start: int = TEST_START) -> list[Fold]` (`window=None` → train = ทุกวันก่อน val, refit = ทุกวันถึง val) · ถ้า `len(days) <= test_start` คืน `[]`
+  - `make_folds(days: list[date], window: int | None, test_start: int = TEST_START, test_from: date | None = None) -> list[Fold]` (`window=None` → train = ทุกวันก่อน val, refit = ทุกวันถึง val) · ถ้า `len(days) <= test_start` คืน `[]` · ถ้าให้ `test_from` วัน test แรก = วันแรกที่ ≥ `test_from` และมีวันก่อนหน้าพอสำหรับ window + val (ใช้กับ 5m ให้ได้วัน test ชุดเดียวกับ 1m)
 
 - [ ] **Step 1: เขียน test ที่ fail**
 
@@ -409,19 +447,23 @@ def test_fold_layout_window_3():
     assert len(f) == 9 and f[0].test_day == DAYS[9] and f[0].val_day == DAYS[8]
     assert f[0].train_days == tuple(DAYS[5:8]) and f[0].refit_days == tuple(DAYS[6:9])
 def test_all_windows_share_test_days():
-    assert {tuple(x.test_day for x in make_folds(DAYS, w)) for w in (3, 5, 8, None)} == {tuple(DAYS[9:])}
+    assert {tuple(x.test_day for x in make_folds(DAYS, w)) for w in (1, 3, 5, 8, None)} == {tuple(DAYS[9:])}
+def test_test_from_aligns_long_history():
+    long_days = [date(2026,6,1) + timedelta(days=i) for i in range(60)]
+    f = make_folds(long_days, 20, test_from=date(2026,7,15))
+    assert f[0].test_day == date(2026,7,15) and len(f[0].train_days) == 20
 def test_expanding_window_uses_all_prior_days():
     f = make_folds(DAYS, None)[-1]
     assert f.train_days == tuple(DAYS[:16]) and f.refit_days == tuple(DAYS[:17])
 def test_no_overlap_between_train_val_test():
-    for w in (3, 5, 8, None):
+    for w in (1, 3, 5, 8, None):
         for x in make_folds(DAYS, w):
             assert x.val_day not in x.train_days and x.test_day not in x.refit_days
 def test_too_few_days_returns_empty():
     assert make_folds(DAYS[:9], 3) == []
 ```
 
-- [ ] **Step 2: รันให้ fail** · **Step 3: เขียน `splits.py`** · **Step 4: รันให้ผ่าน** (5 passed)
+- [ ] **Step 2: รันให้ fail** · **Step 3: เขียน `splits.py`** · **Step 4: รันให้ผ่าน** (6 passed)
 - [ ] **Step 5: Commit** — `git commit -m "feat(intraday): day-based walk-forward folds"`
 
 ---
@@ -471,8 +513,8 @@ def test_non_overlapping_every_15():
 **Interfaces:**
 - Consumes: `to_minute_grid`, `make_targets`, `build_features`, `make_folds`, `Fold`
 - Produces:
-  - `@dataclass class Dataset: ticker: str; frame: pd.DataFrame; images: dict[str, np.ndarray]` — `frame` มี `FEATURE_NAMES` + `close, date, segment, minute, y_price, y_ret, y_up, y_even`, ตัดแถวที่ target หรือ feature เป็น NaN แล้ว · `images` ว่างจนถึง Task 9
-  - `build_dataset(ticker: str, horizon: int = HORIZON, image_kinds: tuple[str, ...] = ()) -> Dataset`
+  - `@dataclass class Dataset: ticker: str; interval: str; frame: pd.DataFrame; images: dict[str, np.ndarray]` — `frame` มี `FEATURE_NAMES` + `close, date, segment, minute, decision_minute, y_price, y_ret, y_up, y_even`, ตัดแถวที่ target หรือ feature เป็น NaN แล้ว · `images` ว่างจนถึง Task 9
+  - `build_dataset(ticker: str, interval: str = "1m", horizon: int = HORIZON, image_kinds: tuple[str, ...] = (), first_day: date | None = None) -> Dataset` (`first_day` ใช้ตัด 5m ให้เหลือเฉพาะวันที่ 1m มี ใน Task 14 ชุด B)
   - `TASK_TARGET = {"price": "y_ret", "direction": "y_up", "evenodd": "y_even"}`
   - `class Learner(Protocol): def fit(self, X, y) -> "Learner"; def predict(self, X) -> np.ndarray` (price → ผลตอบแทนที่ทาย, direction/evenodd → P(class=1))
   - `make_learner(name: str, task: str) -> Learner` ชื่อที่รองรับ:
@@ -482,7 +524,7 @@ def test_non_overlapping_every_15():
     - evenodd: `"persist_parity"` (ทาย `parity_now`)
     - classifier ตัวไหนเจอ y คลาสเดียวใน train → ทำตัวเป็น `majority`
   - `ML_MODELS = {"price": ("naive","ridge","hgb"), "direction": ("majority","logreg","hgb"), "evenodd": ("majority","persist_parity","logreg","hgb")}`
-  - `run_wfv(ds: Dataset, task: str, family: str = "ml", models: tuple[str, ...] | None = None, window_grid=WINDOW_GRID) -> pd.DataFrame` คอลัมน์: `ticker, family, task, split ("val"|"test"), fold_test_day, datetime, minute, close, model, window ("3"|"5"|"8"|"all"), y_true, y_pred, y_price, selected (bool)` — แถว `split="test"` มีครบทุก (model, W) เพื่อทำ "ตาราง W" (Task 13) โดย `selected=True` เฉพาะคู่ที่ val เลือก · แถว `split="val"` เป็นผลของคู่ที่ถูกเลือก (ใช้ใน Task 4) · loss ที่ใช้เลือก: price = MAE ของผลตอบแทน, direction/evenodd = log-loss (clip 1e-6)
+  - `run_wfv(ds: Dataset, task: str, family: str = "ml", models: tuple[str, ...] | None = None, window_grid: tuple | None = None, test_from: date | None = None, extra_cols: tuple[str, ...] = ()) -> pd.DataFrame` (`window_grid=None` → `WINDOW_GRID[ds.interval]` · `extra_cols` = คอลัมน์เพิ่มจาก `ds.frame` ที่ต่อท้าย `FEATURE_NAMES` ใช้ใน Task 15/16) คอลัมน์: `ticker, interval, family, task, split ("val"|"test"), fold_test_day, datetime, minute, decision_minute, close, model, window ("1"|"3"|"5"|"8"|"20"|"40"|"all"), y_true, y_pred, y_price, selected (bool)` — แถว `split="test"` มีครบทุก (model, W) เพื่อทำ "ตาราง W" (Task 13) โดย `selected=True` เฉพาะคู่ที่ val เลือก · แถว `split="val"` เป็นผลของคู่ที่ถูกเลือก (ใช้ใน Task 4) · loss ที่ใช้เลือก: price = MAE ของผลตอบแทน, direction/evenodd = log-loss (clip 1e-6)
   - `family="cnn"` เรียก `make_cnn_learner` (Task 10) และใช้ `ds.images[kind]` แทนตาราง feature
 
 - [ ] **Step 1: เขียน test ที่ fail**
@@ -501,7 +543,7 @@ def test_run_wfv_shapes_and_no_test_leak(synthetic_dataset):   # fixture: 12 ว
     out = run_wfv(synthetic_dataset, "price")
     test = out[out.split == "test"]
     assert set(test.fold_test_day) == set(synthetic_dataset.frame.date.unique()[9:])
-    assert set(test.window) == {"3", "5", "8", "all"} and test.selected.any()
+    assert set(test.window) == {"1", "3", "5", "8", "all"} and test.selected.any()
     sel = test[test.selected]
     assert sel.groupby("fold_test_day")[["model", "window"]].nunique().max().max() == 1
     assert (out[out.split == "val"].fold_test_day > out[out.split == "val"].datetime.dt.date).all()
@@ -566,7 +608,7 @@ Expected: ไม่มี error · มี `results/task{1,2,3}/ml_predictions.cs
 - Produces:
   - `candle_image(ohlcv: np.ndarray) -> np.ndarray` — input (32, 5) = 32 นาทีล่าสุด (candle ใช้ 32 นาที, cwt ใช้ 64 ผลตอบแทน = `CNN_LOOKBACK`), output `uint8` (64, 64): 2 คอลัมน์พิกเซลต่อแท่ง, แถวบน 52 แถวเป็นราคา (สเกล min low–max high ของหน้าต่าง, ไส้เทียน high-low คอลัมน์ซ้าย, ตัวเทียน open-close เต็ม 2 คอลัมน์), แถวล่าง 12 แถวเป็น volume (สเกลตาม max ของหน้าต่าง) · ค่า 0/255
   - `cwt_image(close: np.ndarray) -> np.ndarray` — input (65,) ราคาปิด → log return 64 ค่า → z-score ในหน้าต่าง → convolve กับ Ricker wavelet ความกว้าง 1..32 (เขียนเองด้วย numpy, `mode="same"`) → |ค่า| → `float32` (32, 64)
-  - `build_images(grid: pd.DataFrame, kind: str) -> np.ndarray` shape (len(grid), 1, H, W) `float32`, แถวที่ประวัติไม่พอ = NaN · ใช้ประวัติ grid ข้ามพักเที่ยง/ข้ามวันได้ (อดีตทั้งหมด)
+  - `build_images(grid: pd.DataFrame, kind: str) -> np.ndarray` shape (len(grid), 1, H, W) `float32`, แถวที่ประวัติไม่พอ = NaN · ใช้ประวัติ grid ข้ามพักเที่ยง/ข้ามวันได้ (อดีตทั้งหมด) · นับเป็น **แท่ง** ไม่ใช่นาที ภาพขนาดเท่าเดิมทุก interval (5m: candle 32 แท่ง = 160 นาที, cwt 64 แท่ง = 320 นาที) จึงใช้ `SmallCNN` ตัวเดิมได้
   - `build_dataset(..., image_kinds=("candle","cwt"))` เติม `ds.images[kind]` เรียงตรงกับ `ds.frame` (ตัดแถว NaN ร่วมกัน)
 
 - [ ] **Step 1: เขียน test ที่ fail**
@@ -637,7 +679,7 @@ def test_cnn_quick_mode_runs_wfv(synthetic_dataset_with_images, monkeypatch):
 **Files:** ไม่มีไฟล์โค้ดใหม่ (ถ้า Task 8 ทำ `--family` ถูก) · Output `results/task{1,2,3}/cnn_predictions.csv`, `summary.md` อัปเดต
 
 - [ ] **Step 1: ตรวจ pipeline แบบเร็ว** — Run: `CNN_QUICK=1 $PY tasks/task2_direction/run.py --family cnn --tickers ADVANC` · Expected: จบไม่มี error ภายในไม่กี่นาที
-- [ ] **Step 2: รันจริง (background)** — Run: `for t in task1_price task2_direction task3_evenodd; do $PY tasks/$t/run.py --family cnn; done 2>&1 | tee results/cnn_run.log` · Expected: จบโดยไม่มี error · ประมาณการ: 3 task × 2 หุ้น × 9 fold × (8 การเทรนตอนเลือก + 3 ตอน refit) ≈ 600 รอบ · บันทึกเวลาจริงใน log
+- [ ] **Step 2: รันจริง (background)** — Run: `for t in task1_price task2_direction task3_evenodd; do $PY tasks/$t/run.py --family cnn; done 2>&1 | tee results/cnn_run.log` · Expected: จบโดยไม่มี error · ประมาณการ: 3 task × 2 หุ้น × 9 fold × (10 การเทรนตอนเลือก = 5 W × 2 ชนิดภาพ + 3 ตอน refit) ≈ 700 รอบ · บันทึกเวลาจริงใน log
 - [ ] **Step 3: ตรวจ** — `summary.md` แต่ละ task มีแถว `cnn` ข้าง `ml` · ถ้า CNN ถูกเลือกเป็น baseline บน val เกือบทุก fold ให้เขียนไว้ในหมายเหตุตามจริง (ไม่จูนบน test)
 - [ ] **Step 4: Commit** — `git add results/ && git commit -m "results: CNN runs for tasks 1-3"`
 
@@ -686,7 +728,7 @@ def test_selection_never_reads_test_rows(val_good_test_bad):
 
 ### Task 13: รายงานรวม + ตาราง "ข้อมูลใกล้ vs ไกล" + run_all
 
-**ทำอะไร/ทำไม:** รวมผลทุก task ในหน้าเดียว และตอบคำถามหลักของรอบนี้ด้วยตัวเลข: เทรนจาก 3/5/8 วันล่าสุดดีกว่าใช้ข้อมูลทั้งหมดไหม
+**ทำอะไร/ทำไม:** รวมผลทุก task ในหน้าเดียว และตอบคำถามหลักของรอบนี้ด้วยตัวเลข: เทรนจาก 1/3/5/8 วันล่าสุดดีกว่าใช้ข้อมูลทั้งหมดไหม
 
 **Files:** Create `tasks/run_all.py` · Modify `intraday/report.py` (เพิ่ม `window_study`, `write_report`) · Test `tests/test_report.py` (เพิ่ม)
 
@@ -701,7 +743,7 @@ def test_selection_never_reads_test_rows(val_good_test_bad):
 ```python
 def test_window_study_has_all_windows(fake_price_preds_all_windows):
     t = window_study(fake_price_preds_all_windows, "price")
-    assert set(t.window) == {"3", "5", "8", "all"} and "times_selected" in t.columns
+    assert set(t.window) == {"1", "3", "5", "8", "all"} and "times_selected" in t.columns
 def test_write_report_creates_file(tmp_path, populated_results_dir):
     p = write_report(populated_results_dir); assert p.exists() and "Window study" in p.read_text()
 ```
@@ -723,6 +765,109 @@ git push origin final
 
 ---
 
+### Task 14: เทียบแท่ง 1 นาที vs 5 นาที
+
+**ทำอะไร/ทำไม:** ตอบว่าแท่ง 5 นาที (ลด noise + ย้อนได้ 4 เดือน ทำให้ "เทรน 1 เดือน" ได้จริง) ดีกว่า 1 นาทีไหม · ตามกติกา Design ข้อ 7: รัน A = 1m (ผลจาก Task 8/11), B = 5m เฉพาะวันที่ 1m มี (`first_day=2026-09-28`, W grid ของ 1m), C = 5m ทุกวัน (W grid ของ 5m) · ทุกชุดใช้วัน test ตั้งแต่ `TEST_FROM` และเทียบเฉพาะจุดตัดสินใจที่ตรงกัน
+
+**Files:** Create `intraday/compare.py` · Modify `tasks/task{1,2,3}_*/run.py` (เพิ่ม `--interval 1m|5m` และ `--days same|all`), `intraday/report.py` (หัวข้อ "1m vs 5m" ใน REPORT.md) · Test `tests/test_compare.py`
+
+**Interfaces:**
+- run.py: `--interval 5m --days same` → `results/<taskN>/<family>_5m_same_predictions.csv` · `--interval 5m --days all` → `<family>_5m_all_predictions.csv` · 1m คงชื่อเดิม `<family>_predictions.csv` (Task 12 อ่านไฟล์เดิมได้)
+- `align_decisions(preds: dict[str, pd.DataFrame]) -> pd.DataFrame` — รับ {"A": ..., "B": ..., "C": ...} (เฉพาะแถว test + selected) คืนแถวที่ `(ticker, fold_test_day, decision_minute)` มีครบทุกชุด
+- `interval_study(aligned: pd.DataFrame, task: str) -> pd.DataFrame` ต่อ (ticker, family, setup): metric หลักเหมือน `summarize` บนแถวที่จับคู่แล้ว + `days_better_than_A` (นับวัน test ที่ชุดนั้นดีกว่า A) + p-value แบบ sign test รายวัน
+
+- [ ] **Step 1: เขียน test ที่ fail**
+
+```python
+def test_align_keeps_only_common_decisions():
+    a = _preds(decision_minute=range(0, 30))                    # 1m: ทุกนาที
+    c = _preds(decision_minute=range(4, 30, 5))                 # 5m: 4, 9, 14, ...
+    out = align_decisions({"A": a, "C": c})
+    assert sorted(out.decision_minute.unique()) == [4, 9, 14, 19, 24, 29]
+def test_5m_close_matches_resampled_1m():                       # ข้อมูลจริง ช่วงที่ทับกัน
+    g1 = to_minute_grid(load_bars("KBANK"), 1); g5 = to_minute_grid(load_bars("KBANK", interval="5m"), 5)
+    m = g5.join(g1.set_index(["date", "decision_minute"])["close"].rename("c1"), on=["date", "decision_minute"]).dropna()
+    assert (m.close == m.c1).mean() > 0.95                      # ต่างได้เล็กน้อยจากแท่งที่ดีเลย์
+```
+
+- [ ] **Step 2: รันให้ fail** · **Step 3: เขียน `compare.py` + แก้ run.py** · **Step 4: รันให้ผ่าน** (2 passed)
+- [ ] **Step 5: รันจริง** — Run: `for t in task1_price task2_direction task3_evenodd; do for d in same all; do $PY tasks/$t/run.py --family all --interval 5m --days $d; done; done` · Expected: วัน test ของ B และ C = วัน test ของ A
+- [ ] **Step 6: เขียนผลแบบซื่อตรง** ใน REPORT.md หัวข้อ "1m vs 5m": A vs B (ขนาดแท่ง) และ B vs C (จำนวนวัน) แยกกัน · ระบุว่าวัน test มีแค่ ~10 วัน
+- [ ] **Step 7: Commit** — `git commit -m "feat: 1m vs 5m interval study"`
+
+---
+
+### Task 15: ชั้นฐานระยะยาวแบบ feature + ทดสอบ "ศุกร์เทขาย"
+
+**ทำอะไร/ทำไม:** แพทเทิร์นรายสัปดาห์ต้องใช้ข้อมูลหลายสัปดาห์ ใช้แท่ง 1h ตั้งแต่ 2024 · (1) ตอบตรง ๆ ว่าศุกร์เทขายจริงไหม (2) ใส่สถิติระยะยาวเป็น feature ให้โมเดล 1m/5m แล้วเทียบกับไม่ใส่ · ทุกค่าคำนวณจากข้อมูล **ก่อนวันนั้น** เท่านั้น
+
+**Files:** Create `intraday/longterm.py`, `tasks/longterm_study/run.py` · Modify `intraday/dataset.py` (`build_dataset(..., long_features: bool = False)`), `intraday/cnn/model.py` (`SmallCNN(in_hw, n_extra=0)`: ต่อเวกเตอร์ feature หลัง Flatten ก่อน Linear), `intraday/report.py` · Test `tests/test_longterm.py`
+
+**Interfaces:**
+- `session_returns(bars_1h: pd.DataFrame) -> pd.DataFrame` index `(date, segment)`: `ret` (close แท่งสุดท้ายของช่วง / open แท่งแรก − 1), `dow` (0=จันทร์ … 4=ศุกร์), `day_close`
+- `LONG_FEATURE_NAMES = ("dow_seg_mean", "dow_seg_t", "seg_mean_20d", "ret_5d", "ret_20d", "is_friday")`
+- `long_features(sess: pd.DataFrame, lookback_weeks: int = 52) -> pd.DataFrame` index `(date, segment)`: `dow_seg_mean`/`dow_seg_t` = ค่าเฉลี่ย/ค่า t ของ `ret` ช่วงเดียวกัน วันในสัปดาห์เดียวกัน ใน 52 สัปดาห์ **ก่อน** วันนั้น · `seg_mean_20d` = ค่าเฉลี่ย `ret` ช่วงเดียวกัน 20 วันทำการก่อนหน้า · `ret_5d`/`ret_20d` = ผลตอบแทน `day_close` ถึงวันก่อนหน้า · `is_friday`
+- `friday_study(sess: pd.DataFrame) -> pd.DataFrame` ต่อ (ticker, segment, year ∈ 2024/2025/2026/รวม): `mean_fri`, `mean_mon_thu`, `n_fri`, `n_other`, `p_welch` (scipy `ttest_ind(equal_var=False)`)
+- `build_dataset(..., long_features=True)` join ด้วย `(date, segment)` → `ds.frame` มีคอลัมน์ `LONG_FEATURE_NAMES` · run.py เพิ่ม `--long-features` → ส่ง `extra_cols=LONG_FEATURE_NAMES` · CNN ใช้ `n_extra=len(LONG_FEATURE_NAMES)` · ไฟล์ผลมี suffix `_long`
+
+- [ ] **Step 1: เขียน test ที่ fail**
+
+```python
+def test_long_features_are_causal(sess_synthetic):            # fixture: 2 ปี, ret สุ่ม
+    a = long_features(sess_synthetic); d = sess_synthetic.index.get_level_values(0)[300]
+    s2 = sess_synthetic.copy(); s2.loc[s2.index.get_level_values(0) >= d, "ret"] += 0.05
+    pd.testing.assert_frame_equal(a.loc[:d], long_features(s2).loc[:d])
+def test_dow_seg_mean_matches_manual(sess_synthetic):
+    f = long_features(sess_synthetic); key = f.index[-1]
+    past = sess_synthetic[(sess_synthetic.index.get_level_values(0) < key[0])
+                          & (sess_synthetic.index.get_level_values(1) == key[1])
+                          & (sess_synthetic.dow == sess_synthetic.loc[key, "dow"])].tail(52)
+    assert f.loc[key, "dow_seg_mean"] == pytest.approx(past.ret.mean())
+def test_friday_study_detects_planted_drop(sess_with_friday_drop):   # ศุกร์บ่าย −0.3% ทุกสัปดาห์
+    t = friday_study(sess_with_friday_drop)
+    row = t[(t.segment == "afternoon") & (t.year == "all")].iloc[0]
+    assert row.mean_fri < row.mean_mon_thu and row.p_welch < 0.01
+```
+
+- [ ] **Step 2: รันให้ fail** · **Step 3: เขียน** · **Step 4: รันให้ผ่าน** (3 passed)
+- [ ] **Step 5: รัน friday study** — Run: `$PY tasks/longterm_study/run.py` → `results/longterm/friday_study.md` + กราฟผลตอบแทนเฉลี่ยตามวันในสัปดาห์ × ช่วง (`dow_profile.png`) · เขียนผลตามจริง (ถ้า p ≥ 0.05 = ไม่พบหลักฐานว่าศุกร์เทขาย)
+- [ ] **Step 6: รันโมเดลแบบมีฐาน** — Run: `for t in task1_price task2_direction task3_evenodd; do $PY tasks/$t/run.py --family all --long-features; $PY tasks/$t/run.py --family all --interval 5m --days all --long-features; done` · REPORT.md หัวข้อ "ฐานระยะยาว": มี vs ไม่มี `LONG_FEATURE_NAMES` บนแถว test เดียวกัน
+- [ ] **Step 7: Commit** — `git commit -m "feat: long-term base features and Friday study"`
+
+---
+
+### Task 16: Stacking — โมเดลระยะยาวเป็น feature ของโมเดลระยะสั้น
+
+**ทำอะไร/ทำไม:** อีกแบบของ "เอาระยะยาวเป็นฐาน" · โมเดล L (5m, เทรน 20 วัน ≈ 1 เดือน) walk-forward ทุกวันตั้งแต่วันแรกที่มี 1m → ผลทาย OOS ของ L ทุกแถว ใส่เป็น feature ของโมเดล S (1m, W grid เดิม) · หัวใจคือ `p_long` ของวัน x ต้องมาจาก L ที่เทรนด้วยวัน < x เท่านั้น **รวมถึงวันที่อยู่ในชุดเทรนของ S** ไม่งั้น S จะเห็นผลทายที่ "รู้คำตอบแล้ว" และดูดีเกินจริง
+
+**Files:** Create `intraday/stacking.py` · Modify run.py (เพิ่ม `--stack`), `intraday/report.py` · Test `tests/test_stacking.py`
+
+**Interfaces:**
+- `long_model_predictions(ticker: str, task: str, family: str = "ml", model: str = "hgb", window: int = 20, test_from: date = date(2026, 9, 28)) -> pd.DataFrame` — `run_wfv` บน 5m ทุกวัน ด้วย `models=("<baseline>", model)`, `window_grid=(window,)` แล้วเก็บแถว `split="test"` ของโมเดลที่ไม่ใช่ baseline (ไม่ใช้แถว selected เพื่อให้ L เป็นตัวเดียวกันทุกวัน)
+- `asof_join(frame_1m: pd.DataFrame, long_preds: pd.DataFrame, name: str) -> pd.Series` — ต่อแถว 1m ที่ `(date, decision_minute)` ใช้ผลทาย L ล่าสุดที่ `decision_minute ≤` ของแถวนั้นในวันเดียวกัน · ก่อนแท่ง 5m แรกของวัน → ค่ากลาง (direction/evenodd = 0.5, price = 0.0)
+- คอลัมน์ใหม่: `p_long` (task direction, evenodd) หรือ `ret_long` (task price) · run.py `--stack` → `extra_cols=("p_long",)` หรือ `("ret_long",)` · ไฟล์ผล suffix `_stack`
+
+- [ ] **Step 1: เขียน test ที่ fail**
+
+```python
+def test_long_predictions_are_out_of_sample(long_preds_and_folds):
+    preds, folds = long_preds_and_folds
+    for f in folds:
+        assert all(d < f.test_day for d in f.refit_days)
+        assert (preds[preds.fold_test_day == f.test_day].datetime.dt.date == f.test_day).all()
+def test_asof_join_never_looks_ahead():
+    lp = _long_preds(day="2026-10-01", decision_minute=[4, 9, 14], y_pred=[0.1, 0.2, 0.3])
+    fr = _frame_1m(day="2026-10-01", decision_minute=[3, 4, 8, 9, 13])
+    assert list(asof_join(fr, lp, "p_long")) == [0.5, 0.1, 0.1, 0.2, 0.2]
+```
+
+- [ ] **Step 2: รันให้ fail** · **Step 3: เขียน** · **Step 4: รันให้ผ่าน** (2 passed)
+- [ ] **Step 5: รันจริง** — Run: `for t in task1_price task2_direction task3_evenodd; do $PY tasks/$t/run.py --family all --stack; done`
+- [ ] **Step 6: REPORT.md หัวข้อ "Stacking"** — ตารางเดียวบนแถว test เดียวกัน: S เปล่า (Task 8/11) · S + feature ระยะยาว (Task 15) · S + `p_long` (Task 16) · L อย่างเดียว (5m W=20) · baseline · เขียนผลตามจริง
+- [ ] **Step 7: Commit + push** — `git commit -m "feat: stacking long 5m model into 1m model" && git push origin final`
+
+---
+
 ## ลำดับการทำและสิ่งที่ได้ในแต่ละช่วง
 
 | ช่วง | Task | ได้อะไรที่ใช้ได้ทันที |
@@ -732,5 +877,6 @@ git push origin final
 | C. ผล ML | 8 | ผล Task 1-3 สาย ML ครบ (เร็ว) |
 | D. CNN | 9-11 | ผล Task 1-3 สาย CNN |
 | E. เทรด + สรุป | 12-13 | Task 4 + REPORT.md + คำตอบเรื่องช่วงข้อมูล |
+| F. ความถี่ + ชั้นเวลา | 14-16 | 1m vs 5m · ศุกร์เทขายจริงไหม · ฐานระยะยาวแบบ feature vs stacking |
 
 เมื่อข้อมูลสะสมมากขึ้น (เช่นอีก 1 เดือน = ~40 วัน) รัน `tasks/run_all.py` ใหม่ได้เลย จำนวนวัน test จะเพิ่มเอง ผลจะมีนัยสำคัญทางสถิติมากขึ้นโดยไม่ต้องแก้โค้ด
