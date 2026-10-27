@@ -1,0 +1,19 @@
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Trained models and cached CNN images (results/ csv/md/png are committed)
+*.pt
+*.pkl
+*.npz
+
+# Local secrets and Vercel
+.env
+.env.*
+.vercel
