@@ -17,7 +17,7 @@ import numpy as np
 import pandas as pd
 
 from advanc.ml.task1_session.config import (AFTERNOON_CUTOFF, DAY_CLOSE_CUT, DIVIDENDS, MARKET,
-                                            MORNING_CUTOFF, TARGET_SCALE, TICKER, TZ, WORLD)
+                                            MORNING_CUTOFF, TARGET_SCALE, TICKER, TZ, WORLD, EXTRA)
 from advanc.ml.task1_session.data.daily import daily_table, detail_table, load_bars
 from advanc.ml.task1_session.features import build as B
 
@@ -48,7 +48,7 @@ def load_dividends(ticker: str = TICKER) -> pd.Series:
 def load_sources(interval: str = "1h", ticker: str = TICKER) -> Sources:
     return Sources(stock=load_bars(ticker, "1h"), detail=load_bars(ticker, interval),
                    market=load_bars(MARKET, "1h"),
-                   world={k: load_bars(v, "1h") for k, v in WORLD.items()},
+                   world={k: load_bars(v, "1h") for k, v in {**WORLD, **EXTRA}.items()},
                    dividends=load_dividends(ticker))
 
 
@@ -83,6 +83,16 @@ def morning_rows(src: Sources, next_date=None) -> pd.DataFrame:
             w = src.world[k]
             v = B.bps(B.price_at(w, cut_to), B.price_at(w, cut_from))
             rows[short] = np.where(t_dates.isna(), np.nan, v)
+    for k, short in (("es", "es_ovn"), ("thb", "thb_ovn"), ("hsi", "hsi_ovn")):
+        if k in src.world:
+            w = src.world[k]
+            v = B.bps(B.price_at(w, cut_to), B.price_at(w, cut_from))
+            rows[short] = np.where(t_dates.isna(), np.nan, v)
+    if "fut" in src.world:
+        fut = daily_table(src.world["fut"]).reindex(days)
+        rows["fut_late"] = B.bps(fut["close"].values, B.price_at(src.world["fut"], _at(days, "16:45")))
+    if src.detail is not None:
+        rows["d_imb"] = B.signed_volume_imbalance(src.detail, morning_only=False).reindex(days).values
     xd = src.dividends.reindex(t_dates).fillna(0.0).values
     rows["feature_date"] = days
     rows["date"] = t_dates
@@ -117,6 +127,21 @@ def afternoon_rows(src: Sources, partial_last_day: bool = False) -> pd.DataFrame
             v = B.bps(B.price_at(w, cut_to), B.price_at(w, cut_from))
             v[0] = np.nan
             rows[short] = v
+    for k, short in (("es", "es_since"), ("thb", "thb_since")):
+        if k in src.world:
+            w = src.world[k]
+            v = B.bps(B.price_at(w, cut_to), B.price_at(w, cut_from))
+            v[0] = np.nan
+            rows[short] = v
+    if "fut" in src.world and src.market is not None:
+        fut = daily_table(src.world["fut"], partial_last_day=partial_last_day).reindex(days)
+        mkt = daily_table(src.market, partial_last_day=partial_last_day).reindex(days)
+        basis_m = B.bps(fut["m_close"], mkt["m_close"])
+        basis_prev = pd.Series(B.bps(fut["close"], mkt["close"]), index=days).shift(1).values
+        rows["fut_basis_chg"] = np.where(B.roll_day(days), np.nan, basis_m - basis_prev)
+    if src.detail is not None:
+        rows["m_imb"] = B.signed_volume_imbalance(src.detail, morning_only=True).reindex(days).values
+    rows["morn_ret_z"] = rows["morn_ret_today"] / rows["h_vola_20"]
     rows["feature_date"] = prev_days
     rows["date"] = days
     rows["base_raw"] = raw["m_close"].values
@@ -130,7 +155,7 @@ def _finish(rows: pd.DataFrame, round_name: str) -> pd.DataFrame:
     rows = rows.reset_index(drop=True)
     rows["y_ret_bps"] = (rows["y_price"] / rows["close"] - 1.0) * TARGET_SCALE
     rows["round"] = round_name
-    feats = [c for c in B.feature_list(round_name) if c in rows.columns]
+    feats = [c for c in B.feature_list(round_name, tuple(B.GROUPS[round_name])) if c in rows.columns]
     return rows[ID_COLUMNS + feats]
 
 

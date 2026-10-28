@@ -7,6 +7,9 @@ comparison can switch them on and off:
   detail  needs intraday bars; depends on the interval (1m ... 1h)
   market  SET50 index: same-day moves of the whole market
   world   S&P 500, Nikkei 225, Hang Seng moves since the last Thai close
+  extra   added after the comparison (see improve.py): E-mini S&P futures and USD/THB
+          moves since the Thai close, SET50 futures (move after the spot close, basis
+          change), signed-volume imbalance, morning return scaled by volatility
 
 Prices in the daily table are adjusted for dividends before the features are made, so
 an XD day does not look like a crash (ADVANC dropped 23 baht on 2026-02-27, the day it
@@ -28,13 +31,16 @@ MKT_HIST = ["mkt_ret_1d", "mkt_ret_5d", "mkt_aft_ret", "rel_ret_1d"]
 MKT_MORNING = ["mkt_morn_ret_today", "mkt_morn_oc", "mkt_last30_ret", "rel_morn"]
 WORLD_MORNING_ROUND = ["spx_ovn", "nk_ovn"]
 WORLD_AFTERNOON_ROUND = ["spx_since", "nk_since", "hsi_since"]
+EXTRA_MORNING = ["es_ovn", "thb_ovn", "hsi_ovn", "fut_late", "d_imb"]
+EXTRA_AFTERNOON = ["es_since", "thb_since", "fut_basis_chg", "m_imb", "morn_ret_z"]
 
 GROUPS = {
-    "morning": {"base": HIST + ["dow"], "detail": DETAIL_DAY, "market": MKT_HIST, "world": WORLD_MORNING_ROUND},
+    "morning": {"base": HIST + ["dow"], "detail": DETAIL_DAY, "market": MKT_HIST, "world": WORLD_MORNING_ROUND,
+                "extra": EXTRA_MORNING},
     "afternoon": {"base": ["h_" + f for f in HIST] + MORNING + ["dow"], "detail": DETAIL_MORNING,
-                  "market": MKT_MORNING, "world": WORLD_AFTERNOON_ROUND},
+                  "market": MKT_MORNING, "world": WORLD_AFTERNOON_ROUND, "extra": EXTRA_AFTERNOON},
 }
-ALL_GROUPS = ("base", "detail", "market", "world")
+ALL_GROUPS = ("base", "detail", "market", "world")  # what compare.py tested; "extra" came later
 
 
 def feature_list(round_name: str, groups=ALL_GROUPS) -> list:
@@ -163,3 +169,22 @@ def price_at(bars: pd.DataFrame, cuts) -> np.ndarray:
     out = bars["close"].values[np.clip(pos, 0, None)].astype(float)
     out[pos < 0] = np.nan
     return out
+
+
+def signed_volume_imbalance(bars: pd.DataFrame, morning_only: bool) -> pd.Series:
+    """Volume of up bars minus down bars over total volume, per day. A bar-level proxy for
+    order imbalance (Chordia and Subrahmanyam 2004); tick data with buyer/seller side is
+    not available."""
+    b = bars[bars.index.strftime("%H:%M") < "12:30"] if morning_only else bars
+    sign = np.sign(b["close"] - b["open"])
+    date = pd.to_datetime(b.index.date)
+    num = (sign * b["volume"]).groupby(date).sum()
+    den = b["volume"].groupby(date).sum()
+    return num / den.where(den > 0)
+
+
+def roll_day(days: pd.DatetimeIndex) -> np.ndarray:
+    """True on the first trading day after a SET50 futures expiry (last trading day of
+    Mar/Jun/Sep/Dec), when the continuous contract switches and its price jumps."""
+    prev = days.to_series().shift(1)
+    return ((prev.dt.month.isin([3, 6, 9, 12])) & (prev.dt.month != days.month)).values

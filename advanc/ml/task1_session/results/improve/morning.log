@@ -1,0 +1,70 @@
+    forward   1: +dow                  cv_rmse=3.10789
+    forward   2: +ma_dist_5            cv_rmse=3.10472
+    forward   3: +fut_late             cv_rmse=3.04951
+    forward   4: +mkt_aft_ret          cv_rmse=3.06035
+    forward   5: +vola_20              cv_rmse=3.04343
+    forward   6: +vol_ratio            cv_rmse=3.06418
+    forward   7: +pre_close_ret        cv_rmse=3.04117
+    forward   8: +d_last30_ret         cv_rmse=3.04117
+    forward   9: +ret_5d               cv_rmse=3.04631
+    forward  10: +dist_high_20         cv_rmse=3.05018
+    forward  11: +mkt_ret_1d           cv_rmse=3.06077
+    forward  12: +thb_ovn              cv_rmse=3.06816
+    forward  13: +range_1d             cv_rmse=3.06862
+    forward  14: +spx_ovn              cv_rmse=3.09710
+    forward  15: +d_vwap_dist          cv_rmse=3.09919
+    forward  16: +rsi_14               cv_rmse=3.07874
+    forward  17: +close_loc            cv_rmse=3.03697
+    forward  18: +ma_dist_20           cv_rmse=3.06920
+    forward  19: +mkt_ret_5d           cv_rmse=3.09558
+    forward  20: +gap                  cv_rmse=3.09552
+    forward  21: +aft_ret              cv_rmse=3.12823
+    forward  22: +rel_ret_1d           cv_rmse=3.12629
+    forward  23: +ret_1d               cv_rmse=3.10710
+    forward  24: +d_imb                cv_rmse=3.10562
+    forward  25: +morn_ret             cv_rmse=3.16674
+    forward  26: +hsi_ovn              cv_rmse=3.19381
+    forward  27: +nk_ovn               cv_rmse=3.16548
+    forward  28: +d_rv                 cv_rmse=3.12207
+    forward  29: +es_ovn               cv_rmse=3.17123
+    forward  30: +ret_20d              cv_rmse=3.27639
+    backward  1: -ret_20d              cv_rmse=3.17107
+    backward  2: -morn_ret             cv_rmse=3.10763
+    backward  3: -es_ovn               cv_rmse=3.06156
+    backward  4: -fut_late             cv_rmse=3.05892
+    backward  5: -rsi_14               cv_rmse=3.05081
+    backward  6: -mkt_aft_ret          cv_rmse=3.04687
+    backward  7: -pre_close_ret        cv_rmse=3.04687
+    backward  8: -d_imb                cv_rmse=3.04863
+    backward  9: -aft_ret              cv_rmse=3.04703
+    backward 10: -close_loc            cv_rmse=3.03062
+    backward 11: -dist_high_20         cv_rmse=3.03102
+    backward 12: -mkt_ret_1d           cv_rmse=3.04213
+    backward 13: -nk_ovn               cv_rmse=3.03843
+    backward 14: -ret_5d               cv_rmse=3.04717
+    backward 15: -d_rv                 cv_rmse=3.02836
+    backward 16: -range_1d             cv_rmse=3.02029
+    backward 17: -ret_1d               cv_rmse=2.99679
+    backward 18: -gap                  cv_rmse=2.99346
+    backward 19: -d_last30_ret         cv_rmse=2.97704
+    backward 20: -thb_ovn              cv_rmse=3.00833
+    backward 21: -ma_dist_20           cv_rmse=3.02441
+    backward 22: -vol_ratio            cv_rmse=3.03161
+    backward 23: -d_vwap_dist          cv_rmse=3.04417
+    backward 24: -spx_ovn              cv_rmse=3.01939
+    backward 25: -mkt_ret_5d           cv_rmse=3.02264
+    backward 26: -ma_dist_5            cv_rmse=3.02806
+    backward 27: -dow                  cv_rmse=3.09964
+    backward 28: -rel_ret_1d           cv_rmse=3.17912
+    backward 29: -hsi_ovn              cv_rmse=3.24470
+morning: reselect -> ['vol_ratio', 'vola_20', 'ma_dist_5', 'ma_dist_20', 'dow', 'd_vwap_dist', 'mkt_ret_5d', 'rel_ret_1d', 'spx_ovn', 'thb_ovn', 'hsi_ovn']
+morning chosen   single    lambda 0.50 val 4.8648 / shrunk 4.8369 test 2.9750 / 2.9310
+morning chosen   ens       lambda 0.50 val 4.8723 / shrunk 4.8413 test 2.9661 / 2.9296
+morning chosen   huber     lambda 0.50 val 4.8453 / shrunk 4.8327 test 2.9566 / 2.9297
+morning chosen   volscale  lambda 0.25 val 4.9110 / shrunk 4.8394 test 2.9548 / 2.9431
+morning chosen   recency   lambda 0.25 val 4.8903 / shrunk 4.8469 test 2.9723 / 2.9456
+morning reselect single    lambda 1.00 val 4.7339 / shrunk 4.7339 test 3.0159 / 3.0159
+morning reselect ens       lambda 1.00 val 4.6578 / shrunk 4.6578 test 3.0546 / 3.0546
+morning reselect huber     lambda 1.00 val 4.7084 / shrunk 4.7084 test 2.9862 / 2.9862
+morning reselect volscale  lambda 1.00 val 4.6551 / shrunk 4.6551 test 2.9905 / 2.9905
+morning reselect recency   lambda 1.00 val 4.6635 / shrunk 4.6635 test 3.0598 / 3.0598

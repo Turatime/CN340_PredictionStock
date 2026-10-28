@@ -25,6 +25,9 @@ AFTERNOON_CUTOFF = "12:30"
 INTERVALS = ("1m", "5m", "15m", "30m", "1h")
 MARKET = "SET50"                        # data/SET50_1h.csv
 WORLD = {"spx": "SPX", "nk": "NI225", "hsi": "HSI"}  # data/<name>_1h.csv
+# Sources of the "extra" feature group: E-mini S&P 500 futures (trade through the Asian
+# day), USD/THB, and SET50 index futures on TFEX (trade until 16:55, after the spot close).
+EXTRA = {"es": "ES1", "thb": "USDTHB", "fut": "S501"}  # data/<name>_1h.csv
 DIVIDENDS = DATA_DIR / "dividends.csv"
 
 # The last 60 trading days (about 3 months) are test, the 60 before are val, the rest train.
