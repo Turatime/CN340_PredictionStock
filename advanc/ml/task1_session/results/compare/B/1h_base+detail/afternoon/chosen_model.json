@@ -1,0 +1,32 @@
+{
+  "round": "afternoon",
+  "interval": "1h",
+  "groups": [
+    "base",
+    "detail"
+  ],
+  "model": "RandomForest",
+  "params": {
+    "max_depth": 3,
+    "min_samples_leaf": 50,
+    "max_features": "sqrt"
+  },
+  "features": [
+    "last30_ret",
+    "h_range_1d",
+    "h_ret_5d",
+    "m_rv",
+    "morn_vol_ratio",
+    "first_hour_ret"
+  ],
+  "selection_from": "forward",
+  "train_days": 543,
+  "data_end": "2026-10-28",
+  "dm_vs_naive": {
+    "dm_stat": -1.5509680039240723,
+    "p_value": 0.06312867736999647,
+    "n": 60
+  },
+  "test_rmse": 1.5608278144467185,
+  "naive_test_rmse": 1.622754859285078
+}

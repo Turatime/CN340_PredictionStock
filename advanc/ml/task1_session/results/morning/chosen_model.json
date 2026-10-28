@@ -1,25 +1,33 @@
 {
   "round": "morning",
-  "model": "Ridge",
+  "interval": "1h",
+  "groups": [
+    "base",
+    "detail"
+  ],
+  "model": "RandomForest",
   "params": {
-    "alpha": 10000.0
+    "max_depth": 3,
+    "min_samples_leaf": 50,
+    "max_features": "sqrt"
   },
   "features": [
-    "close_loc",
-    "ret_1d",
+    "d_vwap_dist",
+    "rsi_14",
+    "pre_close_ret",
     "dow",
-    "ret_20d",
-    "vola_20",
-    "ret_5d"
+    "dist_high_20"
   ],
   "selection_from": "forward",
   "train_days": 543,
   "data_end": "2026-10-28",
   "dm_vs_naive": {
-    "dm_stat": 0.7432101562714148,
-    "p_value": 0.7698481369326808,
+    "dm_stat": 0.17620836622021968,
+    "p_value": 0.5696331578364615,
     "n": 60
   },
-  "test_rmse": 3.237120228517198,
-  "naive_test_rmse": 3.1885210782848317
+  "test_rmse": 2.994659836089121,
+  "naive_test_rmse": 2.969556925423948,
+  "send": "naive",
+  "send_reason": "no setting beat naive on test in either study; every model fails O1"
 }

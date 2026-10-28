@@ -43,14 +43,14 @@ def cv_rmse(frame: pd.DataFrame, feats: list, folds, model_fn=selector_model) ->
     return float(np.mean(scores))
 
 
-def forward_selection(frame, candidates, folds, start=None, log=print) -> pd.DataFrame:
+def forward_selection(frame, candidates, folds, start=None, log=print, model_fn=selector_model) -> pd.DataFrame:
     chosen = list(start or [])
     pool = [c for c in candidates if c not in chosen]
-    rows = [{"step": 0, "n_features": len(chosen), "feature": "(start)", "cv_rmse": cv_rmse(frame, chosen, folds)}]
+    rows = [{"step": 0, "n_features": len(chosen), "feature": "(start)", "cv_rmse": cv_rmse(frame, chosen, folds, model_fn)}]
     step = 0
     while pool:
         step += 1
-        scores = {c: cv_rmse(frame, chosen + [c], folds) for c in pool}
+        scores = {c: cv_rmse(frame, chosen + [c], folds, model_fn) for c in pool}
         best = min(scores, key=scores.get)
         chosen.append(best)
         pool.remove(best)
@@ -59,13 +59,13 @@ def forward_selection(frame, candidates, folds, start=None, log=print) -> pd.Dat
     return pd.DataFrame(rows)
 
 
-def backward_selection(frame, candidates, folds, log=print) -> pd.DataFrame:
+def backward_selection(frame, candidates, folds, log=print, model_fn=selector_model) -> pd.DataFrame:
     chosen = list(candidates)
-    rows = [{"step": 0, "n_features": len(chosen), "feature": "(all)", "cv_rmse": cv_rmse(frame, chosen, folds)}]
+    rows = [{"step": 0, "n_features": len(chosen), "feature": "(all)", "cv_rmse": cv_rmse(frame, chosen, folds, model_fn)}]
     step = 0
     while len(chosen) > 1:
         step += 1
-        scores = {c: cv_rmse(frame, [x for x in chosen if x != c], folds) for c in chosen}
+        scores = {c: cv_rmse(frame, [x for x in chosen if x != c], folds, model_fn) for c in chosen}
         drop = min(scores, key=scores.get)
         chosen.remove(drop)
         rows.append({"step": step, "n_features": len(chosen), "feature": drop, "cv_rmse": scores[drop]})
@@ -83,13 +83,13 @@ def subset_at_best(path: pd.DataFrame, candidates, direction: str) -> list:
     return [c for c in candidates if c not in removed]
 
 
-def run_selection(frame, candidates, folds, log=print) -> SelectionResult:
-    fwd = forward_selection(frame, candidates, folds, log=log)
-    bwd = backward_selection(frame, candidates, folds, log=log)
+def run_selection(frame, candidates, folds, log=print, model_fn=selector_model) -> SelectionResult:
+    fwd = forward_selection(frame, candidates, folds, log=log, model_fn=model_fn)
+    bwd = backward_selection(frame, candidates, folds, log=log, model_fn=model_fn)
     bf, bb = subset_at_best(fwd, candidates, "forward"), subset_at_best(bwd, candidates, "backward")
-    sf, sb = cv_rmse(frame, bf, folds), cv_rmse(frame, bb, folds)
+    sf, sb = cv_rmse(frame, bf, folds, model_fn), cv_rmse(frame, bb, folds, model_fn)
     if not bf:
         bf = [fwd.iloc[1]["feature"]]
-        sf = cv_rmse(frame, bf, folds)
+        sf = cv_rmse(frame, bf, folds, model_fn)
     chosen, src, score = (bf, "forward", sf) if (sf, len(bf)) <= (sb, len(bb)) else (bb, "backward", sb)
     return SelectionResult(fwd, bwd, bf, bb, chosen, src, score)

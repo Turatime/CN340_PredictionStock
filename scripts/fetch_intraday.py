@@ -6,6 +6,10 @@ existing file; a bar that already exists is replaced by the newly downloaded one
 
     python scripts/fetch_intraday.py                      # ADVANC + KBANK, 1m + 5m
     python scripts/fetch_intraday.py --tickers ADVANC --intervals 5m
+    python scripts/fetch_intraday.py --tickers SET:SET50 TVC:NI225 --intervals 1h   # other exchanges
+
+A ticker without an exchange prefix is a SET stock. The file name is the part after
+the colon without "!" (CME_MINI:ES1! -> data/ES1_1h.csv).
 
 The endpoint is TradingView's public chart websocket (not an official API) and can be
 slow or blocked; the script exits with code 1 and leaves the CSV untouched if it gets
@@ -31,7 +35,7 @@ import websockets
 REPO = Path(__file__).resolve().parents[1]
 DATA_DIR = REPO / "data"
 TZ = "Asia/Bangkok"
-TV_INTERVAL = {"1m": "1", "5m": "5", "1h": "60"}
+TV_INTERVAL = {"1m": "1", "5m": "5", "15m": "15", "30m": "30", "1h": "60"}
 URL = "wss://data.tradingview.com/socket.io/websocket"
 HEADERS = {"Origin": "https://www.tradingview.com"}
 COLUMNS = ["open", "high", "low", "close", "volume"]
@@ -139,10 +143,12 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
     rc = 0
     for t in args.tickers:
+        symbol = t if ":" in t else f"SET:{t}"
+        name = symbol.split(":", 1)[1].replace("!", "")
         for iv in args.intervals:
-            path = args.data_dir / f"{t}_{iv}.csv"
+            path = args.data_dir / f"{name}_{iv}.csv"
             try:
-                new = fetch_bars(f"SET:{t}", iv)
+                new = fetch_bars(symbol, iv)
             except Exception as e:  # network / protocol problems: keep the old file
                 print(f"{t} {iv}: fetch failed: {e}")
                 rc = 1

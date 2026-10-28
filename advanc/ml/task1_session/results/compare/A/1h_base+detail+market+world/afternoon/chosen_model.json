@@ -1,0 +1,40 @@
+{
+  "round": "afternoon",
+  "interval": "1h",
+  "groups": [
+    "base",
+    "detail",
+    "market",
+    "world"
+  ],
+  "model": "HistGB",
+  "params": {
+    "learning_rate": 0.02,
+    "max_depth": 2,
+    "min_samples_leaf": 50,
+    "l2_regularization": 1.0
+  },
+  "features": [
+    "last_bar_ret",
+    "h_aft_ret",
+    "spx_since",
+    "h_ret_5d",
+    "morn_oc",
+    "last30_ret",
+    "h_range_1d",
+    "mkt_morn_oc",
+    "nk_since",
+    "mkt_morn_ret_today",
+    "hsi_since"
+  ],
+  "selection_from": "forward",
+  "train_days": 621,
+  "data_end": "2026-10-28",
+  "dm_vs_naive": {
+    "dm_stat": -0.7963528163365059,
+    "p_value": 0.21783251216144245,
+    "n": 20
+  },
+  "test_rmse": 1.3712664834415262,
+  "naive_test_rmse": 1.466287829861518
+}

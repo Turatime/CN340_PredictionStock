@@ -1,0 +1,27 @@
+{
+  "round": "morning",
+  "interval": "1h",
+  "groups": [
+    "base"
+  ],
+  "model": "Ridge",
+  "params": {
+    "alpha": 10000.0
+  },
+  "features": [
+    "dist_high_20",
+    "ret_1d",
+    "ma_dist_5",
+    "rsi_14"
+  ],
+  "selection_from": "forward",
+  "train_days": 543,
+  "data_end": "2026-10-28",
+  "dm_vs_naive": {
+    "dm_stat": 0.5740820950314175,
+    "p_value": 0.7159527392215685,
+    "n": 60
+  },
+  "test_rmse": 3.0126800349353426,
+  "naive_test_rmse": 2.969556925423948
+}

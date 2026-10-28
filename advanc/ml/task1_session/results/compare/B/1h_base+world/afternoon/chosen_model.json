@@ -1,0 +1,35 @@
+{
+  "round": "afternoon",
+  "interval": "1h",
+  "groups": [
+    "base",
+    "world"
+  ],
+  "model": "ANN",
+  "params": {
+    "hidden_layer_sizes": [
+      8
+    ],
+    "alpha": 100.0
+  },
+  "features": [
+    "h_ret_5d",
+    "h_aft_ret",
+    "h_range_1d",
+    "h_vola_20",
+    "h_ma_dist_5",
+    "morn_loc",
+    "morn_vol_ratio",
+    "hsi_since"
+  ],
+  "selection_from": "backward",
+  "train_days": 543,
+  "data_end": "2026-10-28",
+  "dm_vs_naive": {
+    "dm_stat": -2.1966941305683414,
+    "p_value": 0.015991652418231708,
+    "n": 60
+  },
+  "test_rmse": 1.6180671699826965,
+  "naive_test_rmse": 1.622754859285078
+}

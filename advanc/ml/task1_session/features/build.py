@@ -1,8 +1,16 @@
 """Features for both rounds. Every value uses only prices known when the forecast is made.
 
-Returns are in basis points (1 bp = 0.01%). History features are computed on the
-daily table at the close of a day; the afternoon round adds features of the
-current day's morning session.
+Returns are in basis points (1 bp = 0.01%). Features come in groups so the interval
+comparison can switch them on and off:
+
+  base    the stock's own daily history (+ this morning, for the afternoon round)
+  detail  needs intraday bars; depends on the interval (1m ... 1h)
+  market  SET50 index: same-day moves of the whole market
+  world   S&P 500, Nikkei 225, Hang Seng moves since the last Thai close
+
+Prices in the daily table are adjusted for dividends before the features are made, so
+an XD day does not look like a crash (ADVANC dropped 23 baht on 2026-02-27, the day it
+went XD for 27.41 baht).
 """
 from __future__ import annotations
 
@@ -11,18 +19,30 @@ import pandas as pd
 
 from advanc.ml.task1_session.config import TARGET_SCALE
 
-HIST_FEATURES = ["ret_1d", "ret_5d", "ret_20d", "morn_ret", "aft_ret", "gap", "range_1d", "close_loc",
-                 "vol_ratio", "vola_20", "rsi_14", "ma_dist_5", "ma_dist_20", "dist_high_20"]
-MORNING_FEATURES = ["gap_today", "morn_ret_today", "morn_oc", "morn_range", "morn_loc",
-                    "morn_vol_ratio", "last_hour_ret"]
-CALENDAR_FEATURES = ["dow"]
+HIST = ["ret_1d", "ret_5d", "ret_20d", "morn_ret", "aft_ret", "gap", "range_1d", "close_loc",
+        "vol_ratio", "vola_20", "rsi_14", "ma_dist_5", "ma_dist_20", "dist_high_20"]
+MORNING = ["gap_today", "morn_ret_today", "morn_oc", "morn_range", "morn_loc", "morn_vol_ratio"]
+DETAIL_MORNING = ["last_bar_ret", "last30_ret", "first_hour_ret", "m_vwap_dist", "m_rv"]
+DETAIL_DAY = ["d_vwap_dist", "d_rv", "pre_close_ret", "d_last30_ret"]
+MKT_HIST = ["mkt_ret_1d", "mkt_ret_5d", "mkt_aft_ret", "rel_ret_1d"]
+MKT_MORNING = ["mkt_morn_ret_today", "mkt_morn_oc", "mkt_last30_ret", "rel_morn"]
+WORLD_MORNING_ROUND = ["spx_ovn", "nk_ovn"]
+WORLD_AFTERNOON_ROUND = ["spx_since", "nk_since", "hsi_since"]
 
-MORNING_ROUND_FEATURES = HIST_FEATURES + CALENDAR_FEATURES
-AFTERNOON_ROUND_FEATURES = ["h_" + f for f in HIST_FEATURES] + MORNING_FEATURES + CALENDAR_FEATURES
+GROUPS = {
+    "morning": {"base": HIST + ["dow"], "detail": DETAIL_DAY, "market": MKT_HIST, "world": WORLD_MORNING_ROUND},
+    "afternoon": {"base": ["h_" + f for f in HIST] + MORNING + ["dow"], "detail": DETAIL_MORNING,
+                  "market": MKT_MORNING, "world": WORLD_AFTERNOON_ROUND},
+}
+ALL_GROUPS = ("base", "detail", "market", "world")
 
 
-def _bps(a, b):
-    return (a / b - 1.0) * TARGET_SCALE
+def feature_list(round_name: str, groups=ALL_GROUPS) -> list:
+    return [f for g in groups for f in GROUPS[round_name][g]]
+
+
+def bps(a, b):
+    return (np.asarray(a, dtype=float) / np.asarray(b, dtype=float) - 1.0) * TARGET_SCALE
 
 
 def _loc(x, lo, hi):
@@ -38,25 +58,42 @@ def _rsi(close: pd.Series, n: int = 14) -> pd.Series:
     return 100 - 100 / (1 + up / dn.replace(0, np.nan))
 
 
+def adjust_for_dividends(day: pd.DataFrame, divs: pd.Series):
+    """Back-adjust prices: every day before an ex-date is scaled by (1 - dividend / close
+    before the ex-date), the usual total-return adjustment. divs: amount indexed by ex-date.
+    Returns the adjusted table and the factor applied to each day."""
+    price_cols = ["open", "m_close", "m_high", "m_low", "close", "high", "low"]
+    factor = pd.Series(1.0, index=day.index)
+    for ex, amount in divs.items():
+        before = day.index[day.index < ex]
+        if len(before) == 0 or ex > day.index.max():
+            continue
+        f = 1.0 - amount / day.loc[before[-1], "close"]
+        factor[day.index < ex] *= f
+    out = day.copy()
+    out[price_cols] = out[price_cols].mul(factor, axis=0)
+    return out, factor
+
+
 def history_features(day: pd.DataFrame) -> pd.DataFrame:
     """Features as of the close of each day (row d uses days <= d only)."""
     c, prev = day["close"], day["close"].shift(1)
     f = pd.DataFrame(index=day.index)
-    f["ret_1d"] = _bps(c, prev)
-    f["ret_5d"] = _bps(c, c.shift(5))
-    f["ret_20d"] = _bps(c, c.shift(20))
-    f["morn_ret"] = _bps(day["m_close"], prev)
-    f["aft_ret"] = _bps(c, day["m_close"])
-    f["gap"] = _bps(day["open"], prev)
-    f["range_1d"] = _bps(day["high"], day["low"])
+    f["ret_1d"] = bps(c, prev)
+    f["ret_5d"] = bps(c, c.shift(5))
+    f["ret_20d"] = bps(c, c.shift(20))
+    f["morn_ret"] = bps(day["m_close"], prev)
+    f["aft_ret"] = bps(c, day["m_close"])
+    f["gap"] = bps(day["open"], prev)
+    f["range_1d"] = bps(day["high"], day["low"])
     f["close_loc"] = _loc(c, day["low"], day["high"])
     f["vol_ratio"] = day["vol"] / day["vol"].rolling(20).mean()
     f["vola_20"] = f["ret_1d"].rolling(20).std()
     f["rsi_14"] = _rsi(c)
-    f["ma_dist_5"] = _bps(c, c.rolling(5).mean())
-    f["ma_dist_20"] = _bps(c, c.rolling(20).mean())
-    f["dist_high_20"] = _bps(c, c.rolling(20).max())
-    return f[HIST_FEATURES]
+    f["ma_dist_5"] = bps(c, c.rolling(5).mean())
+    f["ma_dist_20"] = bps(c, c.rolling(20).mean())
+    f["dist_high_20"] = bps(c, c.rolling(20).max())
+    return f[HIST]
 
 
 def morning_features(day: pd.DataFrame) -> pd.DataFrame:
@@ -64,11 +101,65 @@ def morning_features(day: pd.DataFrame) -> pd.DataFrame:
     prev = day["close"].shift(1)
     mc = day["m_close"]
     f = pd.DataFrame(index=day.index)
-    f["gap_today"] = _bps(day["open"], prev)
-    f["morn_ret_today"] = _bps(mc, prev)
-    f["morn_oc"] = _bps(mc, day["open"])
-    f["morn_range"] = _bps(day["m_high"], day["m_low"])
+    f["gap_today"] = bps(day["open"], prev)
+    f["morn_ret_today"] = bps(mc, prev)
+    f["morn_oc"] = bps(mc, day["open"])
+    f["morn_range"] = bps(day["m_high"], day["m_low"])
     f["morn_loc"] = _loc(mc, day["m_low"], day["m_high"])
     f["morn_vol_ratio"] = day["m_vol"] / day["m_vol"].shift(1).rolling(20).mean()
-    f["last_hour_ret"] = _bps(mc, day["m_last_open"])
-    return f[MORNING_FEATURES]
+    return f[MORNING]
+
+
+def detail_morning_features(det: pd.DataFrame, prev_close: pd.Series) -> pd.DataFrame:
+    """prev_close: yesterday's (dividend-adjusted) close aligned to det's dates, scaled to
+    today's unadjusted prices so the ratio with an unadjusted intraday price is right."""
+    f = pd.DataFrame(index=det.index)
+    mc = det["x_m_close"]
+    f["last_bar_ret"] = bps(mc, det["x_m_last_open"])
+    f["last30_ret"] = bps(mc, det["x_p1200"])
+    f["first_hour_ret"] = bps(det["x_p1100"], prev_close.reindex(det.index))
+    f["m_vwap_dist"] = bps(mc, det["x_m_vwap"])
+    f["m_rv"] = det["x_m_rv"]
+    return f[DETAIL_MORNING]
+
+
+def detail_day_features(det: pd.DataFrame) -> pd.DataFrame:
+    f = pd.DataFrame(index=det.index)
+    c = det["x_close"]
+    f["d_vwap_dist"] = bps(c, det["x_d_vwap"])
+    f["d_rv"] = det["x_d_rv"]
+    f["pre_close_ret"] = bps(c, det["x_p1630"])
+    f["d_last30_ret"] = bps(c, det["x_p1600"])
+    return f[DETAIL_DAY]
+
+
+def market_history_features(mkt_day: pd.DataFrame, stock_hist: pd.DataFrame) -> pd.DataFrame:
+    c, prev = mkt_day["close"], mkt_day["close"].shift(1)
+    f = pd.DataFrame(index=mkt_day.index)
+    f["mkt_ret_1d"] = bps(c, prev)
+    f["mkt_ret_5d"] = bps(c, c.shift(5))
+    f["mkt_aft_ret"] = bps(c, mkt_day["m_close"])
+    f = f.reindex(stock_hist.index)
+    f["rel_ret_1d"] = stock_hist["ret_1d"] - f["mkt_ret_1d"]
+    return f[MKT_HIST]
+
+
+def market_morning_features(mkt_day: pd.DataFrame, mkt_det: pd.DataFrame, stock_morning: pd.DataFrame) -> pd.DataFrame:
+    prev = mkt_day["close"].shift(1)
+    f = pd.DataFrame(index=mkt_day.index)
+    f["mkt_morn_ret_today"] = bps(mkt_day["m_close"], prev)
+    f["mkt_morn_oc"] = bps(mkt_day["m_close"], mkt_day["open"])
+    f["mkt_last30_ret"] = bps(mkt_det["x_m_close"].reindex(f.index), mkt_det["x_p1200"].reindex(f.index))
+    f = f.reindex(stock_morning.index)
+    f["rel_morn"] = stock_morning["morn_ret_today"] - f["mkt_morn_ret_today"]
+    return f[MKT_MORNING]
+
+
+def price_at(bars: pd.DataFrame, cuts) -> np.ndarray:
+    """Close of the last bar that ended by each cut time (NaN before the first bar)."""
+    ends = bars["end"].values
+    cuts = pd.DatetimeIndex(cuts).tz_convert(bars["end"].dt.tz).values
+    pos = np.searchsorted(ends, cuts, side="right") - 1
+    out = bars["close"].values[np.clip(pos, 0, None)].astype(float)
+    out[pos < 0] = np.nan
+    return out

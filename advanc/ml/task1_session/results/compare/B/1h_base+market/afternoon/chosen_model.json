@@ -1,0 +1,32 @@
+{
+  "round": "afternoon",
+  "interval": "1h",
+  "groups": [
+    "base",
+    "market"
+  ],
+  "model": "ANN",
+  "params": {
+    "hidden_layer_sizes": [
+      8
+    ],
+    "alpha": 100.0
+  },
+  "features": [
+    "mkt_morn_oc",
+    "h_range_1d",
+    "h_ret_5d",
+    "h_vola_20",
+    "morn_vol_ratio"
+  ],
+  "selection_from": "forward",
+  "train_days": 541,
+  "data_end": "2026-10-28",
+  "dm_vs_naive": {
+    "dm_stat": 1.5923921835529018,
+    "p_value": 0.9416796629538433,
+    "n": 60
+  },
+  "test_rmse": 1.624098295609915,
+  "naive_test_rmse": 1.622754859285078
+}

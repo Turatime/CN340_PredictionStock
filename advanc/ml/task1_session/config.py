@@ -15,7 +15,17 @@ RESULTS_DIR = TASK_DIR / "results"
 TZ = "Asia/Bangkok"
 
 ROUNDS = ("morning", "afternoon")
-MORNING_LAST_BAR = "12:00"  # the 1h bar 12:00-12:30 closes the morning session
+MORNING_END = "12:30"      # bars starting before this belong to the morning session
+DAY_CLOSE_CUT = "16:30"    # "price at the Thai close" for world markets
+# The morning round is sent before 09:30. World prices are read from bars that ended by
+# 09:00, leaving room for the 15-minute delay of free data and the run itself.
+MORNING_CUTOFF = "09:00"
+AFTERNOON_CUTOFF = "12:30"
+
+INTERVALS = ("1m", "5m", "15m", "30m", "1h")
+MARKET = "SET50"                        # data/SET50_1h.csv
+WORLD = {"spx": "SPX", "nk": "NI225", "hsi": "HSI"}  # data/<name>_1h.csv
+DIVIDENDS = DATA_DIR / "dividends.csv"
 
 # The last 60 trading days (about 3 months) are test, the 60 before are val, the rest train.
 N_TEST_DAYS = 60
@@ -23,3 +33,8 @@ N_VAL_DAYS = 60
 CV_FOLDS = 3
 RANDOM_STATE = 0
 TARGET_SCALE = 1e4  # models learn the return from the base price in basis points
+
+# Rounds where the live run sends naive even though a model was fitted. Morning: across
+# 15m/30m/1h and every feature group (results/compare/COMPARE.md), no model beat naive on
+# test, and every morning model overfits (check O1). Naive = yesterday's close.
+SEND_NAIVE = {"morning": "no setting beat naive on test in either study; every model fails O1"}

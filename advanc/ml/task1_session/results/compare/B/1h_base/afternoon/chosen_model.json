@@ -1,0 +1,33 @@
+{
+  "round": "afternoon",
+  "interval": "1h",
+  "groups": [
+    "base"
+  ],
+  "model": "Ridge",
+  "params": {
+    "alpha": 10000.0
+  },
+  "features": [
+    "h_ret_1d",
+    "h_ret_5d",
+    "h_aft_ret",
+    "h_range_1d",
+    "h_vol_ratio",
+    "h_vola_20",
+    "h_rsi_14",
+    "morn_ret_today",
+    "morn_oc",
+    "morn_loc"
+  ],
+  "selection_from": "backward",
+  "train_days": 543,
+  "data_end": "2026-10-28",
+  "dm_vs_naive": {
+    "dm_stat": -2.5615471467778943,
+    "p_value": 0.006498183812430187,
+    "n": 60
+  },
+  "test_rmse": 1.5890538814578283,
+  "naive_test_rmse": 1.622754859285078
+}

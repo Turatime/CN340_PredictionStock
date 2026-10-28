@@ -1,47 +1,128 @@
 """Rows for the two rounds.
 
-Every row has `date` (the day whose price is forecast), `feature_date` (last day
-whose data the row may use), `close` (base price = the naive forecast), `y_price`
-(the real target price), `y_ret_bps` (target as a return from the base) and the features.
+Every row has `date` (the day whose price is forecast), `feature_date` (last trading day
+before it), `close` (base price = the naive forecast), `base_raw` (the same before the
+dividend correction), `y_price` (the real target price), `y_ret_bps` (target as a return
+from the base) and every feature (columns of groups that have no data are NaN).
 
-morning   : base = close of day d, target = morning close of day d+1
-afternoon : base = morning close of day d, target = close of day d
+morning   : base = close of day d, minus the dividend if day d+1 is an XD day;
+            target = morning close of day d+1; world prices up to 09:00 of day d+1
+afternoon : base = morning close of day d, target = close of day d; world prices up to 12:30
 """
 from __future__ import annotations
 
+from dataclasses import dataclass, field
+
+import numpy as np
 import pandas as pd
 
-from advanc.ml.task1_session.config import TARGET_SCALE
-from advanc.ml.task1_session.features.build import (AFTERNOON_ROUND_FEATURES, MORNING_ROUND_FEATURES,
-                                                    history_features, morning_features)
+from advanc.ml.task1_session.config import (AFTERNOON_CUTOFF, DAY_CLOSE_CUT, DIVIDENDS, MARKET,
+                                            MORNING_CUTOFF, TARGET_SCALE, TICKER, TZ, WORLD)
+from advanc.ml.task1_session.data.daily import daily_table, detail_table, load_bars
+from advanc.ml.task1_session.features import build as B
 
-FEATURES = {"morning": MORNING_ROUND_FEATURES, "afternoon": AFTERNOON_ROUND_FEATURES}
+ID_COLUMNS = ["date", "feature_date", "round", "close", "base_raw", "y_price", "y_ret_bps", "xd_amount"]
 
 
-def morning_rows(day: pd.DataFrame, next_date=None) -> pd.DataFrame:
-    """Target day = next row of the daily table. `next_date` adds one live row for the
-    day after the last one in the table (its target is unknown)."""
-    hist = history_features(day)
-    rows = hist.copy()
-    rows["feature_date"] = day.index
-    rows["close"] = day["close"]
-    target_dates = list(day.index[1:]) + [pd.Timestamp(next_date) if next_date is not None else pd.NaT]
-    rows["date"] = target_dates
-    rows["y_price"] = day["m_close"].shift(-1)
-    rows["dow"] = pd.DatetimeIndex(rows["date"]).dayofweek
+@dataclass
+class Sources:
+    stock: pd.DataFrame                    # 1h bars of the stock (daily table, targets)
+    detail: pd.DataFrame | None = None     # bars of the interval being tested
+    market: pd.DataFrame | None = None     # SET50 1h bars
+    world: dict = field(default_factory=dict)  # name -> 1h bars
+    dividends: pd.Series = field(default_factory=lambda: pd.Series(dtype=float))
+
+    def cut(self, t: pd.Timestamp) -> "Sources":
+        """Only bars that had started before t (what a live run at t would have)."""
+        c = lambda b: None if b is None else b[b.index < t]  # noqa: E731
+        return Sources(c(self.stock), c(self.detail), c(self.market),
+                       {k: c(v) for k, v in self.world.items()}, self.dividends)
+
+
+def load_dividends(ticker: str = TICKER) -> pd.Series:
+    d = pd.read_csv(DIVIDENDS, parse_dates=["ex_date"])
+    d = d[d["ticker"] == ticker]
+    return d.groupby("ex_date")["amount"].sum()
+
+
+def load_sources(interval: str = "1h", ticker: str = TICKER) -> Sources:
+    return Sources(stock=load_bars(ticker, "1h"), detail=load_bars(ticker, interval),
+                   market=load_bars(MARKET, "1h"),
+                   world={k: load_bars(v, "1h") for k, v in WORLD.items()},
+                   dividends=load_dividends(ticker))
+
+
+def _at(dates, hm: str) -> pd.DatetimeIndex:
+    return (pd.DatetimeIndex(dates) + pd.to_timedelta(hm + ":00")).tz_localize(TZ)
+
+
+def _common(src: Sources, partial_last_day: bool = False):
+    raw = daily_table(src.stock, partial_last_day=partial_last_day)
+    adj, factor = B.adjust_for_dividends(raw, src.dividends)
+    return raw, adj, factor
+
+
+def morning_rows(src: Sources, next_date=None) -> pd.DataFrame:
+    """Row for each pair (d, next trading day). `next_date` adds a live row after the last
+    day in the data (its target is unknown)."""
+    raw, adj, factor = _common(src)
+    days = raw.index
+    targets = list(days[1:]) + [pd.Timestamp(next_date) if next_date is not None else pd.NaT]
+    rows = B.history_features(adj)
+    rows["dow"] = pd.DatetimeIndex(targets).dayofweek
+    if src.detail is not None:
+        rows = rows.join(B.detail_day_features(detail_table(src.detail)))
+    if src.market is not None:
+        mkt = daily_table(src.market)
+        rows = rows.join(B.market_history_features(mkt, rows))
+    t_dates = pd.DatetimeIndex(targets)
+    cut_from = _at(days, DAY_CLOSE_CUT)
+    cut_to = _at(t_dates.fillna(days[-1]), MORNING_CUTOFF)
+    for k, short in (("spx", "spx_ovn"), ("nk", "nk_ovn")):
+        if k in src.world:
+            w = src.world[k]
+            v = B.bps(B.price_at(w, cut_to), B.price_at(w, cut_from))
+            rows[short] = np.where(t_dates.isna(), np.nan, v)
+    xd = src.dividends.reindex(t_dates).fillna(0.0).values
+    rows["feature_date"] = days
+    rows["date"] = t_dates
+    rows["base_raw"] = raw["close"].values
+    rows["close"] = raw["close"].values - xd
+    rows["xd_amount"] = xd
+    rows["y_price"] = raw["m_close"].shift(-1).values
     if next_date is None:
         rows = rows.iloc[:-1]
     return _finish(rows, "morning")
 
 
-def afternoon_rows(day: pd.DataFrame) -> pd.DataFrame:
-    hist = history_features(day).shift(1).add_prefix("h_")  # yesterday's close
-    rows = pd.concat([hist, morning_features(day)], axis=1)
-    rows["feature_date"] = day.index
-    rows["date"] = day.index
-    rows["close"] = day["m_close"]
-    rows["y_price"] = day["close"]
-    rows["dow"] = day.index.dayofweek
+def afternoon_rows(src: Sources, partial_last_day: bool = False) -> pd.DataFrame:
+    raw, adj, factor = _common(src, partial_last_day)
+    days = raw.index
+    hist = B.history_features(adj).shift(1).add_prefix("h_")
+    morn = B.morning_features(adj)
+    rows = pd.concat([hist, morn], axis=1)
+    rows["dow"] = days.dayofweek
+    if src.detail is not None:
+        prev_today_units = adj["close"].shift(1) / factor
+        rows = rows.join(B.detail_morning_features(detail_table(src.detail), prev_today_units))
+    if src.market is not None:
+        mkt = daily_table(src.market, partial_last_day=partial_last_day)
+        rows = rows.join(B.market_morning_features(mkt, detail_table(src.market), morn))
+    prev_days = pd.DatetimeIndex([pd.NaT] + list(days[:-1]))
+    cut_from = _at(prev_days.fillna(days[0]), DAY_CLOSE_CUT)
+    cut_to = _at(days, AFTERNOON_CUTOFF)
+    for k, short in (("spx", "spx_since"), ("nk", "nk_since"), ("hsi", "hsi_since")):
+        if k in src.world:
+            w = src.world[k]
+            v = B.bps(B.price_at(w, cut_to), B.price_at(w, cut_from))
+            v[0] = np.nan
+            rows[short] = v
+    rows["feature_date"] = prev_days
+    rows["date"] = days
+    rows["base_raw"] = raw["m_close"].values
+    rows["close"] = raw["m_close"].values
+    rows["xd_amount"] = 0.0
+    rows["y_price"] = raw["close"].values
     return _finish(rows, "afternoon")
 
 
@@ -49,10 +130,15 @@ def _finish(rows: pd.DataFrame, round_name: str) -> pd.DataFrame:
     rows = rows.reset_index(drop=True)
     rows["y_ret_bps"] = (rows["y_price"] / rows["close"] - 1.0) * TARGET_SCALE
     rows["round"] = round_name
-    return rows[["date", "feature_date", "round", "close", "y_price", "y_ret_bps"] + FEATURES[round_name]]
+    feats = [c for c in B.feature_list(round_name) if c in rows.columns]
+    return rows[ID_COLUMNS + feats]
 
 
-def build_dataset(day: pd.DataFrame, round_name: str) -> pd.DataFrame:
-    """Training rows: target known and every feature defined (drops the 20-day warm-up)."""
-    rows = morning_rows(day) if round_name == "morning" else afternoon_rows(day)
-    return rows.dropna(subset=["y_price"] + FEATURES[round_name]).reset_index(drop=True)
+def build_rows(src: Sources, round_name: str) -> pd.DataFrame:
+    return morning_rows(src) if round_name == "morning" else afternoon_rows(src)
+
+
+def build_dataset(src: Sources, round_name: str, features: list) -> pd.DataFrame:
+    """Training rows: target known and every requested feature defined."""
+    rows = build_rows(src, round_name)
+    return rows.dropna(subset=["y_price"] + features).reset_index(drop=True)
