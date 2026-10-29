@@ -54,6 +54,9 @@ def rows_at(round_name: str, interval: str, asof: pd.Timestamp, target: pd.Times
         if asof < (target + pd.Timedelta(AFTERNOON_CUTOFF + ":00")).tz_localize(TZ):
             raise SystemExit(f"the afternoon round needs the morning close: run after {AFTERNOON_CUTOFF}")
         rows = afternoon_rows(src, partial_last_day=True)
+    if round_name == "morning" and pd.Timestamp(rows["feature_date"].iloc[-1]) >= target:
+        raise SystemExit(f"the data at {asof} already has bars of {target.date()}: the morning round must run "
+                         f"before that day's session (or pass --target for the next trading day)")
     if pd.Timestamp(rows["date"].iloc[-1]) != target:
         raise SystemExit(f"no {round_name} row for {target.date()} in the data at {asof} (holiday or missing bars?)")
     return rows.reset_index(drop=True)

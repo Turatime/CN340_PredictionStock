@@ -43,3 +43,14 @@ def test_matches_research_path():
     tuned = F.tune(past, AFT["features"], "Logit")
     q, value = F.fit_shrunk_probs(past, rows, AFT["features"], "Logit", tuned)
     assert out["price"] == F.grid_price(rows, q, value, tuned["tau"])[0]
+
+
+def test_morning_after_open_refuses():
+    # at 18:00 the bars of 2026-10-28 exist, so a "morning" row for 2026-10-28 would use that day's own data
+    with pytest.raises(SystemExit):
+        P.forecast("morning", MORN, pd.Timestamp("2026-10-28 18:00", tz="Asia/Bangkok"))
+
+
+def test_morning_evening_before_with_target():
+    out = P.forecast("morning", MORN, pd.Timestamp("2026-10-27 18:00", tz="Asia/Bangkok"), pd.Timestamp("2026-10-28"))
+    assert out["target_date"] == "2026-10-28" and out["base"] == 335.0
