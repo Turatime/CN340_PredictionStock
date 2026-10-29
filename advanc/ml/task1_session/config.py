@@ -48,3 +48,9 @@ SEND_NAIVE = {"morning": "no setting beat naive on test in either study; every m
 # volscale 0.970 vs 0.975 of naive), so 30m stays.
 PICK_OVERRIDE = {"afternoon": {"interval": "30m", "groups": ["base", "detail", "market", "world"],
                                "reason": "5m and 30m tie on study B val; 30m better on 120 walk-forward val days"}}
+
+# The live run sends the forecast rounded to the SET price step (ADVANC 200-400 baht:
+# 1 baht), since a real price is always on the step. For squared error the best price on
+# the grid is the step nearest the forecast. Afternoon, walk-forward: val RMSE 2.707 ->
+# 2.696 rounded (chosen on val); test 1.516 -> 1.538, still below naive 1.623.
+ROUND_TO_TICK = True
