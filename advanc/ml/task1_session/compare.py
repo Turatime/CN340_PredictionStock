@@ -1,12 +1,14 @@
 """Which interval and which feature groups work best, scored on the same test days.
 
 Study A: last 20 days test, 20 val; every interval (1m has too few days and is reported as such).
-Study B: last 60 days test, 60 val; 15m, 30m, 1h with all groups, plus 1h with one group
+Study B: last 60 days test, 60 val; 5m, 15m, 30m, 1h with all groups, plus 1h with one group
          added at a time to the base features (what each group adds).
 
 The winner of each round is picked on val RMSE in study B, never on test.
 
-    python -m advanc.ml.task1_session.compare [--fast] [--jobs 3]
+    python -m advanc.ml.task1_session.compare [--fast] [--jobs 3] [--intervals 1m 5m]
+
+--intervals reruns only those settings and keeps the other rows of results/compare/compare.csv.
 """
 from __future__ import annotations
 
@@ -32,7 +34,7 @@ STUDIES = {
     "A": {"n_test": 20, "n_val": 20,
           "settings": [(iv, ALL_GROUPS) for iv in INTERVALS]},
     "B": {"n_test": 60, "n_val": 60,
-          "settings": [(iv, ALL_GROUPS) for iv in ("15m", "30m", "1h")]
+          "settings": [(iv, ALL_GROUPS) for iv in ("5m", "15m", "30m", "1h")]
           + [("1h", ("base",)), ("1h", ("base", "detail")), ("1h", ("base", "market")), ("1h", ("base", "world"))]},
 }
 
@@ -91,12 +93,22 @@ def main(argv=None) -> int:
     ap.add_argument("--fast", action="store_true")
     ap.add_argument("--jobs", type=int, default=3)
     ap.add_argument("--studies", nargs="+", default=list(STUDIES))
+    ap.add_argument("--intervals", nargs="+", default=None, choices=list(INTERVALS))
     args = ap.parse_args(argv)
     jobs = [(st, rnd, iv, g, STUDIES[st]["n_test"], STUDIES[st]["n_val"], args.fast)
-            for st in args.studies for iv, g in STUDIES[st]["settings"] for rnd in ROUNDS]
+            for st in args.studies for iv, g in STUDIES[st]["settings"] for rnd in ROUNDS
+            if args.intervals is None or iv in args.intervals]
     with ProcessPoolExecutor(max_workers=args.jobs) as ex:
         rows = list(ex.map(_job, jobs))
     df = pd.DataFrame(rows)
+    if args.intervals is not None and (OUT / "compare.csv").exists():
+        old = pd.read_csv(OUT / "compare.csv")
+        key = ["study", "round", "interval", "groups"]
+        old = old[~old.set_index(key).index.isin(df.set_index(key).index)]
+        df = pd.concat([old, df], ignore_index=True)
+        order = {(st, iv, "+".join(g)): i for st in STUDIES for i, (iv, g) in enumerate(STUDIES[st]["settings"])}
+        df["_o"] = [order.get((r.study, r.interval, r.groups), 99) for r in df.itertuples()]
+        df = df.sort_values(["study", "round", "_o"]).drop(columns="_o").reset_index(drop=True)
     if "error" not in df:
         df["error"] = None
     if "val_rmse" not in df:

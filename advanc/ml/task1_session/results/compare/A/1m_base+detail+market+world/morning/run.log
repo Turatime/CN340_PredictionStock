@@ -1,0 +1,66 @@
+
+=== ADVANC Task 1 session close, morning | 1m | base+detail+market+world: forecast the next morning close (12:30); sent before 09:30 ===
+  rows train/val/test = 26/20/20 | train 26 days 2026-07-21..2026-08-28 | val 20 days 2026-08-31..2026-09-25 | test 20 days 2026-09-28..2026-10-28
+    forward   1: +rel_ret_1d           cv_rmse=2.09427
+    forward   2: +spx_ovn              cv_rmse=1.98570
+    forward   3: +vol_ratio            cv_rmse=1.78989
+    forward   4: +close_loc            cv_rmse=1.74932
+    forward   5: +ma_dist_5            cv_rmse=1.74932
+    forward   6: +dow                  cv_rmse=1.76457
+    forward   7: +d_vwap_dist          cv_rmse=1.72061
+    forward   8: +aft_ret              cv_rmse=1.80068
+    forward   9: +d_rv                 cv_rmse=1.78571
+    forward  10: +gap                  cv_rmse=1.78321
+    forward  11: +ret_1d               cv_rmse=1.81921
+    forward  12: +vola_20              cv_rmse=1.79008
+    forward  13: +d_last30_ret         cv_rmse=1.75239
+    forward  14: +morn_ret             cv_rmse=1.74271
+    forward  15: +nk_ovn               cv_rmse=1.74271
+    forward  16: +mkt_aft_ret          cv_rmse=1.76631
+    forward  17: +ret_20d              cv_rmse=1.80163
+    forward  18: +dist_high_20         cv_rmse=1.80957
+    forward  19: +rsi_14               cv_rmse=1.82207
+    forward  20: +ma_dist_20           cv_rmse=1.83748
+    forward  21: +pre_close_ret        cv_rmse=1.83662
+    forward  22: +mkt_ret_5d           cv_rmse=1.97362
+    forward  23: +ret_5d               cv_rmse=2.02940
+    forward  24: +mkt_ret_1d           cv_rmse=2.03878
+    forward  25: +range_1d             cv_rmse=2.20743
+    backward  1: -d_last30_ret         cv_rmse=2.02712
+    backward  2: -mkt_ret_1d           cv_rmse=1.97845
+    backward  3: -ret_5d               cv_rmse=1.93576
+    backward  4: -range_1d             cv_rmse=1.91537
+    backward  5: -aft_ret              cv_rmse=1.85303
+    backward  6: -mkt_ret_5d           cv_rmse=1.79807
+    backward  7: -vol_ratio            cv_rmse=1.73365
+    backward  8: -d_rv                 cv_rmse=1.72142
+    backward  9: -nk_ovn               cv_rmse=1.72085
+    backward 10: -close_loc            cv_rmse=1.72085
+    backward 11: -rsi_14               cv_rmse=1.72085
+    backward 12: -mkt_aft_ret          cv_rmse=1.72085
+    backward 13: -ma_dist_5            cv_rmse=1.72064
+    backward 14: -ma_dist_20           cv_rmse=1.72554
+    backward 15: -pre_close_ret        cv_rmse=1.71374
+    backward 16: -dist_high_20         cv_rmse=1.70704
+    backward 17: -dow                  cv_rmse=1.71478
+    backward 18: -gap                  cv_rmse=1.73423
+    backward 19: -d_vwap_dist          cv_rmse=1.76529
+    backward 20: -vola_20              cv_rmse=1.77187
+    backward 21: -rel_ret_1d           cv_rmse=1.81170
+    backward 22: -ret_20d              cv_rmse=1.69646
+    backward 23: -morn_ret             cv_rmse=1.82249
+    backward 24: -ret_1d               cv_rmse=2.15443
+  chosen 3 features (backward): ['ret_1d', 'morn_ret', 'spx_ovn']
+    Ridge        lowest cv=2.34495 (+1SE=2.80110) -> chosen cv=2.44837 params={'alpha': 10000.0}  (6 combos)
+    RandomForest lowest cv=2.10986 (+1SE=2.55942) -> chosen cv=2.46314 params={'max_depth': 3, 'min_samples_leaf': 50, 'max_features': 'sqrt'}  (36 combos)
+    HistGB       lowest cv=2.09015 (+1SE=2.54861) -> chosen cv=2.44924 params={'learning_rate': 0.02, 'max_depth': 2, 'min_samples_leaf': 50, 'l2_regularization': 1.0}  (36 combos)
+    ANN          lowest cv=2.04399 (+1SE=2.48852) -> chosen cv=2.40430 params={'hidden_layer_sizes': (8,), 'alpha': 100.0}  (12 combos)
+       model  train_rmse  val_rmse  test_rmse  test_mae  test_exact_hit  test_dir_acc  test_vs_naive
+       Ridge    2.932234  3.815499   2.520511  2.090630             0.1      0.611111       0.996319
+RandomForest    2.934405  3.822487   2.522464  2.092785             0.1      0.611111       0.997091
+      HistGB    2.934546  3.817451   2.521745  2.091961             0.1      0.611111       0.996807
+         ANN    2.986074  3.735016   2.531124  2.102733             0.1      0.388889       1.000514
+       naive    2.981327  3.741657   2.529822  2.100000             0.1           NaN       1.000000
+   naive_raw    3.464102  3.741657   2.529822  2.100000             0.1           NaN       1.000000
+       drift    2.934546  3.817451   2.521745  2.091961             0.1      0.611111       0.996807
+  best on val: ANN | DM vs naive on test: stat 0.610, one-sided p 0.725

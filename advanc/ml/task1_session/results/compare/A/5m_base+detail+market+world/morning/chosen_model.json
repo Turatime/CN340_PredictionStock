@@ -7,28 +7,31 @@
     "market",
     "world"
   ],
-  "model": "Ridge",
+  "model": "HistGB",
   "params": {
-    "alpha": 10000.0
+    "learning_rate": 0.02,
+    "max_depth": 2,
+    "min_samples_leaf": 50,
+    "l2_regularization": 1.0
   },
   "features": [
-    "spx_ovn",
-    "mkt_ret_5d",
-    "ret_1d",
-    "rel_ret_1d",
-    "morn_ret",
-    "dist_high_20",
+    "ret_5d",
+    "ret_20d",
+    "close_loc",
+    "vola_20",
     "d_vwap_dist",
-    "pre_close_ret"
+    "d_last30_ret",
+    "mkt_aft_ret",
+    "rel_ret_1d"
   ],
-  "selection_from": "forward",
-  "train_days": 41,
+  "selection_from": "backward",
+  "train_days": 279,
   "data_end": "2026-10-28",
   "dm_vs_naive": {
-    "dm_stat": 0.7910560718863057,
-    "p_value": 0.7806624496027954,
+    "dm_stat": 0.6197291247753646,
+    "p_value": 0.7286012605761372,
     "n": 20
   },
-  "test_rmse": 2.5881941708088836,
+  "test_rmse": 2.658260184996756,
   "naive_test_rmse": 2.5298221281347035
 }

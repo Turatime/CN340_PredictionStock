@@ -41,3 +41,10 @@ TARGET_SCALE = 1e4  # models learn the return from the base price in basis point
 # 15m/30m/1h and every feature group (results/compare/COMPARE.md), no model beat naive on
 # test, and every morning model overfits (check O1). Naive = yesterday's close.
 SEND_NAIVE = {"morning": "no setting beat naive on test in either study; every model fails O1"}
+
+# Settings that replace results/compare/pick.json. Afternoon: with the Premium 5m data
+# (322 days) study B picks 5m by 0.003 baht of val RMSE, a tie with 30m. On the 120
+# walk-forward val days of improve.py 30m is better in every variant (ensemble +
+# volscale 0.970 vs 0.975 of naive), so 30m stays.
+PICK_OVERRIDE = {"afternoon": {"interval": "30m", "groups": ["base", "detail", "market", "world"],
+                               "reason": "5m and 30m tie on study B val; 30m better on 120 walk-forward val days"}}

@@ -1,82 +1,82 @@
 
 === ADVANC Task 1 session close, afternoon | 5m | base+detail+market+world: forecast the day close from the morning close (12:30) ===
-  rows train/val/test = 42/20/20 | train 42 days 2026-06-29..2026-08-28 | val 20 days 2026-08-31..2026-09-25 | test 20 days 2026-09-28..2026-10-28
-    forward   1: +first_hour_ret       cv_rmse=1.46603
-    forward   2: +last30_ret           cv_rmse=1.40804
-    forward   3: +morn_ret_today       cv_rmse=1.33427
-    forward   4: +m_rv                 cv_rmse=1.32318
-    forward   5: +nk_since             cv_rmse=1.33269
-    forward   6: +mkt_last30_ret       cv_rmse=1.25491
-    forward   7: +mkt_morn_oc          cv_rmse=1.26479
-    forward   8: +m_vwap_dist          cv_rmse=1.26617
-    forward   9: +h_aft_ret            cv_rmse=1.26882
-    forward  10: +morn_oc              cv_rmse=1.29351
-    forward  11: +last_bar_ret         cv_rmse=1.33232
-    forward  12: +rel_morn             cv_rmse=1.34142
-    forward  13: +gap_today            cv_rmse=1.33838
-    forward  14: +morn_range           cv_rmse=1.34574
-    forward  15: +h_gap                cv_rmse=1.38040
-    forward  16: +morn_vol_ratio       cv_rmse=1.39344
-    forward  17: +h_vola_20            cv_rmse=1.43489
-    forward  18: +h_close_loc          cv_rmse=1.49759
-    forward  19: +morn_loc             cv_rmse=1.55450
-    forward  20: +hsi_since            cv_rmse=1.58633
-    forward  21: +h_ret_1d             cv_rmse=1.62813
-    forward  22: +h_range_1d           cv_rmse=1.60992
-    forward  23: +h_ma_dist_5          cv_rmse=1.65848
-    forward  24: +h_morn_ret           cv_rmse=1.65848
-    forward  25: +h_ma_dist_20         cv_rmse=1.70576
-    forward  26: +h_rsi_14             cv_rmse=1.76646
-    forward  27: +dow                  cv_rmse=1.71201
-    forward  28: +h_vol_ratio          cv_rmse=1.73744
-    forward  29: +h_dist_high_20       cv_rmse=1.66337
-    forward  30: +mkt_morn_ret_today   cv_rmse=1.67121
-    forward  31: +h_ret_5d             cv_rmse=1.70582
-    forward  32: +spx_since            cv_rmse=1.73405
-    forward  33: +h_ret_20d            cv_rmse=1.77810
-    backward  1: -h_ret_5d             cv_rmse=1.74101
-    backward  2: -morn_vol_ratio       cv_rmse=1.66624
-    backward  3: -h_aft_ret            cv_rmse=1.63019
-    backward  4: -mkt_morn_oc          cv_rmse=1.58862
-    backward  5: -morn_loc             cv_rmse=1.57061
-    backward  6: -h_ma_dist_20         cv_rmse=1.55426
-    backward  7: -spx_since            cv_rmse=1.52279
-    backward  8: -mkt_last30_ret       cv_rmse=1.50903
-    backward  9: -morn_oc              cv_rmse=1.47566
-    backward 10: -h_ret_1d             cv_rmse=1.44421
-    backward 11: -gap_today            cv_rmse=1.43516
-    backward 12: -morn_range           cv_rmse=1.42939
-    backward 13: -h_range_1d           cv_rmse=1.42211
-    backward 14: -last_bar_ret         cv_rmse=1.41362
-    backward 15: -hsi_since            cv_rmse=1.40807
-    backward 16: -m_vwap_dist          cv_rmse=1.40538
-    backward 17: -last30_ret           cv_rmse=1.40822
-    backward 18: -rel_morn             cv_rmse=1.40548
-    backward 19: -h_ret_20d            cv_rmse=1.40820
-    backward 20: -first_hour_ret       cv_rmse=1.40356
-    backward 21: -h_gap                cv_rmse=1.39423
-    backward 22: -h_morn_ret           cv_rmse=1.39680
-    backward 23: -mkt_morn_ret_today   cv_rmse=1.40310
-    backward 24: -h_ma_dist_5          cv_rmse=1.43323
-    backward 25: -morn_ret_today       cv_rmse=1.46355
-    backward 26: -h_rsi_14             cv_rmse=1.47712
-    backward 27: -nk_since             cv_rmse=1.55464
-    backward 28: -h_close_loc          cv_rmse=1.63487
-    backward 29: -dow                  cv_rmse=1.68575
-    backward 30: -m_rv                 cv_rmse=1.78614
-    backward 31: -h_vola_20            cv_rmse=1.87275
-    backward 32: -h_vol_ratio          cv_rmse=2.00902
-  chosen 6 features (forward): ['first_hour_ret', 'last30_ret', 'morn_ret_today', 'm_rv', 'nk_since', 'mkt_last30_ret']
-    Ridge        lowest cv=1.41677 (+1SE=1.49172) -> chosen cv=1.41677 params={'alpha': 10.0}  (6 combos)
-    RandomForest lowest cv=1.43439 (+1SE=1.55907) -> chosen cv=1.55153 params={'max_depth': 3, 'min_samples_leaf': 10, 'max_features': 'sqrt'}  (36 combos)
-    HistGB       lowest cv=1.40559 (+1SE=1.54226) -> chosen cv=1.45138 params={'learning_rate': 0.02, 'max_depth': 2, 'min_samples_leaf': 10, 'l2_regularization': 1.0}  (36 combos)
-    ANN          lowest cv=1.44990 (+1SE=1.52918) -> chosen cv=1.47582 params={'hidden_layer_sizes': (8,), 'alpha': 100.0}  (12 combos)
+  rows train/val/test = 280/20/20 | train 280 days 2025-06-30..2026-08-28 | val 20 days 2026-08-31..2026-09-25 | test 20 days 2026-09-28..2026-10-28
+    forward   1: +h_gap                cv_rmse=2.31742
+    forward   2: +last30_ret           cv_rmse=2.27504
+    forward   3: +mkt_last30_ret       cv_rmse=2.23071
+    forward   4: +last_bar_ret         cv_rmse=2.23405
+    forward   5: +morn_loc             cv_rmse=2.22245
+    forward   6: +nk_since             cv_rmse=2.21316
+    forward   7: +dow                  cv_rmse=2.19894
+    forward   8: +h_close_loc          cv_rmse=2.20923
+    forward   9: +first_hour_ret       cv_rmse=2.20599
+    forward  10: +h_morn_ret           cv_rmse=2.20368
+    forward  11: +h_ret_20d            cv_rmse=2.20714
+    forward  12: +h_ma_dist_5          cv_rmse=2.19892
+    forward  13: +morn_oc              cv_rmse=2.19819
+    forward  14: +m_vwap_dist          cv_rmse=2.19136
+    forward  15: +morn_vol_ratio       cv_rmse=2.20216
+    forward  16: +h_ret_5d             cv_rmse=2.20411
+    forward  17: +hsi_since            cv_rmse=2.21860
+    forward  18: +spx_since            cv_rmse=2.21946
+    forward  19: +morn_ret_today       cv_rmse=2.23088
+    forward  20: +mkt_morn_oc          cv_rmse=2.24125
+    forward  21: +h_vola_20            cv_rmse=2.24077
+    forward  22: +rel_morn             cv_rmse=2.24970
+    forward  23: +h_ma_dist_20         cv_rmse=2.26239
+    forward  24: +h_rsi_14             cv_rmse=2.27132
+    forward  25: +h_dist_high_20       cv_rmse=2.27794
+    forward  26: +h_range_1d           cv_rmse=2.29817
+    forward  27: +h_ret_1d             cv_rmse=2.31557
+    forward  28: +h_aft_ret            cv_rmse=2.34150
+    forward  29: +gap_today            cv_rmse=2.37264
+    forward  30: +mkt_morn_ret_today   cv_rmse=2.37772
+    forward  31: +h_vol_ratio          cv_rmse=2.39265
+    forward  32: +m_rv                 cv_rmse=2.41912
+    forward  33: +morn_range           cv_rmse=2.42658
+    backward  1: -rel_morn             cv_rmse=2.39973
+    backward  2: -h_aft_ret            cv_rmse=2.38569
+    backward  3: -h_ret_1d             cv_rmse=2.37910
+    backward  4: -h_vol_ratio          cv_rmse=2.36033
+    backward  5: -morn_range           cv_rmse=2.33676
+    backward  6: -h_vola_20            cv_rmse=2.32454
+    backward  7: -morn_ret_today       cv_rmse=2.31228
+    backward  8: -h_close_loc          cv_rmse=2.30210
+    backward  9: -h_ma_dist_20         cv_rmse=2.29026
+    backward 10: -morn_vol_ratio       cv_rmse=2.28958
+    backward 11: -gap_today            cv_rmse=2.29055
+    backward 12: -h_ret_5d             cv_rmse=2.27889
+    backward 13: -morn_loc             cv_rmse=2.28144
+    backward 14: -first_hour_ret       cv_rmse=2.29005
+    backward 15: -morn_oc              cv_rmse=2.28583
+    backward 16: -h_ma_dist_5          cv_rmse=2.27553
+    backward 17: -m_rv                 cv_rmse=2.27674
+    backward 18: -mkt_morn_ret_today   cv_rmse=2.27385
+    backward 19: -h_ret_20d            cv_rmse=2.27255
+    backward 20: -h_gap                cv_rmse=2.26445
+    backward 21: -dow                  cv_rmse=2.27372
+    backward 22: -mkt_morn_oc          cv_rmse=2.27869
+    backward 23: -m_vwap_dist          cv_rmse=2.27214
+    backward 24: -hsi_since            cv_rmse=2.27579
+    backward 25: -h_rsi_14             cv_rmse=2.27255
+    backward 26: -h_morn_ret           cv_rmse=2.28487
+    backward 27: -last_bar_ret         cv_rmse=2.29432
+    backward 28: -nk_since             cv_rmse=2.31397
+    backward 29: -spx_since            cv_rmse=2.33345
+    backward 30: -h_dist_high_20       cv_rmse=2.34063
+    backward 31: -h_range_1d           cv_rmse=2.31790
+    backward 32: -mkt_last30_ret       cv_rmse=2.32334
+  chosen 14 features (forward): ['h_gap', 'last30_ret', 'mkt_last30_ret', 'last_bar_ret', 'morn_loc', 'nk_since', 'dow', 'h_close_loc', 'first_hour_ret', 'h_morn_ret', 'h_ret_20d', 'h_ma_dist_5', 'morn_oc', 'm_vwap_dist']
+    Ridge        lowest cv=2.25174 (+1SE=2.55660) -> chosen cv=2.33200 params={'alpha': 10000.0}  (6 combos)
+    RandomForest lowest cv=2.23839 (+1SE=2.54457) -> chosen cv=2.32434 params={'max_depth': 3, 'min_samples_leaf': 50, 'max_features': 'sqrt'}  (36 combos)
+    HistGB       lowest cv=2.22408 (+1SE=2.51234) -> chosen cv=2.29027 params={'learning_rate': 0.02, 'max_depth': 2, 'min_samples_leaf': 50, 'l2_regularization': 1.0}  (36 combos)
+    ANN          lowest cv=2.33493 (+1SE=2.66399) -> chosen cv=2.34412 params={'hidden_layer_sizes': (8,), 'alpha': 100.0}  (12 combos)
        model  train_rmse  val_rmse  test_rmse  test_mae  test_exact_hit  test_dir_acc  test_vs_naive
-       Ridge    1.494936  1.694168   1.586244  1.344479            0.20        0.5625       1.081809
-RandomForest    1.582917  1.878538   1.589450  1.368168            0.15        0.3750       1.083996
-      HistGB    1.025358  1.743938   1.756599  1.508917            0.10        0.5000       1.197991
-         ANN    1.730704  1.989739   1.571556  1.346073            0.10        0.6250       1.071792
-       naive    1.725164  1.987461   1.466288  1.250000            0.20           NaN       1.000000
-   naive_raw    1.725164  1.987461   1.466288  1.250000            0.20           NaN       1.000000
-       drift    1.721062  1.947930   1.464242  1.309399            0.20        0.5000       0.998605
-  best on val: Ridge | DM vs naive on test: stat 0.856, one-sided p 0.799
+       Ridge    2.257256  1.954938   1.457096  1.265128            0.20        0.5000       0.993732
+RandomForest    2.196987  1.941958   1.469590  1.281173            0.20        0.4375       1.002252
+      HistGB    1.962023  1.935689   1.609788  1.399815            0.15        0.4375       1.097866
+         ANN    2.277588  2.011467   1.462717  1.252558            0.20        0.6250       0.997565
+       naive    2.274078  1.987461   1.466288  1.250000            0.20           NaN       1.000000
+   naive_raw    2.274078  1.987461   1.466288  1.250000            0.20           NaN       1.000000
+       drift    2.272078  1.960433   1.457872  1.272404            0.20        0.5000       0.994261
+  best on val: HistGB | DM vs naive on test: stat 1.107, one-sided p 0.859

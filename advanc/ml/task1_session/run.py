@@ -1,7 +1,8 @@
 """Run Task 1 (session close) for both rounds and write results/SUMMARY.md.
 
 Each round uses the interval and feature groups picked by `compare.py`
-(results/compare/pick.json); without that file it uses 1h and every group.
+(results/compare/pick.json) unless config.PICK_OVERRIDE names them; without either it
+uses 1h and every group.
 
     python -m advanc.ml.task1_session.run            # full grids (about 30 minutes)
     python -m advanc.ml.task1_session.run --fast     # small grids, for checking the code
@@ -13,7 +14,7 @@ import json
 import warnings
 from concurrent.futures import ProcessPoolExecutor
 
-from advanc.ml.task1_session.config import RESULTS_DIR, ROUNDS, SEND_NAIVE, TICKER
+from advanc.ml.task1_session.config import PICK_OVERRIDE, RESULTS_DIR, ROUNDS, SEND_NAIVE, TICKER
 from advanc.ml.task1_session.features.build import ALL_GROUPS
 from advanc.ml.task1_session.pipeline import run_round, summary_markdown
 
@@ -21,6 +22,9 @@ PICK = RESULTS_DIR / "compare" / "pick.json"
 
 
 def setting(round_name: str):
+    if round_name in PICK_OVERRIDE:
+        o = PICK_OVERRIDE[round_name]
+        return o["interval"], tuple(o["groups"])
     if not PICK.exists():
         return "1h", ALL_GROUPS
     p = json.loads(PICK.read_text())[round_name]

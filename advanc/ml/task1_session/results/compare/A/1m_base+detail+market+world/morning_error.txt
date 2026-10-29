@@ -1,6 +1,0 @@
-Traceback (most recent call last):
-  File "/Users/timemy/Desktop/CN340/Stock trading/advanc/ml/task1_session/compare.py", line 47, in _job
-    r = run_round(rnd, interval, groups, n_test, n_val, out=out, fast=fast, log=lines.append)
-  File "/Users/timemy/Desktop/CN340/Stock trading/advanc/ml/task1_session/pipeline.py", line 171, in run_round
-    raise ValueError(f"{tag}: not enough days (train {len(split.train_days)}, val {len(val)}, test {len(test)})")
-ValueError: morning | 1m | base+detail+market+world: not enough days (train 0, val 0, test 19)

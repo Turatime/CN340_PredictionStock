@@ -1,4 +1,8 @@
-# ADVANC CNN (แผน ยังไม่ได้ทำ)
+# ADVANC CNN
+
+**ทำแล้ว:** `task1_session/` CNN ทายราคาปิดวันในรอบบ่าย (Task 1 ตาม flow จริง) เทียบ 1m กับ 5m ดูผลที่ `task1_session/README.md`
+
+ส่วนที่เหลือของไฟล์นี้คือแผนเดิมสำหรับงานทายราคาอีก 15 นาที (`task1_price/`) ซึ่งยังไม่ได้ทำ
 
 แผนนี้ใช้ข้อมูล การแบ่ง train/val/test, target, baseline และ metric ชุดเดียวกับ `advanc/ml/task1_price/` เพื่อให้ผล CNN เทียบกับ ML ได้ตรงๆ บนวัน test เดียวกัน (2026-10-20 ถึง 2026-10-26)
 
