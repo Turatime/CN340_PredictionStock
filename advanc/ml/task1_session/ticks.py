@@ -3,7 +3,8 @@
 The target becomes the number of SET price steps from the base price to the target price
 (ADVANC 200-400 baht: 1 step = 1 baht), clipped to -3..+3. Classifiers give a probability
 for each step; two ways to turn them into a price on the grid:
-  mean   base + step * expected number of steps, rounded to the grid (best for RMSE)
+  mean   base + step * the whole number of steps nearest the expected number of steps;
+         exactly half way (e.g. +0.5) goes to the side nearer the base price (best for RMSE)
   mode   base + step * most likely number of steps (best for exact hits)
 Compared with the regression ensemble of improve.py (+ rounding), walk-forward on the same
 val (120 days) and test (60 days) days, with the same features.
@@ -42,6 +43,12 @@ def classifiers():
             "HistGB": HistGradientBoostingClassifier(max_iter=200, learning_rate=0.02, max_depth=2,
                                                      min_samples_leaf=50, l2_regularization=1.0,
                                                      early_stopping=False, random_state=RANDOM_STATE)}
+
+
+def nearest_steps(expected: np.ndarray) -> np.ndarray:
+    """Whole number of steps nearest the expected move; a tie (x.5) goes toward zero."""
+    e = np.asarray(expected, dtype=float)
+    return np.sign(e) * np.ceil(np.abs(e) - 0.5)
 
 
 def steps(frame: pd.DataFrame):
@@ -97,7 +104,7 @@ def run(round_name: str) -> pd.DataFrame:
     for names, label in ((["Logit"], "Logit"), (["RandomForest"], "RandomForest"), (["HistGB"], "HistGB"),
                          (["Logit", "RandomForest", "HistGB"], "ensemble")):
         prob, value, tick = walk_forward_probs(frame, feats, eval_days, names)
-        preds[f"steps {label}, mean"] = round_to_tick(base + tick * (prob * value).sum(axis=1))
+        preds[f"steps {label}, mean"] = base + tick * nearest_steps((prob * value).sum(axis=1))
         preds[f"steps {label}, mode"] = base + tick * CLASSES[prob.argmax(axis=1)]
     pd.DataFrame({"date": ev["date"], "split": np.where(is_val, "val", "test"), "y_price": y, **preds}).to_csv(
         RESULTS_DIR / "improve" / f"{round_name}_ticks_predictions.csv", index=False)

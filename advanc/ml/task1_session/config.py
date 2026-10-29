@@ -43,13 +43,13 @@ TARGET_SCALE = 1e4  # models learn the return from the base price in basis point
 SEND_NAIVE = {}  # morning was naive until ticks.py (see LIVE_METHOD)
 
 # What the live run sends. The competition scores RMSE over every forecast of both rounds.
-# Morning: classifiers on the move in price steps (ticks.py), RandomForest, expected
-#   move rounded to the grid; the only morning method better than naive on both val
-#   (0.992) and test (0.975), not significant (DM p 0.25).
-# Afternoon: improve.py ensemble with volatility-scaled target, rounded to the grid.
-# Both rounds together, test: RMSE 2.318 vs naive 2.393 (0.969), DM p 0.15.
+# Both rounds forecast the move in SET price steps (ticks.py): classifiers give the
+# probability of -3..+3 steps from the base price, the answer is the whole number of
+# steps nearest the expected move (a tie goes toward the base). No price is rounded.
+# Morning: RandomForest (1h, base+detail). Afternoon: HistGB (30m), best step method on val.
+# Both rounds together: val 0.983 of naive RMSE (DM p 0.048), test 0.980 (2.345 vs 2.393).
 LIVE_METHOD = {"morning": {"kind": "steps", "models": ["RandomForest"], "answer": "mean"},
-               "afternoon": {"kind": "regression", "variant": "volscale", "answer": "rounded"}}
+               "afternoon": {"kind": "steps", "models": ["HistGB"], "answer": "mean"}}
 
 # Settings that replace results/compare/pick.json. Afternoon: with the Premium 5m data
 # (322 days) study B picks 5m by 0.003 baht of val RMSE, a tie with 30m. On the 120
@@ -62,4 +62,4 @@ PICK_OVERRIDE = {"afternoon": {"interval": "30m", "groups": ["base", "detail", "
 # 1 baht), since a real price is always on the step. For squared error the best price on
 # the grid is the step nearest the forecast. Afternoon, walk-forward: val RMSE 2.707 ->
 # 2.696 rounded (chosen on val); test 1.516 -> 1.538, still below naive 1.623.
-ROUND_TO_TICK = True
+ROUND_TO_TICK = False  # replaced by the step forecasts of LIVE_METHOD
