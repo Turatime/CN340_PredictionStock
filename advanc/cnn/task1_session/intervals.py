@@ -48,7 +48,8 @@ def _grid(lo: str, hi: str):
     return out
 
 
-def build_samples(bars: pd.DataFrame, day: pd.DataFrame, divs: pd.Series, round_name: str) -> pd.DataFrame:
+def build_samples(bars: pd.DataFrame, day: pd.DataFrame, divs: pd.Series, round_name: str,
+                  n_bars: int = N_BARS) -> pd.DataFrame:
     """Rows (date = day whose price is forecast, t, last bar end, base, y_price, img)."""
     days = list(day.index)
     nxt = {d: days[i + 1] for i, d in enumerate(days[:-1])}
@@ -71,9 +72,9 @@ def build_samples(bars: pd.DataFrame, day: pd.DataFrame, divs: pd.Series, round_
             if pd.Timestamp(last_end).tz_localize("UTC").tz_convert(TZ).date() != feat_day.date() or last_end in seen:
                 continue
             seen.add(last_end)
-            win = bars.iloc[max(0, pos - N_BARS):pos]
+            win = bars.iloc[max(0, pos - n_bars):pos]
             rows.append({"date": target, "feat_day": feat_day, "t": hm, "price_t": float(win["close"].iloc[-1]),
-                         "y_price": float(y), "img": candle_image(win, N_BARS)})
+                         "y_price": float(y), "img": candle_image(win, n_bars)})
     s = pd.DataFrame(rows)
     xd = divs.reindex(s["date"]).fillna(0.0).values if round_name == "morning" else 0.0
     s["xd"] = xd

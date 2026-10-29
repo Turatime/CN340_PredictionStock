@@ -119,13 +119,13 @@ def _tensor(s: pd.DataFrame):
 
 
 def train_predict(train: pd.DataFrame, val: pd.DataFrame, test: pd.DataFrame, seed: int, epochs: int,
-                  scale: float = 100.0, log=print):
-    """Fit on train rows (all t), early stop on val RMSE at 12:30. Returns val and test
+                  scale: float = 100.0, log=print, lr: float = 1e-3):
+    """Fit on train rows (all t), early stop on `val` (its rows at the forecast time). Returns val and test
     predicted moves in bps and the training curve."""
     torch.manual_seed(seed)
     np.random.seed(seed)
     model = SmallCNN()
-    opt = torch.optim.Adam(model.parameters(), lr=1e-3, weight_decay=1e-4)
+    opt = torch.optim.Adam(model.parameters(), lr=lr, weight_decay=1e-4)
     Xtr, ytr = _tensor(train), torch.tensor(train["y_bps"].values / scale, dtype=torch.float32)
     Xva, Xte = _tensor(val), _tensor(test)
     best, best_state, wait, curve = np.inf, None, 0, []

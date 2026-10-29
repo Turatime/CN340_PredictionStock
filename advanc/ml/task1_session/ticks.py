@@ -56,6 +56,15 @@ def nearest_steps(expected: np.ndarray) -> np.ndarray:
     return np.sign(e) * np.ceil(np.abs(e) - 0.5)
 
 
+def answer(prob: np.ndarray, value: np.ndarray, base, tick, tau: float = 0.5) -> np.ndarray:
+    """Price on the grid from class probabilities. The expected move e (in steps) becomes
+    sign(e) * ceil(|e| - tau), at least 0: with tau 0.5 that is the nearest whole step (a tie
+    goes toward the base); a larger tau moves only when the model is surer."""
+    e = (np.asarray(prob) * np.asarray(value)).sum(axis=1)
+    k = np.sign(e) * np.maximum(0.0, np.ceil(np.abs(e) - tau))
+    return np.asarray(base, dtype=float) + np.asarray(tick, dtype=float) * k
+
+
 def steps(frame: pd.DataFrame):
     tick = np.array([tick_size(x) for x in frame["close"]])
     k = np.round((frame["y_price"].values - frame["close"].values) / tick).astype(int)
