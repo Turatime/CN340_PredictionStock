@@ -20,6 +20,7 @@ import numpy as np
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
+from sklearn.neural_network import MLPClassifier
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
@@ -42,7 +43,11 @@ def classifiers():
                                                    max_features="sqrt", random_state=RANDOM_STATE, n_jobs=1),
             "HistGB": HistGradientBoostingClassifier(max_iter=200, learning_rate=0.02, max_depth=2,
                                                      min_samples_leaf=50, l2_regularization=1.0,
-                                                     early_stopping=False, random_state=RANDOM_STATE)}
+                                                     early_stopping=False, random_state=RANDOM_STATE),
+            "ANN": Pipeline([("scale", StandardScaler()),
+                             ("model", MLPClassifier(hidden_layer_sizes=(16,), alpha=1.0, max_iter=2000,
+                                                     early_stopping=True, validation_fraction=0.15,
+                                                     n_iter_no_change=20, random_state=RANDOM_STATE))])}
 
 
 def nearest_steps(expected: np.ndarray) -> np.ndarray:
@@ -102,7 +107,7 @@ def run(round_name: str) -> pd.DataFrame:
     reg = I.walk_forward(frame, feats, eval_days, I.VARIANTS["volscale"], chosen["model"])
     preds["regression ensemble, rounded"] = round_to_tick(base * (1 + reg / 1e4))
     for names, label in ((["Logit"], "Logit"), (["RandomForest"], "RandomForest"), (["HistGB"], "HistGB"),
-                         (["Logit", "RandomForest", "HistGB"], "ensemble")):
+                         (["ANN"], "ANN"), (["Logit", "RandomForest", "HistGB"], "ensemble")):
         prob, value, tick = walk_forward_probs(frame, feats, eval_days, names)
         preds[f"steps {label}, mean"] = base + tick * nearest_steps((prob * value).sum(axis=1))
         preds[f"steps {label}, mode"] = base + tick * CLASSES[prob.argmax(axis=1)]
