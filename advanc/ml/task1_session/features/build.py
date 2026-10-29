@@ -163,6 +163,8 @@ def market_morning_features(mkt_day: pd.DataFrame, mkt_det: pd.DataFrame, stock_
 
 def price_at(bars: pd.DataFrame, cuts) -> np.ndarray:
     """Close of the last bar that ended by each cut time (NaN before the first bar)."""
+    if len(bars) == 0:
+        return np.full(len(pd.DatetimeIndex(cuts)), np.nan)
     ends = bars["end"].values
     cuts = pd.DatetimeIndex(cuts).tz_convert(bars["end"].dt.tz).values
     pos = np.searchsorted(ends, cuts, side="right") - 1

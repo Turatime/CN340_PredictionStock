@@ -1,6 +1,6 @@
 """ML with the live method on every bar interval: which interval gives the best forecast?
 
-The live method (config.LIVE_METHOD): classifier on the move in price steps, answer =
+The step method used before the clean split: classifier on the move in price steps, answer =
 whole number of steps nearest the expected move. Morning: RandomForest, afternoon: HistGB.
 Each interval uses the features selected for it in compare.py (on days before val only).
 Walk-forward, refit every 5 days on every earlier day the interval has data for.
@@ -22,12 +22,13 @@ import pandas as pd
 from advanc.ml.task1_price.evaluation.metrics import rmse
 from advanc.ml.task1_price.evaluation.report import md_table
 from advanc.ml.task1_session import ticks as T
-from advanc.ml.task1_session.config import INTERVALS, LIVE_METHOD, RESULTS_DIR, ROUNDS, TICKER
+from advanc.ml.task1_session.config import INTERVALS, RESULTS_DIR, ROUNDS, TICKER
 from advanc.ml.task1_session.data.dataset import build_dataset, load_sources
 from advanc.ml.task1_session.evaluation.extra import diebold_mariano, exact_hit_rate
 from advanc.ml.task1_session.features.build import feature_list
 
 OUT = RESULTS_DIR / "intervals"
+MODELS = {"morning": ["RandomForest"], "afternoon": ["HistGB"]}  # the step models live before the clean split
 STUDIES = {"short": {"compare": "A", "n_val": 20, "n_test": 20, "intervals": INTERVALS},
            "long": {"compare": "B", "n_val": 60, "n_test": 60, "intervals": ("5m", "15m", "30m", "1h")}}
 
@@ -48,12 +49,12 @@ def run_one(study: str, round_name: str, interval: str) -> tuple[dict, pd.DataFr
     ev = frame[frame["date"].isin(ev_days)].reset_index(drop=True)
     if len(ev) != len(ev_days):
         raise ValueError(f"{study}/{round_name}/{interval}: {len(ev)} of {len(ev_days)} eval days")
-    prob, value, tick = T.walk_forward_probs(frame, feats, ev_days, LIVE_METHOD[round_name]["models"])
+    prob, value, tick = T.walk_forward_probs(frame, feats, ev_days, MODELS[round_name])
     base, y = ev["close"].values, ev["y_price"].values
     pred = base + tick * T.nearest_steps((prob * value).sum(axis=1))
     v, t = ev["date"].isin(val_days).values, ~ev["date"].isin(val_days).values
     row = {"study": study, "round": round_name, "interval": interval, "method": "ML",
-           "model": LIVE_METHOD[round_name]["models"][0], "n_features": len(feats),
+           "model": MODELS[round_name][0], "n_features": len(feats),
            "train_days_at_val": int((frame["date"] < val_days[0]).sum()),
            "val_rmse": rmse(y[v], pred[v]), "val_naive": rmse(y[v], base[v]),
            "test_rmse": rmse(y[t], pred[t]), "test_naive": rmse(y[t], base[t]),

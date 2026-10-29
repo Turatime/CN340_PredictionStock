@@ -37,29 +37,10 @@ CV_FOLDS = 3
 RANDOM_STATE = 0
 TARGET_SCALE = 1e4  # models learn the return from the base price in basis points
 
-# Rounds where the live run sends naive even though a model was fitted. Morning: across
-# 15m/30m/1h and every feature group (results/compare/COMPARE.md), no model beat naive on
-# test, and every morning model overfits (check O1). Naive = yesterday's close.
-SEND_NAIVE = {}  # morning was naive until ticks.py (see LIVE_METHOD)
-
-# What the live run sends. The competition scores RMSE over every forecast of both rounds.
-# Both rounds forecast the move in SET price steps (ticks.py): classifiers give the
-# probability of -3..+3 steps from the base price, the answer is the whole number of
-# steps nearest the expected move (a tie goes toward the base). No price is rounded.
-# Morning: RandomForest (1h, base+detail). Afternoon: HistGB (30m), best step method on val.
-# Both rounds together: val 0.983 of naive RMSE (DM p 0.048), test 0.980 (2.345 vs 2.393).
-LIVE_METHOD = {"morning": {"kind": "steps", "models": ["RandomForest"], "answer": "mean"},
-               "afternoon": {"kind": "steps", "models": ["HistGB"], "answer": "mean"}}
-
-# Settings that replace results/compare/pick.json. Afternoon: with the Premium 5m data
-# (322 days) study B picks 5m by 0.003 baht of val RMSE, a tie with 30m. On the 120
-# walk-forward val days of improve.py 30m is better in every variant (ensemble +
-# volscale 0.970 vs 0.975 of naive), so 30m stays.
-PICK_OVERRIDE = {"afternoon": {"interval": "30m", "groups": ["base", "detail", "market", "world"],
-                               "reason": "5m and 30m tie on study B val; 30m better on 120 walk-forward val days"}}
-
-# The live run sends the forecast rounded to the SET price step (ADVANC 200-400 baht:
-# 1 baht), since a real price is always on the step. For squared error the best price on
-# the grid is the step nearest the forecast. Afternoon, walk-forward: val RMSE 2.707 ->
-# 2.696 rounded (chosen on val); test 1.516 -> 1.538, still below naive 1.623.
-ROUND_TO_TICK = False  # replaced by the step forecasts of LIVE_METHOD
+# One split for every study from 2026-10-29 on (split.py). Every choice is made inside
+# train, val only picks one finalist per round, test is run live with a frozen config
+# (results/live/config.json). Before this, features and hyperparameters were chosen with
+# data up to 2026-04-29 and judged on val days from 2026-02-03, so half of that val had
+# been seen.
+TRAIN_END = "2026-04-29"
+VAL_END = "2026-10-28"
