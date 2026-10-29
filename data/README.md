@@ -2,18 +2,25 @@
 
 Source: TradingView (SET, regular session, split-adjusted). Timezone: Asia/Bangkok (+07:00).
 
-| File | Bars | Trading days | Frequency | Period |
+| File | Bars | Trading days | Period | Bars per day |
 |---|---|---|---|---|
-| `ADVANC_1m.csv` | 5,338 | 18 | 1 minute | 2026-09-28 09:58 to 2026-10-26 16:38 |
-| `KBANK_1m.csv` | 5,300 | 18 | 1 minute | 2026-09-28 09:58 to 2026-10-26 16:38 |
-| `ADVANC_5m.csv` | 5,042 | 80 | 5 minutes | 2026-06-29 09:55 to 2026-10-26 16:35 |
-| `KBANK_5m.csv` | 5,039 | 80 | 5 minutes | 2026-06-29 09:55 to 2026-10-26 16:35 |
+| `ADVANC_1m.csv` | 20,097 | 67 | 2026-07-20 09:55 to 2026-10-28 16:36 | 268-309 |
+| `KBANK_1m.csv` | 21,000 | 72 | 2026-07-13 09:59 to 2026-10-28 16:36 | 225-309 |
+| `ADVANC_5m.csv` | 20,264 | 322 | 2025-06-30 09:55 to 2026-10-28 16:35 | 58-64 |
+| `KBANK_5m.csv` | 20,259 | 322 | 2025-06-30 09:55 to 2026-10-28 16:35 | 59-64 |
+| `ADVANC_15m.csv` | 5,012 | 218 | 2025-12-01 09:55 to 2026-10-28 16:30 | 22-23 |
+| `KBANK_15m.csv` | 20,259 | 906 | 2023-02-01 09:55 to 2026-10-28 16:30 | 13-23 |
+| `ADVANC_30m.csv` | 5,709 | 440 | 2025-01-02 09:55 to 2026-10-28 16:30 | 8-13 |
+| `KBANK_30m.csv` | 20,328 | 1,652 | 2020-01-02 09:55 to 2026-10-28 16:30 | 8-13 |
+| `ADVANC_1h.csv` | 5,407 | 684 | 2024-01-02 09:55 to 2026-10-28 16:00 | 6-8 |
+| `KBANK_1h.csv` | 20,659 | 2,871 | 2015-01-05 09:55 to 2026-10-28 16:00 | 6-8 |
 
 Columns: `datetime,open,high,low,close,volume`. The timestamp is the bar's start time (a 5-minute bar at 10:00 covers 10:00:00-10:04:59).
 
-Minutes with no trades have no bar, so bars per day vary (1m: ADVANC 268-307, KBANK 225-307 · 5m: 62-64).
-Weekdays with no data (market closed): 2026-07-28, 2026-07-29, 2026-08-12, 2026-10-13, 2026-10-16, 2026-10-23.
+Minutes with no trades have no bar, so bars per day vary. SET holidays have no bars.
 
-TradingView only serves about 5,000 bars per interval, so history is limited: 1m reaches back about 1 month and 5m about 4 months. Older bars drop off unless they are collected daily.
+The files were pulled on 2026-10-29 with a TradingView Premium account, which serves about 20,000 bars per interval (a free account serves about 5,000). With Premium, 1m reaches back about 3 months, 5m about 16 months, 15m to 2023, 30m to 2020 and 1h to 2015. Bars of 2026-10-29 (session still open) were left out. `scripts/fetch_intraday.py` uses the free feed and merges new bars into these files, so run it every trading day to keep the older bars.
 
-On the 18 days both files cover, the 5m bars match the 1m bars aggregated to 5 minutes exactly (open/high/low/close and volume, checked 2026-10-27).
+Checks (2026-10-29): every bar already in the files before the Premium pull was identical to the Premium bar at the same timestamp; on the days both files cover, the 5m bars match the 1m bars aggregated to 5 minutes exactly (open/high/low/close and volume), for both ADVANC and KBANK.
+
+`ADVANC_15m`, `ADVANC_30m` and `ADVANC_1h` were kept at their earlier length because the ADVANC Task 1 results were computed on them (Premium reaches as far back as the KBANK files).
