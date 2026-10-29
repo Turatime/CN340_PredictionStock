@@ -14,7 +14,7 @@ import json
 import warnings
 from concurrent.futures import ProcessPoolExecutor
 
-from advanc.ml.task1_session.config import PICK_OVERRIDE, RESULTS_DIR, ROUNDS, SEND_NAIVE, TICKER
+from advanc.ml.task1_session.config import LIVE_METHOD, PICK_OVERRIDE, RESULTS_DIR, ROUNDS, SEND_NAIVE, TICKER
 from advanc.ml.task1_session.features.build import ALL_GROUPS
 from advanc.ml.task1_session.pipeline import run_round, summary_markdown
 
@@ -40,6 +40,7 @@ def _run(args):
     chosen = json.loads(path.read_text())
     chosen["send"] = "naive" if round_name in SEND_NAIVE else "model"
     chosen["send_reason"] = SEND_NAIVE.get(round_name, "picked on val in results/compare")
+    chosen["live_method"] = LIVE_METHOD.get(round_name)
     path.write_text(json.dumps(chosen, indent=2, default=str))
     return r
 

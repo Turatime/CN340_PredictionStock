@@ -28,6 +28,13 @@
   },
   "test_rmse": 2.994659836089121,
   "naive_test_rmse": 2.969556925423948,
-  "send": "naive",
-  "send_reason": "no setting beat naive on test in either study; every model fails O1"
+  "send": "model",
+  "send_reason": "see config.LIVE_METHOD",
+  "live_method": {
+    "kind": "steps",
+    "models": [
+      "RandomForest"
+    ],
+    "answer": "mean"
+  }
 }

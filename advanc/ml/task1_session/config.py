@@ -40,7 +40,16 @@ TARGET_SCALE = 1e4  # models learn the return from the base price in basis point
 # Rounds where the live run sends naive even though a model was fitted. Morning: across
 # 15m/30m/1h and every feature group (results/compare/COMPARE.md), no model beat naive on
 # test, and every morning model overfits (check O1). Naive = yesterday's close.
-SEND_NAIVE = {"morning": "no setting beat naive on test in either study; every model fails O1"}
+SEND_NAIVE = {}  # morning was naive until ticks.py (see LIVE_METHOD)
+
+# What the live run sends. The competition scores RMSE over every forecast of both rounds.
+# Morning: classifiers on the move in price steps (ticks.py), RandomForest, expected
+#   move rounded to the grid; the only morning method better than naive on both val
+#   (0.992) and test (0.975), not significant (DM p 0.25).
+# Afternoon: improve.py ensemble with volatility-scaled target, rounded to the grid.
+# Both rounds together, test: RMSE 2.318 vs naive 2.393 (0.969), DM p 0.15.
+LIVE_METHOD = {"morning": {"kind": "steps", "models": ["RandomForest"], "answer": "mean"},
+               "afternoon": {"kind": "regression", "variant": "volscale", "answer": "rounded"}}
 
 # Settings that replace results/compare/pick.json. Afternoon: with the Premium 5m data
 # (322 days) study B picks 5m by 0.003 baht of val RMSE, a tie with 30m. On the 120

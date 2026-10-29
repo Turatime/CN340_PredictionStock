@@ -99,6 +99,8 @@ def run(round_name: str) -> pd.DataFrame:
         prob, value, tick = walk_forward_probs(frame, feats, eval_days, names)
         preds[f"steps {label}, mean"] = round_to_tick(base + tick * (prob * value).sum(axis=1))
         preds[f"steps {label}, mode"] = base + tick * CLASSES[prob.argmax(axis=1)]
+    pd.DataFrame({"date": ev["date"], "split": np.where(is_val, "val", "test"), "y_price": y, **preds}).to_csv(
+        RESULTS_DIR / "improve" / f"{round_name}_ticks_predictions.csv", index=False)
     rows = []
     for name, p in preds.items():
         rows.append({"round": round_name, "method": name,
