@@ -2,17 +2,17 @@
 
 ## short, morning round
 
-| interval | train_days_at_val | n_features | val_vs_naive | test_vs_naive | test_rmse | test_naive | dm_p | test_exact | test_days_not_naive |
+| label | train_days_at_val | n_features | val_vs_naive | test_vs_naive | test_rmse | test_naive | dm_p | test_exact | test_days_not_naive |
 |---|---|---|---|---|---|---|---|---|---|
-| 1m | 642 | 3 | 0.9673 | 1.0346 | 2.6173 | 2.5298 | 0.7356 | 0.1000 | 7 |
+| 1m (no 1m feature chosen) | 642 | 3 | 0.9673 | 1.0346 | 2.6173 | 2.5298 | 0.7356 | 0.1000 | 7 |
 | 5m | 279 | 8 | 0.9506 | 0.9803 | 2.4799 | 2.5298 | 0.3881 | 0.1000 | 7 |
 | 15m | 175 | 7 | 0.9856 | 1.1004 | 2.7839 | 2.5298 | 0.9074 | 0.1500 | 11 |
 | 30m | 397 | 16 | 0.9856 | 1.0039 | 2.5397 | 2.5298 | 0.5217 | 0.0500 | 9 |
-| 1h | 621 | 6 | 0.9487 | 1.0570 | 2.6739 | 2.5298 | 0.8407 | 0.0500 | 7 |
+| 1h (no 1h feature chosen) | 621 | 6 | 0.9487 | 1.0570 | 2.6739 | 2.5298 | 0.8407 | 0.0500 | 7 |
 
 ## short, afternoon round
 
-| interval | train_days_at_val | n_features | val_vs_naive | test_vs_naive | test_rmse | test_naive | dm_p | test_exact | test_days_not_naive |
+| label | train_days_at_val | n_features | val_vs_naive | test_vs_naive | test_rmse | test_naive | dm_p | test_exact | test_days_not_naive |
 |---|---|---|---|---|---|---|---|---|---|
 | 1m | 27 | 9 | 1.0063 | 1.1310 | 1.6583 | 1.4663 | 0.8929 | 0.1000 | 10 |
 | 5m | 280 | 14 | 0.8859 | 0.9401 | 1.3784 | 1.4663 | 0.2300 | 0.1500 | 4 |
@@ -22,7 +22,7 @@
 
 ## long, morning round
 
-| interval | train_days_at_val | n_features | val_vs_naive | test_vs_naive | test_rmse | test_naive | dm_p | test_exact | test_days_not_naive |
+| label | train_days_at_val | n_features | val_vs_naive | test_vs_naive | test_rmse | test_naive | dm_p | test_exact | test_days_not_naive |
 |---|---|---|---|---|---|---|---|---|---|
 | 5m | 199 | 5 | 1.0179 | 1.0122 | 3.0058 | 2.9696 | 0.6382 | 0.1500 | 39 |
 | 15m | 95 | 6 | 0.9950 | 1.0512 | 3.1217 | 2.9696 | 0.8994 | 0.1167 | 47 |
@@ -31,7 +31,7 @@
 
 ## long, afternoon round
 
-| interval | train_days_at_val | n_features | val_vs_naive | test_vs_naive | test_rmse | test_naive | dm_p | test_exact | test_days_not_naive |
+| label | train_days_at_val | n_features | val_vs_naive | test_vs_naive | test_rmse | test_naive | dm_p | test_exact | test_days_not_naive |
 |---|---|---|---|---|---|---|---|---|---|
 | 5m | 200 | 5 | 0.9592 | 1.0063 | 1.6330 | 1.6228 | 0.5372 | 0.2500 | 28 |
 | 15m | 96 | 9 | 1.0088 | 1.0281 | 1.6683 | 1.6228 | 0.7392 | 0.2167 | 19 |

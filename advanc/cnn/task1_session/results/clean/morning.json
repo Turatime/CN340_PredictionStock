@@ -1,0 +1,142 @@
+{
+  "round": "morning",
+  "train_end": "2026-04-29",
+  "screen": [
+    {
+      "interval": "5m",
+      "n_bars": 30,
+      "lr": 0.001,
+      "inner_ratio": 1.0447663017703033,
+      "train_days": 201,
+      "inner_days": "2026-02-25..2026-04-29"
+    },
+    {
+      "interval": "5m",
+      "n_bars": 30,
+      "lr": 0.0003,
+      "inner_ratio": 1.0351605791633223,
+      "train_days": 201,
+      "inner_days": "2026-02-25..2026-04-29"
+    },
+    {
+      "interval": "5m",
+      "n_bars": 60,
+      "lr": 0.001,
+      "inner_ratio": 1.1407753956977333,
+      "train_days": 201,
+      "inner_days": "2026-02-25..2026-04-29"
+    },
+    {
+      "interval": "5m",
+      "n_bars": 60,
+      "lr": 0.0003,
+      "inner_ratio": 1.027975977381145,
+      "train_days": 201,
+      "inner_days": "2026-02-25..2026-04-29"
+    },
+    {
+      "interval": "15m",
+      "n_bars": 30,
+      "lr": 0.001,
+      "inner_ratio": 0.9800885045252338,
+      "train_days": 97,
+      "inner_days": "2026-03-27..2026-04-29"
+    },
+    {
+      "interval": "15m",
+      "n_bars": 30,
+      "lr": 0.0003,
+      "inner_ratio": 1.0,
+      "train_days": 97,
+      "inner_days": "2026-03-27..2026-04-29"
+    },
+    {
+      "interval": "15m",
+      "n_bars": 60,
+      "lr": 0.001,
+      "inner_ratio": 1.0,
+      "train_days": 97,
+      "inner_days": "2026-03-27..2026-04-29"
+    },
+    {
+      "interval": "15m",
+      "n_bars": 60,
+      "lr": 0.0003,
+      "inner_ratio": 1.0,
+      "train_days": 97,
+      "inner_days": "2026-03-27..2026-04-29"
+    },
+    {
+      "interval": "30m",
+      "n_bars": 30,
+      "lr": 0.001,
+      "inner_ratio": 1.0171014233364242,
+      "train_days": 319,
+      "inner_days": "2026-01-23..2026-04-29"
+    },
+    {
+      "interval": "30m",
+      "n_bars": 30,
+      "lr": 0.0003,
+      "inner_ratio": 1.0177963616311083,
+      "train_days": 319,
+      "inner_days": "2026-01-23..2026-04-29"
+    },
+    {
+      "interval": "30m",
+      "n_bars": 60,
+      "lr": 0.001,
+      "inner_ratio": 1.0072798320713068,
+      "train_days": 319,
+      "inner_days": "2026-01-23..2026-04-29"
+    },
+    {
+      "interval": "30m",
+      "n_bars": 60,
+      "lr": 0.0003,
+      "inner_ratio": 1.0089163954574556,
+      "train_days": 319,
+      "inner_days": "2026-01-23..2026-04-29"
+    },
+    {
+      "interval": "1h",
+      "n_bars": 30,
+      "lr": 0.001,
+      "inner_ratio": 1.0184032901083755,
+      "train_days": 563,
+      "inner_days": "2025-11-10..2026-04-29"
+    },
+    {
+      "interval": "1h",
+      "n_bars": 30,
+      "lr": 0.0003,
+      "inner_ratio": 1.0075168794638494,
+      "train_days": 563,
+      "inner_days": "2025-11-10..2026-04-29"
+    },
+    {
+      "interval": "1h",
+      "n_bars": 60,
+      "lr": 0.001,
+      "inner_ratio": 0.9991909894580084,
+      "train_days": 563,
+      "inner_days": "2025-11-10..2026-04-29"
+    },
+    {
+      "interval": "1h",
+      "n_bars": 60,
+      "lr": 0.0003,
+      "inner_ratio": 0.992391097415975,
+      "train_days": 563,
+      "inner_days": "2025-11-10..2026-04-29"
+    }
+  ],
+  "chosen": {
+    "interval": "15m",
+    "n_bars": 30,
+    "lr": 0.001,
+    "inner_ratio": 0.9800885045252338,
+    "train_days": 97,
+    "inner_days": "2026-03-27..2026-04-29"
+  }
+}

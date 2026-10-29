@@ -34,13 +34,5 @@
   },
   "test_rmse": 1.5135857181575394,
   "naive_test_rmse": 1.622754859285078,
-  "send": "model",
-  "send_reason": "see config.LIVE_METHOD",
-  "live_method": {
-    "kind": "steps",
-    "models": [
-      "HistGB"
-    ],
-    "answer": "mean"
-  }
+  "superseded_by": "results/live/config.json (clean split of 2026-10-29)"
 }

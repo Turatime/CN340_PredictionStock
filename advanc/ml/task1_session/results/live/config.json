@@ -1,0 +1,82 @@
+{
+  "morning": {
+    "method": "ml",
+    "classifier": "RandomForest",
+    "interval": "30m",
+    "groups": [
+      "base",
+      "detail",
+      "market",
+      "world",
+      "extra"
+    ],
+    "features": [
+      "ret_1d",
+      "ret_5d",
+      "morn_ret",
+      "aft_ret",
+      "range_1d",
+      "close_loc",
+      "vol_ratio",
+      "vola_20",
+      "ma_dist_5",
+      "dow",
+      "pre_close_ret",
+      "mkt_ret_1d",
+      "mkt_ret_5d",
+      "mkt_aft_ret",
+      "rel_ret_1d",
+      "spx_ovn",
+      "nk_ovn",
+      "es_ovn",
+      "thb_ovn",
+      "hsi_ovn",
+      "fut_late",
+      "d_imb"
+    ],
+    "params": {
+      "max_depth": 5,
+      "min_samples_leaf": 20
+    },
+    "tau": 0.5,
+    "shrink": 0.0,
+    "cv_ratio": 0.9916071958036743,
+    "train_days": 317,
+    "chosen_on": "val 2026-04-29..2026-10-28",
+    "val_ratio": 0.989442399996118,
+    "val_dm_p": 0.27850724395135584,
+    "val_boot": [
+      0.9629399036159099,
+      1.0192606456011541
+    ]
+  },
+  "afternoon": {
+    "method": "ml",
+    "classifier": "Logit",
+    "interval": "15m",
+    "groups": [
+      "base",
+      "detail"
+    ],
+    "features": [
+      "last_bar_ret",
+      "morn_oc",
+      "h_range_1d",
+      "morn_ret_today"
+    ],
+    "params": {
+      "C": 0.2
+    },
+    "tau": 0.5,
+    "shrink": 0.0,
+    "cv_ratio": 0.9419459002845957,
+    "train_days": 98,
+    "chosen_on": "val 2026-04-29..2026-10-28",
+    "val_ratio": 0.9692864019639695,
+    "val_dm_p": 0.19356152312758346,
+    "val_boot": [
+      0.9169107108346978,
+      1.025005281935809
+    ]
+  }
+}

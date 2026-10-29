@@ -11,6 +11,9 @@ round sends naive. Nothing here reads a day after VAL_END.
 Writes results/live/config.json (read by predict.py), VAL.md, val_predictions.csv.
 
     python -m advanc.ml.task1_session.finalists [--jobs 6] [--skip-cnn]
+
+Each finalist's val predictions are cached in results/live/cache/ by its spec, so a rerun
+(for example once the CNN screen is done) only runs what changed.
 """
 from __future__ import annotations
 
@@ -102,10 +105,19 @@ def cnn_walk_forward(round_name: str, cfg: dict, days: list) -> pd.DataFrame:
 def _job(args):
     warnings.filterwarnings("ignore")
     round_name, kind, spec = args
+    name = "CNN" if kind == "cnn" else spec["classifier"]
+    cache = OUT / "cache" / f"{round_name}_{name}.pkl"
+    key = json.dumps(spec, sort_keys=True, default=str)
+    if cache.exists():
+        hit = pd.read_pickle(cache)
+        if hit.attrs.get("spec") == key:
+            return round_name, name, hit
     days = val_days(round_name)
-    if kind == "cnn":
-        return round_name, "CNN", cnn_walk_forward(round_name, spec, days)
-    return round_name, spec["classifier"], ml_walk_forward(round_name, spec, days)
+    df = cnn_walk_forward(round_name, spec, days) if kind == "cnn" else ml_walk_forward(round_name, spec, days)
+    df.attrs["spec"] = key
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    df.to_pickle(cache)
+    return round_name, name, df
 
 
 def score(y, pred, naive, rng) -> dict:

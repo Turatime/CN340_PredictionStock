@@ -18,9 +18,12 @@ Task 1 ทายวันละ 2 รอบ: ราว 09:15 ทายราค�
 วิธีรัน ML Task 1 (จากโฟลเดอร์ `Stock trading/`):
 
 ```bash
-~/.venvs/cn340-cnn/bin/pip install -r requirements.txt
-~/.venvs/cn340-cnn/bin/python scripts/fetch_intraday.py --tickers ADVANC --intervals 1h
-~/.venvs/cn340-cnn/bin/python -m advanc.ml.task1_session.run
+~/.venvs/cn340-cnn/bin/pip install -r requirements.txt -r requirements-dev.txt
+~/.venvs/cn340-cnn/bin/python -m advanc.ml.task1_session.predict --round morning     # ส่งก่อน 09:30
+~/.venvs/cn340-cnn/bin/python -m advanc.ml.task1_session.predict --round afternoon   # ส่งก่อน 13:00
+~/.venvs/cn340-cnn/bin/python -m pytest tests/task1_session -q
 ```
+
+ค่าที่ใช้ทายจริงล็อกไว้ที่ `advanc/ml/task1_session/results/live/config.json` (เลือกใหม่เมื่อ 29 ต.ค. 2026 ด้วย train ถึง 29 เม.ย. และ val 30 เม.ย.-28 ต.ค.)
 
 รายละเอียดและผลอยู่ที่ `advanc/ml/task1_session/README.md` (งาน 15 นาทีเดิมอยู่ที่ `advanc/ml/task1_price/README.md`)

@@ -25,7 +25,11 @@ from advanc.ml.task1_session import ticks as T
 from advanc.ml.task1_session.config import INTERVALS, RESULTS_DIR, ROUNDS, TICKER
 from advanc.ml.task1_session.data.dataset import build_dataset, load_sources
 from advanc.ml.task1_session.evaluation.extra import diebold_mariano, exact_hit_rate
-from advanc.ml.task1_session.features.build import feature_list
+from advanc.ml.task1_session.features.build import DETAIL_DAY, DETAIL_MORNING, feature_list
+
+# features computed from the bars of the interval being tested; every other feature comes
+# from 1h bars of ADVANC, SET50 or world markets, whatever the interval
+FROM_INTERVAL = set(DETAIL_DAY) | set(DETAIL_MORNING) | {"d_imb", "m_imb"}
 
 OUT = RESULTS_DIR / "intervals"
 MODELS = {"morning": ["RandomForest"], "afternoon": ["HistGB"]}  # the step models live before the clean split
@@ -53,7 +57,10 @@ def run_one(study: str, round_name: str, interval: str) -> tuple[dict, pd.DataFr
     base, y = ev["close"].values, ev["y_price"].values
     pred = base + tick * T.nearest_steps((prob * value).sum(axis=1))
     v, t = ev["date"].isin(val_days).values, ~ev["date"].isin(val_days).values
+    own = [f for f in feats if f in FROM_INTERVAL]
     row = {"study": study, "round": round_name, "interval": interval, "method": "ML",
+           "uses_interval_features": bool(own),
+           "label": interval if own else f"{interval} (no {interval} feature chosen)",
            "model": MODELS[round_name][0], "n_features": len(feats),
            "train_days_at_val": int((frame["date"] < val_days[0]).sum()),
            "val_rmse": rmse(y[v], pred[v]), "val_naive": rmse(y[v], base[v]),
@@ -84,7 +91,7 @@ def main() -> int:
     df = pd.DataFrame(rows)
     df.to_csv(OUT / "ml_intervals.csv", index=False)
     pd.concat(preds).to_csv(OUT / "ml_predictions.csv", index=False)
-    cols = ["interval", "train_days_at_val", "n_features", "val_vs_naive", "test_vs_naive", "test_rmse",
+    cols = ["label", "train_days_at_val", "n_features", "val_vs_naive", "test_vs_naive", "test_rmse",
             "test_naive", "dm_p", "test_exact", "test_days_not_naive"]
     lines = [f"# {TICKER} ML (live step method) by bar interval", ""]
     for study in STUDIES:

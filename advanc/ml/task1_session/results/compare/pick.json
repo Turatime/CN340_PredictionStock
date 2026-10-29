@@ -28,5 +28,6 @@
     "test_rmse": 1.6463238188099023,
     "test_naive": 1.622754859285078,
     "dm_p": 0.5930630188996417
-  }
+  },
+  "note": "study before the clean split; not used live (see results/live/config.json)"
 }
