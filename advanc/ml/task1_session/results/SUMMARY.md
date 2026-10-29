@@ -2,7 +2,7 @@
 
 Written by `run.py`. RMSE in baht. `test_vs_naive` < 1 = better than naive. `test_exact_hit` = forecast rounded to the SET tick equals the real price.
 
-- morning: send **naive** (no setting beat naive on test in either study; every model fails O1)
+- morning: was naive here; now the step classifier of ticks.py (config.LIVE_METHOD)
 - afternoon: send **model**
 
 ### `morning | 1h | base+detail`: forecast the next morning close (12:30); sent before 09:30
