@@ -17,6 +17,7 @@ import argparse
 import json
 import subprocess
 import sys
+import time
 import warnings
 
 import numpy as np
@@ -24,25 +25,73 @@ import pandas as pd
 
 from advanc.ml.task1_session import finalists as F
 from advanc.ml.task1_session.config import AFTERNOON_CUTOFF, REPO_ROOT, RESULTS_DIR, TICKER, TZ
+from advanc.ml.task1_session.data.daily import INTERVAL_MIN, load_bars
 from advanc.ml.task1_session.data.dataset import afternoon_rows, load_sources, morning_rows
 from advanc.ml.task1_session.evaluation.extra import tick_size
 
 CONFIG = RESULTS_DIR / "live" / "config.json"
 LOG = RESULTS_DIR / "live" / "predictions.csv"
-SOURCES_1H = ["ADVANC", "SET:SET50", "SP:SPX", "TVC:NI225", "TVC:HSI", "CME_MINI:ES1!", "FX_IDC:USDTHB", "TFEX:S501!"]
+# feature prefix -> TradingView symbol (1h bars); ADVANC itself is always fetched
+SOURCE_OF = [("mkt_", "SET:SET50"), ("rel_", "SET:SET50"), ("fut_basis_chg", "SET:SET50"), ("spx_", "SP:SPX"),
+             ("nk_", "TVC:NI225"), ("hsi_", "TVC:HSI"), ("es_", "CME_MINI:ES1!"), ("thb_", "FX_IDC:USDTHB"),
+             ("fut_", "TFEX:S501!")]
+FEED_DELAY_MIN = 15
+# live runs start once the last bar the round needs is out, and fall back to naive at the deadline
+WINDOW = {"morning": ("09:16", "09:27"), "afternoon": ("12:46", "12:57")}
 
 
 def members(cfg: dict) -> list:
     return cfg["members"] if cfg["method"] == "average" else [cfg]
 
 
-def fetch(cfg: dict) -> None:
-    py = sys.executable
+def needed_sources(cfg: dict) -> dict:
+    """TradingView symbol -> intervals the config's features read."""
+    if cfg["method"] == "naive":
+        return {TICKER: ["1h"]}
+    feats = [f for m in members(cfg) for f in m["features"]]
+    out = {TICKER: sorted({"1h"} | {m["interval"] for m in members(cfg)})}
+    for prefix, sym in SOURCE_OF:
+        if any(f.startswith(prefix) for f in feats):
+            out.setdefault(sym, ["1h"])
+    return out
+
+
+def fetch(cfg: dict, only: list | None = None) -> list:
+    """Fetch every needed source (or only those in `only`), each on its own; returns the
+    ones that failed."""
     script = str(REPO_ROOT / "scripts" / "fetch_intraday.py")
-    subprocess.run([py, script, "--tickers", *SOURCES_1H, "--intervals", "1h"], check=True)
-    ivs = sorted({m["interval"] for m in members(cfg)} - {"1h"})
-    if ivs:
-        subprocess.run([py, script, "--tickers", TICKER, "--intervals", *ivs], check=True)
+    failed = []
+    for sym, ivs in needed_sources(cfg).items():
+        if only is not None and sym not in only:
+            continue
+        r = subprocess.run([sys.executable, script, "--tickers", sym, "--intervals", *ivs,
+                            "--drop-forming", str(FEED_DELAY_MIN)])
+        if r.returncode != 0:
+            failed.append(sym)
+    return failed
+
+
+def ready(round_name: str, cfg: dict, target: pd.Timestamp, asof: pd.Timestamp) -> tuple:
+    """Are the ADVANC bars the round needs there? Afternoon: the last morning bar (ending
+    12:30) of the target day in every interval used. Morning: the closing bar of the day before."""
+    for iv in needed_sources(cfg)[TICKER]:
+        b = load_bars(TICKER, iv)
+        b = b[b.index < asof]
+        hm = b.index.strftime("%H:%M")
+        step = pd.Timedelta(minutes=INTERVAL_MIN[iv])
+        if round_name == "afternoon":
+            day = b[(b.index.normalize().tz_localize(None) == target) & (hm < "12:30")]
+            need = target + pd.Timedelta("12:30:00") - step
+            if day.empty or day.index[-1].tz_localize(None) < need:
+                return False, f"{TICKER} {iv}: the bar ending 12:30 on {target.date()} is not in the data yet"
+        else:
+            before = b[b.index.normalize().tz_localize(None) < target]
+            if before.empty:
+                return False, f"{TICKER} {iv}: no data before {target.date()}"
+            last = before.index[-1]
+            if last.tz_localize(None) < last.normalize().tz_localize(None) + pd.Timedelta("16:30:00") - step:
+                return False, f"{TICKER} {iv}: the closing bar of {last.date()} is not in the data"
+    return True, ""
 
 
 def rows_at(round_name: str, interval: str, asof: pd.Timestamp, target: pd.Timestamp) -> pd.DataFrame:
@@ -78,7 +127,11 @@ def member_probs(round_name: str, m: dict, asof, target):
     return live, q, value, tuned
 
 
-def forecast(round_name: str, cfg: dict, asof: pd.Timestamp, target: pd.Timestamp | None = None) -> dict:
+def forecast(round_name: str, cfg: dict, asof: pd.Timestamp, target: pd.Timestamp | None = None,
+             stale: list | None = None) -> dict:
+    """Whole-step price for `target`. Falls back to naive when the needed bars are missing or
+    a needed source could not be fetched (`stale`)."""
+    stale = stale or []
     asof = pd.Timestamp(asof)
     asof = asof.tz_convert(TZ) if asof.tzinfo else asof.tz_localize(TZ)
     target = pd.Timestamp(target) if target is not None else pd.Timestamp(asof.date())
@@ -86,6 +139,13 @@ def forecast(round_name: str, cfg: dict, asof: pd.Timestamp, target: pd.Timestam
         raise SystemExit(f"{target.date()} is a weekend")
     if cfg["method"] == "cnn":
         raise SystemExit("the live CNN path is not built (the CNN did not win on val when this was written)")
+    ok, note = ready(round_name, cfg, target, asof) if cfg["method"] != "naive" else (True, "")
+    if not ok or stale:
+        note = note or f"sources not fetched: {', '.join(stale)}"
+        live = rows_at(round_name, "1h", asof, target).iloc[[-1]].reset_index(drop=True)
+        base = float(live["close"].iloc[0])
+        return {"made_at": asof.isoformat(), "round": round_name, "target_date": str(target.date()), "base": base,
+                "steps": 0, "price": base, "method": "naive-fallback", "tuned": "", "note": note}
     if cfg["method"] == "naive":
         live = rows_at(round_name, "1h", asof, target).iloc[[-1]].reset_index(drop=True)
         price, steps, used = float(live["close"].iloc[0]), 0, {}
@@ -100,7 +160,7 @@ def forecast(round_name: str, cfg: dict, asof: pd.Timestamp, target: pd.Timestam
         used = [p[3] for p in parts]
     base = float(live["close"].iloc[0])
     return {"made_at": asof.isoformat(), "round": round_name, "target_date": str(target.date()), "base": base,
-            "steps": steps, "price": price, "method": cfg["method"], "tuned": json.dumps(used, default=str)}
+            "steps": steps, "price": price, "method": cfg["method"], "tuned": json.dumps(used, default=str), "note": ""}
 
 
 def main(argv=None) -> int:
@@ -112,10 +172,29 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
     warnings.filterwarnings("ignore")
     cfg = json.loads(CONFIG.read_text())[args.round]
-    if not args.no_fetch:
-        fetch(cfg)
-    asof = pd.Timestamp(args.asof).tz_localize(TZ) if args.asof else pd.Timestamp.now(tz=TZ)
-    out = forecast(args.round, cfg, asof, args.target)
+    stale = []
+    if args.asof:
+        asof = pd.Timestamp(args.asof).tz_localize(TZ)
+    else:
+        today = pd.Timestamp.now(tz=TZ).normalize()
+        start, deadline = (today + pd.Timedelta(t + ":00") for t in WINDOW[args.round])
+        target = pd.Timestamp(args.target) if args.target else today.tz_localize(None)
+        if pd.Timestamp.now(tz=TZ) < start and not args.no_fetch:
+            print(f"waiting until {start:%H:%M} for the last bar (data is {FEED_DELAY_MIN} minutes late)")
+            time.sleep(max(0.0, (start - pd.Timestamp.now(tz=TZ)).total_seconds()))
+        todo = None  # first pass: every source; later passes: the failed ones and ADVANC
+        while not args.no_fetch:
+            stale = fetch(cfg, only=todo)
+            todo = stale + [TICKER]
+            ok, note = ready(args.round, cfg, target, pd.Timestamp.now(tz=TZ))
+            if (ok and not stale) or pd.Timestamp.now(tz=TZ) >= deadline:
+                break
+            print(f"not ready ({note or 'fetch failed: ' + ', '.join(stale)}); trying again in 30 s")
+            time.sleep(30)
+        asof = pd.Timestamp.now(tz=TZ)
+    out = forecast(args.round, cfg, asof, args.target, stale=stale)
+    if out["method"] == "naive-fallback":
+        print(f"WARNING: sending naive: {out['note']}")
     print(f"{TICKER} {out['round']} {out['target_date']}: {out['price']:.2f} "
           f"(base {out['base']:.2f}, move {out['steps']:+d} steps, {out['method']})")
     LOG.parent.mkdir(parents=True, exist_ok=True)
