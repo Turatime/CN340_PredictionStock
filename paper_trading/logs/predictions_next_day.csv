@@ -125,9 +125,9 @@ Timestamp,Ticker,Horizon,Task,Model,Feature_Date,Price_Status,Target_Date,Base_C
 2026-10-28 23:20:49,KBANK,Next-Day,task1_next_day_price,Ridge,2026-10-28,CLOSE,2026-10-29,250.0,250.1353,250.0,0.054,UP,,249.0,-0.4,DOWN,False,1.1353,1.0,RESOLVED
 2026-10-28 23:20:49,KBANK,Next-Day,task2_next_day_direction,SVM,2026-10-28,CLOSE,2026-10-29,250.0,,,,UP,0.5494,249.0,-0.4,DOWN,False,,,RESOLVED
 2026-10-28 23:20:49,KBANK,Next-Day,task3_next_day_evenodd,RandomForest,2026-10-28,CLOSE,2026-10-29,250.0,,,,ODD,0.4796,249.0,-0.4,ODD,True,,,RESOLVED
-2026-10-29 23:30:37,ADVANC,Next-Day,task1_next_day_price,RandomForest,2026-10-29,CLOSE,,334.0,334.1074,334.0,0.032,UP,,,,,,,,PENDING
-2026-10-29 23:30:37,ADVANC,Next-Day,task2_next_day_direction,CatBoost,2026-10-29,CLOSE,,334.0,,,,DOWN,0.4795,,,,,,,PENDING
-2026-10-29 23:30:37,ADVANC,Next-Day,task3_next_day_evenodd,RandomForest,2026-10-29,CLOSE,,334.0,,,,EVEN,0.5906,,,,,,,PENDING
-2026-10-29 23:30:38,KBANK,Next-Day,task1_next_day_price,Ridge,2026-10-29,CLOSE,,250.0,249.9933,250.0,-0.003,DOWN,,,,,,,,PENDING
-2026-10-29 23:30:38,KBANK,Next-Day,task2_next_day_direction,SVM,2026-10-29,CLOSE,,250.0,,,,DOWN,0.4837,,,,,,,PENDING
-2026-10-29 23:30:38,KBANK,Next-Day,task3_next_day_evenodd,RandomForest,2026-10-29,CLOSE,,250.0,,,,EVEN,0.5147,,,,,,,PENDING
+2026-10-29 23:30:37,ADVANC,Next-Day,task1_next_day_price,RandomForest,2026-10-29,CLOSE,2026-10-30,334.0,334.1074,334.0,0.032,UP,,339.0,1.497,UP,False,4.8926,5.0,RESOLVED
+2026-10-29 23:30:37,ADVANC,Next-Day,task2_next_day_direction,CatBoost,2026-10-29,CLOSE,2026-10-30,334.0,,,,DOWN,0.4795,339.0,1.497,UP,False,,,RESOLVED
+2026-10-29 23:30:37,ADVANC,Next-Day,task3_next_day_evenodd,RandomForest,2026-10-29,CLOSE,2026-10-30,334.0,,,,EVEN,0.5906,339.0,1.497,ODD,False,,,RESOLVED
+2026-10-29 23:30:38,KBANK,Next-Day,task1_next_day_price,Ridge,2026-10-29,CLOSE,2026-10-30,250.0,249.9933,250.0,-0.003,DOWN,,246.0,-1.6,DOWN,False,3.9933,4.0,RESOLVED
+2026-10-29 23:30:38,KBANK,Next-Day,task2_next_day_direction,SVM,2026-10-29,CLOSE,2026-10-30,250.0,,,,DOWN,0.4837,246.0,-1.6,DOWN,True,,,RESOLVED
+2026-10-29 23:30:38,KBANK,Next-Day,task3_next_day_evenodd,RandomForest,2026-10-29,CLOSE,2026-10-30,250.0,,,,EVEN,0.5147,246.0,-1.6,EVEN,True,,,RESOLVED
