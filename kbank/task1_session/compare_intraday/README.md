@@ -46,3 +46,26 @@ provenance, per-fold metrics, and outer-fold predictions. It evaluates only the
 pre-cutoff `W=12`, `h=1`, OHLC track. It does not train a fitted model or read
 test labels/metrics. Do not start a later model group until baseline results
 have been reviewed.
+
+## Classical ML evaluation
+
+The approved protocol specifies Ridge, Lasso, Random Forest, XGBoost, and
+RBF-SVR; it does not specify LightGBM. Install the pinned dependencies into the
+isolated training environment with:
+
+```powershell
+kbank\task1_session\.venv-train\Scripts\python.exe -m pip install -r kbank\task1_session\requirements-training.txt
+```
+
+Once the runtime estimate is confirmed to fit the six-hour limit, run the
+frozen six-config nested-CV primary track:
+
+```powershell
+kbank\task1_session\.venv-train\Scripts\python.exe -B kbank\task1_session\compare_intraday\run_classic_ml.py
+```
+
+This runner records exact installed package versions, hashes, selected inner
+configurations, seed-level and mean outer predictions, per-fold metrics, and
+unchanged-close/naive-zero-error rates in an exclusive `classic_ml_v1/` run
+directory. It refuses to overwrite an existing attempt or run if the source,
+protocol, configuration, or requirements hash differs.
