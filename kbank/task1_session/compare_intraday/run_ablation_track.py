@@ -316,7 +316,7 @@ def main() -> int:
     source_provenance = json.loads(
         (RUN_DIR / "provenance.json").read_text(encoding="utf-8")
     )
-    if source_hash != source_provenance["source_sha256_full_file"]:
+    if source_hash != source_provenance["source"]["source_sha256_full_file"]:
         raise ValueError("Source data hash differs from the frozen development run.")
     data = load_track(dataset_path, track)
     expected = fold_expectations(track)
