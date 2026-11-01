@@ -3,8 +3,8 @@
 This is a new, separate implementation for the approved next-5m-bar comparison.
 It does not modify the reviewed daily-endpoint experiment in `runtime/`.
 
-The current authorized stage is dataset creation, quality reporting, and
-leakage checks only. It must stop before any model is trained.
+Dataset creation, quality reporting, and leakage checks are complete. Training
+is authorized one model group at a time; stop and report after each group.
 
 ## Run
 
@@ -30,5 +30,19 @@ train-only scaler scope.
 
 `DATA_QUALITY_REPORT.md`, `data_quality.json`, `date_quality.csv`,
 `absent_session_timestamps.csv`, `fold_counts.csv`, `LEAKAGE_CHECKS.json`, and
-`provenance.json` document the generated artifacts. No model, test metric, or
-test-label report is produced in this stage.
+`provenance.json` document the generated artifacts.
+
+## Baseline evaluation
+
+After confirming the source hash, protocol, and primary-track counts, run the
+fixed baseline group:
+
+```powershell
+kbank\task1_session\.venv-train\Scripts\python.exe -B kbank\task1_session\compare_intraday\run_baselines.py
+```
+
+The runner writes an exclusive `baseline_v1/` subdirectory with training
+provenance, per-fold metrics, and outer-fold predictions. It evaluates only the
+pre-cutoff `W=12`, `h=1`, OHLC track. It does not train a fitted model or read
+test labels/metrics. Do not start a later model group until baseline results
+have been reviewed.
