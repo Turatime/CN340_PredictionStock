@@ -93,3 +93,19 @@ kbank\task1_session\.venv-train\Scripts\python.exe -B kbank\task1_session\compar
 The runner writes separate ANN and CNN per-fold reports, selected inner
 configurations, seed-level and mean outer predictions, and run provenance.
 It refuses to overwrite an existing neural run.
+
+## Predeclared ablations
+
+The approved exploratory tracks are run one at a time with the same outer/inner
+folds, embargo, six-config budgets, five ANN/CNN seeds, and train-only
+preprocessing. Each track writes to its own exclusive directory under
+`runs/compare_20261101_v1/ablations/` and does not read sealed-test labels.
+Finish and review one track before starting the next:
+
+```powershell
+kbank\task1_session\.venv-train\Scripts\python.exe -B kbank\task1_session\compare_intraday\run_ablation_track.py --track w24_h1_ohlc
+```
+
+The other predeclared track identifiers are `w12_h1_ohlcv` and
+`w12_h3_ohlc`. Do not launch another identifier until the current track's
+`ABLATION_RESULTS.md` and `provenance.json` have been reviewed.
