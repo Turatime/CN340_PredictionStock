@@ -195,11 +195,11 @@ def main() -> int:
     for fold, expected_counts in zip(folds, EXPECTED_FOLD_COUNTS):
         train_mask = np.isin(target_dates, fold["train_dates"])
         validation_mask = np.isin(target_dates, fold["validation_dates"])
-        embargo_mask = np.isin(target_dates, fold["embargo_dates"])
         actual_counts = (int(train_mask.sum()), int(validation_mask.sum()))
         if actual_counts != expected_counts:
             raise ValueError(f"Fold {fold['fold']} counts changed: {actual_counts!r}")
-        if embargo_mask.any() or np.any(train_mask & validation_mask):
+        embargo_mask = np.isin(target_dates, fold["embargo_dates"])
+        if np.any(train_mask & validation_mask) or np.any((train_mask | validation_mask) & embargo_mask):
             raise ValueError(f"Fold {fold['fold']} has overlapping or embargo samples.")
         if np.any(target_dates[validation_mask] >= CUTOFF):
             raise ValueError(f"Fold {fold['fold']} validation reaches the cutoff.")
