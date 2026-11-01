@@ -513,8 +513,12 @@ def main() -> int:
     if provenance is None:
         provenance = initial_provenance
     else:
-        for key in ("config", "dataset_sha256"):
-            if provenance.get(key) != initial_provenance[key]:
+        comparable_config = json.loads(json.dumps(initial_provenance["config"]))
+        for key, expected_value in (
+            ("config", comparable_config),
+            ("dataset_sha256", initial_provenance["dataset_sha256"]),
+        ):
+            if provenance.get(key) != expected_value:
                 raise ValueError(f"Existing provenance field {key!r} does not match.")
 
     provenance_path = output / "provenance.json"
