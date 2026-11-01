@@ -69,3 +69,27 @@ configurations, seed-level and mean outer predictions, per-fold metrics, and
 unchanged-close/naive-zero-error rates in an exclusive `classic_ml_v1/` run
 directory. It refuses to overwrite an existing attempt or run if the source,
 protocol, configuration, or requirements hash differs.
+
+Supplemental diagnostics on the completed classic run can be generated without
+refitting:
+
+```powershell
+kbank\task1_session\.venv-train\Scripts\python.exe -B kbank\task1_session\compare_intraday\analyze_classic_diagnostics.py
+```
+
+## ANN/CNN evaluation
+
+The recorded protocol amendment explains why RMSE and MAE/MASE can disagree
+when many prices are unchanged. Keep the approved primary `W=12`, `h=1`, OHLC
+track and six configurations per family. The nested runner uses five seeds and
+early-stops on inner validation price RMSE only; it selects a refit epoch count
+from the inner folds and never early-stops on outer validation.
+
+```powershell
+kbank\task1_session\.venv-train\Scripts\python.exe -m pip install -r kbank\task1_session\requirements-training.txt
+kbank\task1_session\.venv-train\Scripts\python.exe -B kbank\task1_session\compare_intraday\run_neural.py
+```
+
+The runner writes separate ANN and CNN per-fold reports, selected inner
+configurations, seed-level and mean outer predictions, and run provenance.
+It refuses to overwrite an existing neural run.

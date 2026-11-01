@@ -230,6 +230,14 @@ environment currently lacks scikit-learn and XGBoost.
 Score on predicted **price**, never scaled target:
 
 - Primary selection and decision metric: RMSE.
+- MAE, MAPE, and MASE remain required companion metrics; a lower RMSE does
+  not imply a lower MAE or uniformly smaller errors.
+- In the current primary validation folds, approximately 60% of target closes
+  equal `close[t]`. Naive therefore has exactly zero error on those rows, which
+  strongly benefits its MAE. RMSE gives greater weight to larger errors on the
+  remaining changed-price rows. This explains why models can have lower RMSE
+  but higher MAE/MASE than naive; report the trade-off without changing the
+  predeclared RMSE superiority gate or claiming universal improvement.
 - Report MAE, RMSE, MAPE, MASE, and their ratios to the naive values for every
   model and outer fold. MAPE is defined only for positive target prices.
 - MASE denominator is the fit-fold mean absolute one-step naive price change
@@ -237,7 +245,12 @@ Score on predicted **price**, never scaled target:
 - Secondary directional accuracy: sign of predicted versus actual
   `close[t+h] - close[t]`; report against 50% and a majority-direction
   baseline fitted from the corresponding fit partition. Ties are defined
-  consistently as non-up.
+  consistently as non-up. Also report directional accuracy restricted to
+  validation rows where actual close changed; an unchanged actual price is
+  excluded from this conditional metric.
+- Report the fraction of predictions whose absolute move from `close[t]` is
+  strictly less than one SET price tick. Apply the tick size for the observed
+  `close[t]` price tier.
 - Report all outer-fold values, five-seed mean ± standard deviation where
   applicable, and pooled outer out-of-fold predictions. Keep days as the
   uncertainty unit; overlapping bar windows are not independent samples.
@@ -259,6 +272,19 @@ Within each outer fold, choose each group's candidate using inner folds only.
 Use outer-fold predictions to compare groups; do not select a winning
 hyperparameter from outer scores. Freeze final per-group configurations from
 development-only nested CV before any test access.
+
+## 9. Recorded amendment
+
+- **2026-11-01 18:21:59 +07:00** — Clarified the interpretation of the
+  already predeclared RMSE decision gate because baseline/classical results show
+  a conflict between RMSE and MAE/MASE. Around 60% of validation closes are
+  unchanged, giving naive exact zero errors on those observations and a
+  structural advantage in MAE. RMSE remains the primary gate as approved;
+  companion metrics and unchanged-price/changed-price diagnostics must make
+  this trade-off explicit. Directional accuracy on changed-price rows and
+  predictions smaller than one price tick are supplementary diagnostics only.
+  This amendment does not change model grids, folds, seeds, or selection
+  criteria.
 
 ## 7. Freeze, test, and reporting (future phases only)
 

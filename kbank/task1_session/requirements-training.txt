@@ -3,3 +3,4 @@
 numpy==2.4.4
 scikit-learn==1.9.1
 xgboost==3.4.1
+torch==2.5.1+cpu
