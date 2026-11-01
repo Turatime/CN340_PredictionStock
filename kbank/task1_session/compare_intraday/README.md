@@ -109,3 +109,11 @@ kbank\task1_session\.venv-train\Scripts\python.exe -B kbank\task1_session\compar
 The other predeclared track identifiers are `w12_h1_ohlcv` and
 `w12_h3_ohlc`. Do not launch another identifier until the current track's
 `ABLATION_RESULTS.md` and `provenance.json` have been reviewed.
+
+An interrupted track may be continued only with `--resume`; the runner verifies
+the recorded source/data hashes and completed stage row counts before reusing
+artifacts, and refuses to overwrite partial stage files:
+
+```powershell
+kbank\task1_session\.venv-train\Scripts\python.exe -B kbank\task1_session\compare_intraday\run_ablation_track.py --track w12_h3_ohlc --resume
+```

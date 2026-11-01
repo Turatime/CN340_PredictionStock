@@ -293,6 +293,12 @@ development-only nested CV before any test access.
   model/configuration candidates; outer predictions are used only for scoring
   and paired group comparison. This records the analysis implementation and
   does not alter model tuning, folds, metrics, or superiority criteria.
+- **2026-11-02 03:17:35 +07:00** — For the exploratory `W=24, h=1, OHLC`
+  ablation only, ANN/CNN are omitted after the frozen ANN width-64 architecture
+  exceeded the 5,000-parameter cap (6,273 parameters). The user approved
+  classical-only reporting for this track. No neural config or parameter cap
+  was changed; all other ablation tracks retain their approved model groups and
+  tuning budgets.
 
 ## 7. Freeze, test, and reporting (future phases only)
 

@@ -54,6 +54,128 @@ def write_csv(path: Path, rows: list[dict]) -> None:
         writer.writerows(rows)
 
 
+def load_csv(path: Path) -> list[dict[str, str]]:
+    with path.open("r", encoding="utf-8-sig", newline="") as stream:
+        return list(csv.DictReader(stream))
+
+
+def load_numeric_rows(path: Path, integer_fields: set[str]) -> list[dict]:
+    rows = load_csv(path)
+    converted = []
+    for row in rows:
+        converted_row = {}
+        for key, value in row.items():
+            if key in {"model", "selected_config"}:
+                converted_row[key] = value
+            elif value == "":
+                converted_row[key] = value
+            elif key in integer_fields:
+                converted_row[key] = int(value)
+            else:
+                try:
+                    converted_row[key] = float(value)
+                except ValueError:
+                    converted_row[key] = value
+        converted.append(converted_row)
+    return converted
+
+
+def validate_baseline_artifacts(
+    directory: Path, expected: tuple[tuple[int, int], ...]
+) -> tuple[list[dict], list[dict]]:
+    metrics_path = directory / "fold_metrics.csv"
+    predictions_path = directory / "outer_predictions.csv"
+    if not metrics_path.is_file() or not predictions_path.is_file():
+        raise FileExistsError(
+            "Baseline output is incomplete; refusing to overwrite its partial artifacts."
+        )
+    metrics = load_numeric_rows(metrics_path, {"fold", "train_samples", "validation_samples"})
+    predictions = load_numeric_rows(predictions_path, {"fold"})
+    expected_models = {"naive_close", "drift", "moving_average_3"}
+    for fold, counts in enumerate(expected, start=1):
+        fold_metrics = [row for row in metrics if row["fold"] == fold]
+        if {row["model"] for row in fold_metrics} != expected_models:
+            raise ValueError(f"Existing baseline metrics do not validate for fold {fold}.")
+        if any(row["validation_samples"] != counts[1] for row in fold_metrics):
+            raise ValueError(f"Existing baseline validation count differs in fold {fold}.")
+        fold_predictions = [row for row in predictions if row["fold"] == fold]
+        if {row["model"] for row in fold_predictions} != expected_models:
+            raise ValueError(f"Existing baseline predictions do not validate for fold {fold}.")
+        if any(row["target_date"] >= CUTOFF for row in fold_predictions):
+            raise ValueError("Existing baseline predictions include sealed-test dates.")
+        expected_prediction_count = counts[1] * len(expected_models)
+        if len(fold_predictions) != expected_prediction_count:
+            raise ValueError(f"Existing baseline prediction count differs in fold {fold}.")
+    return metrics, predictions
+
+
+def validate_classic_artifacts(
+    directory: Path, expected: tuple[tuple[int, int], ...]
+) -> tuple[list[dict], list[dict], list[dict]]:
+    paths = (
+        directory / "fold_metrics.csv",
+        directory / "inner_selections.csv",
+        directory / "outer_predictions.csv",
+    )
+    if not all(path.is_file() for path in paths):
+        raise FileExistsError(
+            "Classic ML output is incomplete; refusing to overwrite its partial artifacts."
+        )
+    metrics = load_numeric_rows(
+        paths[0], {"fold", "train_samples", "validation_samples", "selected_config_index"}
+    )
+    selections = load_csv(paths[1])
+    predictions = load_numeric_rows(paths[2], {"fold"})
+    expected_models = set(classic.CONFIGS)
+    for fold, counts in enumerate(expected, start=1):
+        fold_metrics = [row for row in metrics if row["fold"] == fold]
+        fold_selections = [row for row in selections if int(row["outer_fold"]) == fold]
+        fold_predictions = [row for row in predictions if row["fold"] == fold]
+        if {row["model"] for row in fold_metrics} != expected_models:
+            raise ValueError(f"Existing classic metrics do not validate for fold {fold}.")
+        if {row["model"] for row in fold_selections} != expected_models:
+            raise ValueError(f"Existing classic selections do not validate for fold {fold}.")
+        if any(row["validation_samples"] != counts[1] for row in fold_metrics):
+            raise ValueError(f"Existing classic validation count differs in fold {fold}.")
+        if any(row["target_date"] >= CUTOFF for row in fold_predictions):
+            raise ValueError("Existing classic predictions include sealed-test dates.")
+        expected_count = counts[1] * sum(
+            len(classic.seed_list(model)) + 1 for model in expected_models
+        )
+        if len(fold_predictions) != expected_count:
+            raise ValueError(f"Existing classic prediction count differs in fold {fold}.")
+    return metrics, selections, predictions
+
+
+def validate_neural_artifacts(
+    directory: Path, family: str, expected: tuple[tuple[int, int], ...]
+) -> tuple[list[dict], list[dict], list[dict]]:
+    paths = (
+        directory / f"{family}_fold_metrics.csv",
+        directory / f"{family}_inner_selections.csv",
+        directory / f"{family}_outer_predictions.csv",
+    )
+    if not all(path.is_file() for path in paths):
+        raise FileExistsError(
+            f"{family} output is incomplete; refusing to overwrite partial artifacts."
+        )
+    metrics = load_numeric_rows(paths[0], {"fold", "train_samples", "validation_samples"})
+    selections = load_csv(paths[1])
+    predictions = load_numeric_rows(paths[2], {"fold"})
+    if len(metrics) != 5 or {int(row["outer_fold"]) for row in selections} != {1, 2, 3, 4, 5}:
+        raise ValueError(f"Existing {family} metrics/selections are incomplete.")
+    for fold, counts in enumerate(expected, start=1):
+        row = next(item for item in metrics if item["fold"] == fold)
+        if row["validation_samples"] != counts[1]:
+            raise ValueError(f"Existing {family} validation count differs in fold {fold}.")
+        fold_predictions = [item for item in predictions if item["fold"] == fold]
+        if any(item["target_date"] >= CUTOFF for item in fold_predictions):
+            raise ValueError(f"Existing {family} predictions include sealed-test dates.")
+        if len(fold_predictions) != counts[1] * (len(SEEDS) + 1):
+            raise ValueError(f"Existing {family} prediction count differs in fold {fold}.")
+    return metrics, selections, predictions
+
+
 def fold_expectations(track: str) -> tuple[tuple[int, int], ...]:
     path = RUN_DIR / "fold_counts.csv"
     expected = {}
@@ -302,12 +424,17 @@ def write_report(track: str, output: Path, baseline: list[dict],
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--track", choices=TRACKS, required=True)
+    parser.add_argument(
+        "--resume",
+        action="store_true",
+        help="Resume an existing incomplete track after validating completed stage artifacts.",
+    )
     args = parser.parse_args()
     track = args.track
     window, horizon, feature_set = TRACKS[track]
     dataset_path = RUN_DIR / f"{track}.npz"
     output = RUN_DIR / "ablations" / track
-    if output.exists():
+    if output.exists() and not args.resume:
         raise FileExistsError(f"Refusing to overwrite ablation output: {output}")
     if not dataset_path.is_file() or not SNAPSHOT.is_file():
         raise FileNotFoundError(f"Missing frozen dataset or snapshot for {track}.")
@@ -324,12 +451,33 @@ def main() -> int:
     if len(folds) != 5:
         raise ValueError("Expected five predeclared outer folds.")
 
-    output.mkdir(parents=True, exist_ok=False)
+    if output.exists():
+        provenance_path = output / "provenance.json"
+        if not provenance_path.is_file():
+            raise ValueError("Existing ablation directory lacks provenance; refusing resume.")
+        provenance = json.loads(provenance_path.read_text(encoding="utf-8"))
+        if provenance.get("status") != "started" or provenance.get("track") != track:
+            raise ValueError("Only a matching, incomplete ablation can be resumed.")
+        if provenance.get("dataset_sha256") != sha256_file(dataset_path):
+            raise ValueError("Existing ablation dataset hash differs; refusing resume.")
+        if provenance.get("source_sha256") != source_hash:
+            raise ValueError("Existing ablation source hash differs; refusing resume.")
+        provenance["resume_commit"] = subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=TASK_DIR.parents[1], text=True
+        ).strip()
+        provenance["resume_runner_sha256"] = sha256_file(Path(__file__))
+        provenance["protocol_sha256_at_start"] = provenance.get("protocol_sha256")
+        provenance["protocol_sha256"] = sha256_file(
+            Path(__file__).with_name("PROTOCOL.md")
+        )
+    else:
+        output.mkdir(parents=True, exist_ok=False)
+        provenance = None
     baseline_dir = output / "baseline"
     classic_dir = output / "classic_ml"
     neural_dir = output / "neural"
     for path in (baseline_dir, classic_dir, neural_dir):
-        path.mkdir()
+        path.mkdir(exist_ok=True)
     config = {
         "track": track,
         "window": window,
@@ -343,7 +491,7 @@ def main() -> int:
         "seeds": SEEDS,
         "cutoff_exclusive": CUTOFF,
     }
-    provenance = {
+    initial_provenance = {
         "status": "started",
         "track": track,
         "config": config,
@@ -362,20 +510,43 @@ def main() -> int:
         "platform": platform.platform(),
         "test_labels_or_metrics_read": False,
     }
-    (output / "provenance.json").write_text(
-        json.dumps(provenance, indent=2, sort_keys=True) + "\n", encoding="utf-8"
-    )
+    if provenance is None:
+        provenance = initial_provenance
+    else:
+        for key in ("config", "dataset_sha256"):
+            if provenance.get(key) != initial_provenance[key]:
+                raise ValueError(f"Existing provenance field {key!r} does not match.")
 
-    baseline_metrics, baseline_predictions = build_baselines(data, folds, expected)
-    write_csv(baseline_dir / "fold_metrics.csv", baseline_metrics)
-    write_csv(baseline_dir / "outer_predictions.csv", baseline_predictions)
+    provenance_path = output / "provenance.json"
+    provenance_path.write_text(json.dumps(provenance, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
-    classic_metrics, classic_selections, classic_predictions = build_classic(
-        data, folds, expected, baseline_metrics
+    if (baseline_dir / "fold_metrics.csv").exists() or (baseline_dir / "outer_predictions.csv").exists():
+        baseline_metrics, baseline_predictions = validate_baseline_artifacts(
+            baseline_dir, expected
+        )
+    else:
+        baseline_metrics, baseline_predictions = build_baselines(data, folds, expected)
+        write_csv(baseline_dir / "fold_metrics.csv", baseline_metrics)
+        write_csv(baseline_dir / "outer_predictions.csv", baseline_predictions)
+
+    classic_paths = (
+        classic_dir / "fold_metrics.csv",
+        classic_dir / "inner_selections.csv",
+        classic_dir / "outer_predictions.csv",
     )
-    write_csv(classic_dir / "fold_metrics.csv", classic_metrics)
-    write_csv(classic_dir / "inner_selections.csv", classic_selections)
-    write_csv(classic_dir / "outer_predictions.csv", classic_predictions)
+    if any(path.exists() for path in classic_paths):
+        if not all(path.exists() for path in classic_paths):
+            raise FileExistsError("Classic ML output is partial; manual review is required.")
+        classic_metrics, classic_selections, classic_predictions = validate_classic_artifacts(
+            classic_dir, expected
+        )
+    else:
+        classic_metrics, classic_selections, classic_predictions = build_classic(
+            data, folds, expected, baseline_metrics
+        )
+        write_csv(classic_dir / "fold_metrics.csv", classic_metrics)
+        write_csv(classic_dir / "inner_selections.csv", classic_selections)
+        write_csv(classic_dir / "outer_predictions.csv", classic_predictions)
 
     baseline_by_fold = {
         (int(row["fold"]), row["model"]): row for row in baseline_metrics
@@ -389,6 +560,19 @@ def main() -> int:
     neural.EXPECTED_FOLD_COUNTS = expected
     neural_rows = {}
     for family in ("ann", "cnn"):
+        family_paths = (
+            neural_dir / f"{family}_fold_metrics.csv",
+            neural_dir / f"{family}_inner_selections.csv",
+            neural_dir / f"{family}_outer_predictions.csv",
+        )
+        if any(path.exists() for path in family_paths):
+            if not all(path.exists() for path in family_paths):
+                raise FileExistsError(f"{family} output is partial; manual review is required.")
+            family_metrics, selections, predictions = validate_neural_artifacts(
+                neural_dir, family, expected
+            )
+            neural_rows[family] = family_metrics
+            continue
         family_metrics, selections, predictions = neural.run_family(
             family,
             data["X"].astype(np.float32),
@@ -417,6 +601,11 @@ def main() -> int:
         "source_sha256_after_run": final_source_hash,
         "source_unchanged_during_run": True,
         "test_labels_or_metrics_read": False,
+        "result_files_sha256": {
+            str(path.relative_to(output)): sha256_file(path)
+            for path in output.rglob("*")
+            if path.is_file() and path.name != "provenance.json"
+        },
     })
     (output / "provenance.json").write_text(
         json.dumps(provenance, indent=2, sort_keys=True) + "\n", encoding="utf-8"
