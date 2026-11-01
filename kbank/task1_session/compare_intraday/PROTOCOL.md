@@ -285,6 +285,14 @@ development-only nested CV before any test access.
   predictions smaller than one price tick are supplementary diagnostics only.
   This amendment does not change model grids, folds, seeds, or selection
   criteria.
+- **2026-11-01 22:24:21 +07:00** — Clarified the planned Holm families for the
+  final primary-track analysis: omit the degenerate MA3-versus-MA3
+  self-comparison, while retaining every non-self model-versus-naive and
+  model-versus-MA3 contrast. The Classic representative for each outer fold is
+  selected solely by the lowest mean inner-validation RMSE across its fixed
+  model/configuration candidates; outer predictions are used only for scoring
+  and paired group comparison. This records the analysis implementation and
+  does not alter model tuning, folds, metrics, or superiority criteria.
 
 ## 7. Freeze, test, and reporting (future phases only)
 
