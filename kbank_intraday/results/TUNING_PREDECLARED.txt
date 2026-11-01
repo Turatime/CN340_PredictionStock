@@ -1,0 +1,4 @@
+declared UTC: 2026-11-01 06:22:35
+tune_wfv.py sha256: 50efc0a948cee50616edbc60a796d5b91e32d4530bef8f11fd26a8eb8d5fe3bc
+{"logreg": [{"C": 0.5}, {"C": 0.05}, {"C": 0.2}, {"C": 2.0}], "ann": [{"hidden": 8, "alpha": 0.1}, {"hidden": 8, "alpha": 1.0}, {"hidden": 4, "alpha": 0.1}, {"hidden": 4, "alpha": 1.0}, {"hidden": 16, "alpha": 0.1}, {"hidden": 16, "alpha": 1.0}], "cnn": [{"filters": 8, "epochs": 60}, {"filters": 8, "epochs": 30}, {"filters": 4, "epochs": 60}, {"filters": 4, "epochs": 30}, {"filters": 16, "epochs": 60}, {"filters": 16, "epochs": 30}]}
+criterion: inner-val balanced accuracy, val_frac 0.3
