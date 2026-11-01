@@ -75,6 +75,19 @@ def calculate_metrics(
     }
 
 
+def moving_average_3_price(
+    features: np.ndarray,
+    base_close: np.ndarray,
+    close_channel: int,
+) -> np.ndarray:
+    if features.ndim != 3 or base_close.ndim != 1 or len(features) != len(base_close):
+        raise ValueError("Moving-average inputs have incompatible shapes.")
+    if features.shape[1] < 3 or not 0 <= close_channel < features.shape[2]:
+        raise ValueError("Moving-average window or close channel is invalid.")
+    mean_relative_close = np.mean(features[:, -3:, close_channel], axis=1)
+    return base_close * (1.0 + mean_relative_close)
+
+
 def read_fold_mase_scale(train_dates: set[str]) -> float:
     by_session: dict[tuple[str, str], list[tuple[datetime, float]]] = defaultdict(list)
     with SNAPSHOT.open("r", encoding="utf-8-sig", newline="") as stream:
@@ -218,7 +231,9 @@ def main() -> int:
         forecasts = {
             "naive_close": val_base.copy(),
             "drift": val_base * np.exp(mean_log_return),
-            "moving_average_3": np.mean(val_features[:, -3:, channels.index("close")], axis=1),
+            "moving_average_3": moving_average_3_price(
+                val_features, val_base, channels.index("close")
+            ),
         }
         majority_predictions = val_base + (1.0 if majority_is_up else -1.0)
         majority_accuracy = float(np.mean((val_actual > val_base) == (majority_predictions > val_base)))

@@ -2,7 +2,7 @@ import unittest
 
 import numpy as np
 
-from run_baselines import calculate_metrics
+from run_baselines import calculate_metrics, moving_average_3_price
 
 
 class BaselineMetricTests(unittest.TestCase):
@@ -27,6 +27,15 @@ class BaselineMetricTests(unittest.TestCase):
                 np.array([1.0]),
                 mase_scale=0.0,
             )
+
+    def test_moving_average_reconstructs_price_from_relative_features(self):
+        features = np.zeros((2, 12, 4))
+        features[:, -3:, 3] = [[0.01, 0.0, -0.01], [0.02, 0.03, 0.01]]
+        base_close = np.array([100.0, 200.0])
+
+        forecast = moving_average_3_price(features, base_close, close_channel=3)
+
+        np.testing.assert_allclose(forecast, [100.0, 204.0])
 
 
 if __name__ == "__main__":
