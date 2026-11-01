@@ -1,0 +1,293 @@
+# KBANK Task 1: fair comparison of classic ML, ANN, CNN and naive
+
+**Status: PROPOSED — waiting for user approval.** This document specifies a new
+bar-level prediction experiment. It does not change the reviewed runtime, run
+training, open test labels, or authorize test evaluation.
+
+## 1. Phase 0: current state
+
+### Existing experiment
+
+The reviewed v1/v2 experiment is a **daily session-endpoint** task, not a
+next-5-minute-bar task:
+
+- Morning predicts the next trading day's morning endpoint from the previous
+  day's feed close. Afternoon predicts one of two separate feed-based afternoon
+  endpoints from the morning close. The afternoon alternatives are not treated
+  as interchangeable or as verified official closes.
+- Inputs are fixed P/M blocks from the previous close and, for afternoon, the
+  current morning. The shared input contract contains observed-only OHLCV block
+  summaries, masks, and calendar features; the CNN additionally receives the
+  corresponding masked sequence.
+- Its split boundaries are train before 2026-10-12, validation
+  `[2026-10-12, 2026-10-21)`, and sealed test from 2026-10-21 onward. The
+  development builder filters dates at the test cutoff before numeric OHLCV
+  conversion and has no test loader.
+- The previous 5m full-history cohort had 71 eligible training days and 5
+  validation days for morning; afternoon had 70 and 5. Its expanding folds
+  were 32 fit days / 10 validation days and 50 / 10. These are one target row
+  per eligible day, so the fold sizes were respectively 32/10 and 50/10 rows,
+  not intraday bar counts.
+- Its neural gate retains naive unless the candidate beats naive on ensemble
+  validation RMSE, all three seeds beat naive, and both chronological
+  validation halves improve. All three are still required; v2 did not promote a
+  neural model.
+
+The current branch also contains the later Premium 5m data snapshot. Its
+development-only portion in `data/KBANK_5m.csv`, read only up to the existing
+cutoff, has **19,944 bars across 317 observed dates**, from 2025-06-30 through
+2026-10-20. The old v1/v2 findings describe the earlier 5,165-bar / 82-date
+snapshot; they must not be presented as results on this expanded dataset. The
+v2 provenance records source-code hashes and explicitly says test was not
+opened, but does not record a hash for this later data snapshot. A new run must
+record a development-only data hash and the frozen input/config hashes.
+
+The current strict contiguous-window candidate counts are below. Each sample
+uses only real, consecutive 5m bars within one continuous session; no missing
+bar or label is synthesized. Counts are examples, not independent observations.
+
+| Window W | Horizon h | Pre-cutoff samples |
+|---:|---:|---:|
+| 6 | 1 | 15,686 |
+| 6 | 3 | 14,386 |
+| 6 | 6 | 12,458 |
+| 12 | 1 | 11,821 |
+| 12 | 3 | 10,549 |
+| 12 | 6 | 8,653 |
+| 24 | 1 | 4,289 |
+| 24 | 3 | 3,057 |
+| 24 | 6 | 1,219 |
+
+These are raw eligible windows over all dates before cutoff, before allocating
+outer folds. The data still has source/calendar/arrival-time limitations in
+`common/DATA_CONTRACT.md`. The ignored 8-row
+`data/KBANK_1m_archive.csv` is only a format example and adds no observations.
+1m remains a pipeline smoke check only.
+
+### Reuse and new work
+
+Reuse where appropriate: the cutoff and test firewall, chronological dates,
+strict timestamp/session checks, no-imputation rule, train-only preprocessing,
+fixed random seeds, naive baseline, artifacts/provenance discipline, and the
+existing CPU PyTorch environment. Review the old builder and reports as
+historical context, not as the new target builder.
+
+Build only in this new comparison area: next-bar target/window construction,
+bar-level features shared across model families, nested walk-forward folds and
+purging, classical-model adapters, comparable tuning, bar-level metrics,
+day-block uncertainty estimates, automated leakage tests, and a new run
+manifest. Do not edit the existing reviewed runtime or reuse its daily
+endpoint labels as next-bar labels.
+
+## 2. Scope and data firewall
+
+- Primary source: `data/KBANK_5m.csv`; timezone `Asia/Bangkok`; preserve source
+  timestamps and rows. No 1m/5m stacking or cross-frequency input.
+- The cutoff is immutable: `target timestamp < 2026-10-21` is development data;
+  timestamps at or after 2026-10-21 are sealed test data.
+- The development reader must stop at the cutoff before numeric conversion.
+  No test metrics, labels, model selection, normalization, CV, early stopping,
+  or plots using test values before freeze.
+- Do not infer missing bars, fill OHLCV, fabricate targets, silently pick a
+  conflicting value, or cross a lunch/overnight/session boundary.
+- A candidate is admitted only if its complete input window and all bars
+  through the target horizon are present at exact 5-minute spacing in the same
+  continuous session. Missing/non-grid timestamps invalidate the affected
+  windows. Record exclusions and coverage; do not impute.
+- The feed's split-adjustment and bar timestamp semantics remain provenance
+  limitations. Record the data source, file format, development-only SHA-256,
+  row/date counts, code/config hashes, package versions, and all exclusions in
+  each new run.
+
+## 3. Prediction unit, target, and common input
+
+One sample is a forecast origin at bar `t`. The input is the previous `W`
+observed 5m bars **including bar t**; the target is the observed close at bar
+`t+h`, where all intervening bars exist and remain in the same continuous
+session. Do not create a sample whose input or target crosses a session gap.
+
+Every fitted model learns the same relative target:
+
+`y = log(close[t+h] / close[t])`
+
+Convert every model output back to price before scoring:
+
+`predicted_close[t+h] = close[t] * exp(predicted_y)`
+
+All comparisons for a given `(W, h, feature set, fold)` use exactly the same
+sample origins, labels, windows, and target prices. CNN receives the common
+`[W, channels]` sequence. Classical models and MLP receive a deterministic
+flattening of that same sequence; flattening may change representation, not
+the information or sample.
+
+**Primary track:** `W=12` (60 minutes), `h=1` (one 5m bar), price-only OHLC
+channels. Use each bar's OHLC relative to `close[t]` as
+`value / close[t] - 1`; the per-window transform uses no fitted statistics.
+
+**Predeclared one-factor-at-a-time ablations** (not a full Cartesian search):
+
+1. Window: `W=6` and `W=24`, holding `h=1` and price-only OHLC fixed.
+2. Features: at `W=12, h=1`, compare price-only OHLC with OHLCV plus fixed,
+   causal within-window features. The augmented channels are `log1p(volume)`,
+   `(high-low)/close[t]`, cumulative log return from the first close in the
+   window, and trailing-three-bar realized volatility (using only available
+   within-window returns; zero when fewer than two closes are available).
+3. Horizon: `h=3` and `h=6`, holding `W=12` and price-only OHLC fixed.
+
+Fit all learned feature/scaler statistics on the current fit partition only.
+For OHLCV features, transform volume with `log1p` before fitting its scaler.
+Fit one mean/std per channel over the training windows and all their time
+positions; apply this same channel scaler before giving the sequence to CNN or
+flattening it for the other models. Fit a separate target mean/std on training
+log returns only. Persist all fit timestamps and scaler values. Use the same
+feature definitions and train rows for every model in a track.
+
+## 4. Folds, embargo, and counts
+
+Use five chronological **outer** folds. Each validation fold is the next 20
+observed dates, working backwards from the last pre-cutoff date. Before each
+validation block, exclude the immediately preceding complete observed trading
+date from fitting as an embargo. A full date is longer than the maximum
+`W+h = 24+6 = 30` five-minute slots; apply this same, conservative date-level
+gap to every model, window, and horizon. Within a date, windows remain strictly
+session-bounded. Do not use any date at or after cutoff.
+
+The proposed outer date blocks and exact primary-track sample counts from the
+current pre-cutoff snapshot are:
+
+| Fold | Fit dates (after embargo) | Embargo date | Validation dates | Fit samples W12/h1 | Validation samples W12/h1 |
+|---:|---|---|---|---:|---:|
+| 1 | 2025-06-30–2026-05-21 (216 dates) | 2026-05-22 | 2026-05-25–2026-06-23 (20) | 8,026 | 760 |
+| 2 | 2025-06-30–2026-06-22 (236 dates) | 2026-06-23 | 2026-06-24–2026-07-21 (20) | 8,786 | 759 |
+| 3 | 2025-06-30–2026-07-20 (256 dates) | 2026-07-21 | 2026-07-22–2026-08-21 (20) | 9,545 | 760 |
+| 4 | 2025-06-30–2026-08-20 (276 dates) | 2026-08-21 | 2026-08-24–2026-09-18 (20) | 10,305 | 744 |
+| 5 | 2025-06-30–2026-09-17 (296 dates) | 2026-09-18 | 2026-09-21–2026-10-20 (20) | 11,053 | 734 |
+
+For the primary `W=12` track, validation counts per fold are `760, 759, 760,
+744, 734` for h=1; `680, 679, 680, 664, 652` for h=3; and `560, 559, 560,
+544, 533` for h=6. The totals and fold counts exclude 16:30/16:35 feed bars,
+which were included in an earlier rough count but are outside the continuous
+session windows. Different windows/horizons use the same date folds but
+different valid sample counts. Recompute and assert all counts from the frozen
+development snapshot before fitting; stop if they do not match or if source
+rows/configuration differ.
+
+Hyperparameter selection must be nested inside each outer fit partition:
+three expanding inner folds, each with a 20-date validation block and the same
+one-date embargo, ending at that outer fit partition's latest dates. Inner-fold
+validation selects hyperparameters/early-stopping epochs; the outer validation
+block is used only for the out-of-fold comparison. For ANN/CNN, stop on the
+inner validation fold; select epochs there, then refit on the complete outer
+fit partition using that epoch count. Outer labels must never set epochs.
+
+## 5. Models and equal tuning budget
+
+Baselines (fixed, no tuning):
+
+- Naive: `predicted_close = close[t]`.
+- Drift: fit the mean same-session 5m log return on the current fit partition,
+  then forecast `close[t] * exp(h * mean_return)`.
+- Simple moving average: mean of the last three observed closes in the input
+  window; no cross-session values.
+
+Fitted regressors:
+
+- Classic ML: Ridge, Lasso, Random Forest, XGBoost, and RBF-SVR.
+- ANN: small MLP on the flattened common input.
+- CNN: small 1D-CNN on the sequence-shaped common input.
+
+Each fitted regressor receives exactly six configurations per track, evaluated
+on the same three inner folds. Neural configurations use five fixed seeds
+`0..4` per fold/configuration; stochastic classic models use the same five
+seeds, and deterministic models report identical repeated runs as such (do not
+present duplicates as independent evidence). Report seed-level and five-seed
+mean predictions. Baselines receive no search budget.
+
+Proposed six-point grids, to be frozen exactly before implementation:
+
+| Model | Six configurations |
+|---|---|
+| Ridge | `alpha ∈ {1e-4, 1e-3, 1e-2, 0.1, 1, 10}` |
+| Lasso | same six alpha values |
+| Random Forest | `n_estimators=200`; `(max_depth, min_samples_leaf)` = `(3,5)`, `(3,20)`, `(5,5)`, `(5,20)`, `(8,5)`, `(8,20)` |
+| XGBoost | `(depth, learning_rate, estimators)` = `(2,.03,100)`, `(2,.03,300)`, `(2,.1,100)`, `(3,.03,100)`, `(3,.1,100)`, `(3,.1,300)` |
+| RBF-SVR | six combinations `C ∈ {0.1,1,10}` × `epsilon ∈ {0.001,0.01}`; `gamma=scale` |
+| MLP | `(hidden width, dropout, weight decay)` = `(16,0,1e-4)`, `(16,.1,1e-3)`, `(32,0,1e-3)`, `(32,.1,1e-4)`, `(64,0,1e-4)`, `(64,.1,1e-3)`; one hidden layer, ReLU, parameter cap 5,000 |
+| 1D-CNN | `(channels, kernel, dropout, weight decay)` = `(8,3,0,1e-4)`, `(8,5,.1,1e-3)`, `(8,3,.1,1e-3)`, `(16,3,0,1e-3)`, `(16,5,.1,1e-4)`, `(16,5,0,1e-3)`; two Conv1D/ReLU blocks, parameter cap 5,000 |
+
+Use the same primary inner-selection objective (price RMSE) and same fixed
+search budget for every fitted model. For MLP/CNN, use Adam with learning rate
+`1e-3`, batch size `256`, normalized-log-return MSE, at most 100 epochs and
+patience 10 on the inner validation fold; these are fixed across all neural
+trials. The six XGBoost tuples, preprocessing, optimizer, batch size, epoch
+limit, and software versions are locked in the run config before any fit. Use
+no test-informed search-space changes. Add required ML libraries only in a new
+isolated requirements file after protocol approval; the existing training
+environment currently lacks scikit-learn and XGBoost.
+
+## 6. Metrics, aggregation, and decision rule
+
+Score on predicted **price**, never scaled target:
+
+- Primary selection and decision metric: RMSE.
+- Report MAE, RMSE, MAPE, MASE, and their ratios to the naive values for every
+  model and outer fold. MAPE is defined only for positive target prices.
+- MASE denominator is the fit-fold mean absolute one-step naive price change
+  between adjacent real 5m bars in the same session; fit-fold values only.
+- Secondary directional accuracy: sign of predicted versus actual
+  `close[t+h] - close[t]`; report against 50% and a majority-direction
+  baseline fitted from the corresponding fit partition. Ties are defined
+  consistently as non-up.
+- Report all outer-fold values, five-seed mean ± standard deviation where
+  applicable, and pooled outer out-of-fold predictions. Keep days as the
+  uncertainty unit; overlapping bar windows are not independent samples.
+
+For inferential comparisons, use paired moving-block bootstrap over complete
+trading dates (block length five dates, 10,000 resamples) on pooled outer-fold
+out-of-fold predictions. Report 95% confidence intervals for RMSE and MAE
+differences versus naive and between the selected ML/ANN/CNN group predictions.
+Apply Holm correction to the predeclared primary-track superiority tests.
+The primary track is confirmatory within development only; ablations are
+exploratory. A model/group is called better than naive only if it has lower
+pooled outer OOF RMSE, wins at least four of five outer folds, and its
+Holm-adjusted paired 95% CI for RMSE difference versus naive is wholly below
+zero. Otherwise report that superiority was not established and retain naive
+as the default. Do not infer significance from the number of overlapping
+five-minute windows.
+
+Within each outer fold, choose each group's candidate using inner folds only.
+Use outer-fold predictions to compare groups; do not select a winning
+hyperparameter from outer scores. Freeze final per-group configurations from
+development-only nested CV before any test access.
+
+## 7. Freeze, test, and reporting (future phases only)
+
+After protocol approval and implementation, complete leakage checks and
+development-only nested CV. Before opening the sealed test once, persist the
+selected configs, feature definitions, seeds, fold/purge rules, source and
+development-only data hashes, dependency versions, and code commit/tag. No
+post-test tuning or re-selection is allowed.
+
+At the later, explicitly authorized test phase, score the frozen models once
+and report metrics with appropriately wide day-block confidence intervals.
+Report the single-stock, short-history, data-vendor, no-trade-bar, and small
+number-of-test-days limitations. Keep 1m to a short pipeline smoke test, not a
+model-ranking experiment. Do not compare the old daily endpoint results as if
+they were the same next-bar target.
+
+## 8. Approval questions
+
+Please approve or request changes to these proposed choices before
+implementation:
+
+1. Primary `W=12`, OHLC-only, `h=1`, with one-factor ablations `W={6,24}`,
+   OHLC versus OHLCV+indicators, and `h={3,6}`.
+2. Five outer folds of 20 dates, three nested inner folds of 20 dates, and a
+   one-complete-date embargo for all tracks.
+3. Six tuned configurations per fitted algorithm, five seeds for ANN/CNN and
+   stochastic classic models, with the specified RMSE-based gate and
+   day-block bootstrap.
+4. XGBoost and RBF-SVR as the selected classic boosting/kernel families, with
+   their dependencies isolated from the existing runtime.
+
+**No model has been trained under this proposal.**
