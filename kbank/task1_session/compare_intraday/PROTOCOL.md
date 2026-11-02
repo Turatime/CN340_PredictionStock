@@ -299,6 +299,23 @@ development-only nested CV before any test access.
   classical-only reporting for this track. No neural config or parameter cap
   was changed; all other ablation tracks retain their approved model groups and
   tuning budgets.
+- **2026-11-02 18:44:07 +07:00** — For the one-time sealed evaluation of the
+  primary `W=12, h=1, OHLC` track only, the paired non-circular day-block
+  bootstrap uses two-date blocks instead of the five-date development-analysis
+  blocks. The sealed test has only five target dates, so five-date blocks would
+  make every resample the same five-date set and yield a degenerate interval.
+  Two-date blocks are sampled from the four available contiguous starts, with
+  blocks concatenated and truncated to five dates. This test-only amendment
+  does not alter development folds, model selection, training configurations,
+  or the sealed-test firewall. The resulting intervals remain highly
+  uncertain because they are based on only five dates. Models are frozen from
+  the last completed outer fold's inner-validation selections, then refit on
+  all pre-cutoff development samples. The freeze manifest and runner must be
+  committed/tagged before opening test labels; test evaluation requires a
+  separate explicit user approval and may run only once. A timestamp-only
+  inventory found 315 raw rows on five target dates, of which 310 fall in the
+  continuous-session slots and 190 form eligible W12/h1 windows; no test OHLCV
+  values or labels were read for this inventory.
 
 ## 7. Freeze, test, and reporting (future phases only)
 

@@ -1,0 +1,133 @@
+{
+  "status": "frozen_not_run",
+  "track": "w12_h1_ohlc",
+  "cutoff_exclusive": "2026-10-21",
+  "protocol_sha256": "43423689d8daaa5a8041919ec6020db1644beff6ac140b6c287842f2705a874f",
+  "development_source_sha256": "5308e4b9f598a194de65198cde33d15e4833b6a893d12ba66203dafa41c1e1e8",
+  "development_source_rows_before_cutoff": 19944,
+  "development_snapshot_sha256": "d75647974a2f174412c8bb932b05d3497e8523f4d1f3738138a70592665f16de",
+  "development_track_sha256": "652b1a52b384029a31978008ce6b5154cbd8ddf93328441725ea38aa86ba961e",
+  "requirements_training_sha256": "1a35e44f001a14c158e49ed6783a16a008cdc48b52e1a2464c4bec49f78de430",
+  "training_environment": {
+    "numpy": "2.4.4",
+    "scikit-learn": "1.9.1",
+    "scipy": "1.18.1",
+    "torch": "2.5.1+cpu",
+    "xgboost": "3.4.1"
+  },
+  "selection_source": {
+    "outer_fold": 5,
+    "rule": "Use the selected configuration and epoch count from the last completed outer fold's inner-validation selection only; do not select using outer validation or sealed-test results.",
+    "classic_selections_sha256": "de12f6d8e71c218112a8cce4a2cae434e7a5facc5cd075479cc333daa7cd285c",
+    "ann_selections_sha256": "61025ddcc6154bf076c3c19553ccfd49c45392ec0357369f1b06a40867eed7fc",
+    "cnn_selections_sha256": "980f225e8d796ea116c1f18cbd3b1441fb28416716b96d836807ce04ac6189b4"
+  },
+  "models": [
+    {
+      "name": "naive_close",
+      "family": "baseline",
+      "config": {
+        "prediction": "close_t"
+      }
+    },
+    {
+      "name": "moving_average_3",
+      "family": "baseline",
+      "config": {
+        "prediction": "mean_of_last_3_observed_closes_in_window"
+      }
+    },
+    {
+      "name": "ridge",
+      "family": "classic_ml",
+      "selected_outer_fold": 5,
+      "selected_config_index": 5,
+      "inner_validation_mean_rmse": 0.5693604996717571,
+      "config": {
+        "alpha": 10
+      },
+      "random_seed": 0
+    },
+    {
+      "name": "ann",
+      "family": "ann",
+      "selected_outer_fold": 5,
+      "selected_config_index": 5,
+      "inner_validation_mean_rmse": 0.5669055453398691,
+      "config": {
+        "dropout": 0.1,
+        "hidden_width": 64,
+        "weight_decay": 0.001
+      },
+      "refit_epochs": 18,
+      "seeds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "name": "cnn",
+      "family": "cnn",
+      "selected_outer_fold": 5,
+      "selected_config_index": 4,
+      "inner_validation_mean_rmse": 0.5752432056671292,
+      "config": {
+        "channels": 16,
+        "dropout": 0.1,
+        "kernel": 5,
+        "weight_decay": 0.0001
+      },
+      "refit_epochs": 79,
+      "seeds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    }
+  ],
+  "test_timestamp_only_inventory": {
+    "target_dates": [
+      "2026-10-21",
+      "2026-10-22",
+      "2026-10-26",
+      "2026-10-27",
+      "2026-10-28"
+    ],
+    "date_count": 5,
+    "raw_rows": 315,
+    "continuous_session_rows": 310,
+    "outside_continuous_session_rows": 5,
+    "eligible_w12_h1_samples": 190,
+    "ohlcv_values_read": false
+  },
+  "evaluation": {
+    "fit_scope": "All eligible development samples with target date before 2026-10-21",
+    "test_evaluations_allowed": 1,
+    "required_gate": "Explicit user approval after this freeze manifest, runner, and protocol amendment are committed/tagged; runner also verifies the specified freeze commit and a clean worktree.",
+    "metrics": [
+      "RMSE",
+      "MAE",
+      "RMSE ratio to naive_close",
+      "MAE ratio to naive_close",
+      "RMSE ratio to moving_average_3",
+      "MAE ratio to moving_average_3"
+    ],
+    "bootstrap": {
+      "unit": "complete target dates",
+      "block_type": "paired non-circular contiguous day blocks",
+      "block_days": 2,
+      "test_dates": 5,
+      "resamples": 10000,
+      "seed": 271828,
+      "ci_level": 0.95,
+      "report": "Intervals for model RMSE/MAE and paired RMSE/MAE differences and ratios versus naive_close and moving_average_3",
+      "limitation": "Only five test dates; intervals are unstable and uncertainty is substantial."
+    },
+    "test_labels_or_metrics_read": false
+  }
+}
