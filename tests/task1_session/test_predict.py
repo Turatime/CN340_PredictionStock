@@ -54,3 +54,10 @@ def test_morning_after_open_refuses():
 def test_morning_evening_before_with_target():
     out = P.forecast("morning", MORN, pd.Timestamp("2026-10-27 18:00", tz="Asia/Bangkok"), pd.Timestamp("2026-10-28"))
     assert out["target_date"] == "2026-10-28" and out["base"] == 335.0
+
+
+def test_missing_live_feature_falls_back_to_naive():
+    # fut_basis_chg is empty on 2026-10-01, so the live row has a NaN: send naive instead of nothing
+    cfg = {**AFT, "groups": ["base", "detail", "market", "world", "extra"], "features": ["morn_ret_today", "fut_basis_chg"]}
+    out = P.forecast("afternoon", cfg, pd.Timestamp("2026-10-01 12:46", tz="Asia/Bangkok"))
+    assert out["method"] == "naive-fallback" and out["steps"] == 0 and "fut_basis_chg" in out["note"]

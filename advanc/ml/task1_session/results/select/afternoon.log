@@ -4,24 +4,24 @@
     forward 6 feats 0.9567 | backward 26 feats 0.9727
   5m base+detail+market+world+extra: 196 train days, 38 candidates
     forward 3 feats 0.9698 | backward 29 feats 0.9496
-  15m base+detail: 98 train days, 26 candidates
-    forward 4 feats 0.9419 | backward 16 feats 0.9688
-  15m base+detail+market+world: 96 train days, 33 candidates
-    forward 3 feats 0.9458 | backward 17 feats 0.9785
-  15m base+detail+market+world+extra: 94 train days, 38 candidates
-    forward 4 feats 0.9508 | backward 30 feats 1.0072
-  30m base+detail: 320 train days, 26 candidates
-    forward 6 feats 0.9851 | backward 18 feats 0.9796
-  30m base+detail+market+world: 318 train days, 33 candidates
-    forward 13 feats 0.9635 | backward 25 feats 0.9830
+  15m base+detail: 786 train days, 26 candidates
+    forward 4 feats 0.9923 | backward 23 feats 0.9933
+  15m base+detail+market+world: 561 train days, 33 candidates
+    forward 3 feats 0.9973 | backward 30 feats 0.9998
+  15m base+detail+market+world+extra: 312 train days, 38 candidates
+    forward 12 feats 0.9462 | backward 34 feats 0.9857
+  30m base+detail: 1532 train days, 26 candidates
+    forward 0 feats 1.0000 | backward 14 feats 1.0195
+  30m base+detail+market+world: 561 train days, 33 candidates
+    forward 4 feats 0.9894 | backward 29 feats 1.0049
   30m base+detail+market+world+extra: 312 train days, 38 candidates
     forward 8 feats 0.9606 | backward 31 feats 0.9853
-  1h base+detail: 543 train days, 26 candidates
-    forward 3 feats 0.9924 | backward 21 feats 0.9880
-  1h base+detail+market+world: 541 train days, 33 candidates
-    forward 3 feats 0.9917 | backward 26 feats 0.9938
+  1h base+detail: 2730 train days, 26 candidates
+    forward 3 feats 0.9935 | backward 21 feats 1.0033
+  1h base+detail+market+world: 561 train days, 33 candidates
+    forward 4 feats 0.9894 | backward 28 feats 1.0121
   1h base+detail+market+world+extra: 312 train days, 38 candidates
     forward 7 feats 0.9648 | backward 31 feats 0.9712
-  Logit: 15m base+detail {'C': 0.2} tau 0.5 shrink 0.0 cv 0.9419
-  RandomForest: 15m base+detail {'max_depth': 2, 'min_samples_leaf': 20} tau 0.5 shrink 0.3 cv 1.0000
-  HistGB: 15m base+detail+market+world {'max_depth': 2, 'learning_rate': 0.02, 'min_samples_leaf': 30} tau 0.5 shrink 0.0 cv 0.9993
+  Logit: 15m base+detail+market+world+extra {'C': 0.2} tau 0.5 shrink 0.0 cv 0.9579
+  RandomForest: 15m base+detail+market+world+extra {'max_depth': 2, 'min_samples_leaf': 20} tau 0.5 shrink 0.0 cv 1.0000
+  HistGB: 5m base+detail+market+world+extra {'max_depth': 2, 'learning_rate': 0.02, 'min_samples_leaf': 30} tau 0.75 shrink 0.0 cv 0.9760

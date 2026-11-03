@@ -29,10 +29,13 @@ def test_complete_only_drops_forming_bars():
 
 def test_needed_sources_follow_the_features():
     cfg = json.loads((RESULTS_DIR / "live" / "config.json").read_text())
-    aft = P.needed_sources(cfg["afternoon"])
-    assert aft == {"ADVANC": ["15m", "1h"]}
-    morn = P.needed_sources(cfg["morning"])
-    assert {"ADVANC", "SET:SET50", "TVC:HSI", "CME_MINI:ES1!", "FX_IDC:USDTHB", "TFEX:S501!"} <= set(morn)
+    for rnd in ("morning", "afternoon"):
+        got = P.needed_sources(cfg[rnd])
+        feats = [f for m in P.members(cfg[rnd]) for f in m["features"]]
+        assert {"1h", cfg[rnd]["interval"]} <= set(got["ADVANC"])
+        for sym in {s for _, s in P.SOURCE_OF}:  # a source is fetched exactly when one of its features is used
+            used = any(f.startswith(p) for p, s in P.SOURCE_OF if s == sym for f in feats)
+            assert (sym in got) == used, (rnd, sym)
 
 
 def test_missing_last_morning_bar_falls_back(monkeypatch):
