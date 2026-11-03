@@ -1,0 +1,16 @@
+# Local data reviews, labels, experiment output and model artifacts.
+*.csv
+*.npz
+*.npy
+*.pt
+*.pth
+*.pkl
+*.pickle
+*.joblib
+*.log
+**/audit_manifest.json
+**/__pycache__/
+*.py[cod]
+/runs/
+/artifacts/
+/.venv*/

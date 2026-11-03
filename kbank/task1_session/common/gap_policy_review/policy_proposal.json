@@ -1,0 +1,28 @@
+{
+  "status": "PROPOSED_NOT_CONFIRMED",
+  "scope": "train_and_validation_only",
+  "validation_start": "2026-10-12",
+  "test_start_exclusive": "2026-10-21",
+  "timezone": "Asia/Bangkok",
+  "A_strict": {
+    "required_input": "Complete expected P grid for morning; P and M for afternoon",
+    "base_and_target": "Keep all original endpoint and cross-frequency guards; never impute labels"
+  },
+  "B_masked": {
+    "max_missing_minutes_per_60_minute_block": 5,
+    "max_consecutive_missing_minutes": 5,
+    "require_first_and_last_slot_observed": true,
+    "require_no_offgrid_timestamps": true,
+    "require_reference_day_available": true,
+    "threshold_rationale": "A provisional engineering budget of at most one 5-minute interval of unknown data in each 60-minute window (coverage >= 55/60). First and last observed anchors prohibit backward initialization and stale endpoints. The run limit is redundant with the total budget but explicit for future review. These limits are not validated market facts and were not selected from model scores or to fill validation.",
+    "price_placeholder": "Forward carry last observed close within the same block for missing OHLC; observed_mask=0 and age supplied; do not interpret as a real bar",
+    "unknown_volume": "Keep semantic value missing; use neutral numeric placeholder after train-only scaling with volume_observed_mask=0; not real zero volume",
+    "cross_frequency_coverage": "Diagnostic only; never replace missing 1m OHLCV with 5m or use later 5m end to fill an earlier slot",
+    "base_and_target": "Exactly the original guards, including both separate afternoon candidates; never relax or impute base/target"
+  },
+  "ann_cnn_day_rule": "Same eligible target dates per round and policy; common_dates additionally intersects eligibility across 1m/5m",
+  "test_policy_evaluated": false,
+  "builder_ready": false,
+  "afternoon_target_selected": null,
+  "cnn_representation_confirmed": false
+}
