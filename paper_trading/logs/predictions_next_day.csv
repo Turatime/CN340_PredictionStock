@@ -143,3 +143,9 @@ Timestamp,Ticker,Horizon,Task,Model,Feature_Date,Price_Status,Target_Date,Base_C
 2026-11-03 02:53:05,KBANK,Next-Day,task1_next_day_price,Ridge,2026-11-02,CLOSE,2026-11-03,242.0,242.1529,242.0,0.063,UP,,243.0,0.413,UP,False,0.8471,1.0,RESOLVED
 2026-11-03 02:53:05,KBANK,Next-Day,task2_next_day_direction,SVM,2026-11-02,CLOSE,2026-11-03,242.0,,,,UP,0.5067,243.0,0.413,UP,True,,,RESOLVED
 2026-11-03 02:53:05,KBANK,Next-Day,task3_next_day_evenodd,RandomForest,2026-11-02,CLOSE,2026-11-03,242.0,,,,EVEN,0.5625,243.0,0.413,ODD,False,,,RESOLVED
+2026-11-04 00:26:24,ADVANC,Next-Day,task1_next_day_price,RandomForest,2026-11-03,CLOSE,,340.0,340.3234,340.0,0.095,UP,,,,,,,,PENDING
+2026-11-04 00:26:24,ADVANC,Next-Day,task2_next_day_direction,CatBoost,2026-11-03,CLOSE,,340.0,,,,DOWN,0.3965,,,,,,,PENDING
+2026-11-04 00:26:24,ADVANC,Next-Day,task3_next_day_evenodd,RandomForest,2026-11-03,CLOSE,,340.0,,,,EVEN,0.5054,,,,,,,PENDING
+2026-11-04 00:26:25,KBANK,Next-Day,task1_next_day_price,Ridge,2026-11-03,CLOSE,,243.0,243.3764,243.0,0.155,UP,,,,,,,,PENDING
+2026-11-04 00:26:25,KBANK,Next-Day,task2_next_day_direction,SVM,2026-11-03,CLOSE,,243.0,,,,DOWN,0.4858,,,,,,,PENDING
+2026-11-04 00:26:25,KBANK,Next-Day,task3_next_day_evenodd,RandomForest,2026-11-03,CLOSE,,243.0,,,,EVEN,0.5086,,,,,,,PENDING
