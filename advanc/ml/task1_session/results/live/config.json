@@ -2,7 +2,7 @@
   "morning": {
     "method": "ml",
     "classifier": "RandomForest",
-    "interval": "30m",
+    "interval": "5m",
     "groups": [
       "base",
       "detail",
@@ -11,43 +11,28 @@
       "extra"
     ],
     "features": [
-      "ret_1d",
-      "ret_5d",
-      "morn_ret",
-      "aft_ret",
-      "range_1d",
-      "close_loc",
-      "vol_ratio",
-      "vola_20",
-      "ma_dist_5",
-      "dow",
-      "pre_close_ret",
-      "mkt_ret_1d",
-      "mkt_ret_5d",
-      "mkt_aft_ret",
-      "rel_ret_1d",
-      "spx_ovn",
-      "nk_ovn",
-      "es_ovn",
-      "thb_ovn",
       "hsi_ovn",
-      "fut_late",
-      "d_imb"
+      "vola_20",
+      "gap",
+      "nk_ovn",
+      "d_imb",
+      "pre_close_ret",
+      "thb_ovn"
     ],
     "params": {
-      "max_depth": 5,
+      "max_depth": 3,
       "min_samples_leaf": 20
     },
     "tau": 0.5,
     "shrink": 0.0,
-    "cv_ratio": 0.9916071958036743,
-    "train_days": 317,
+    "cv_ratio": 0.9844170491599004,
+    "train_days": 199,
     "chosen_on": "val 2026-04-29..2026-10-28",
-    "val_ratio": 0.989442399996118,
-    "val_dm_p": 0.27850724395135584,
+    "val_ratio": 0.9973710772463374,
+    "val_dm_p": 0.4465233600470132,
     "val_boot": [
-      0.9629399036159099,
-      1.0192606456011541
+      0.967512048820842,
+      1.030108486112163
     ]
   },
   "afternoon": {
@@ -56,27 +41,38 @@
     "interval": "15m",
     "groups": [
       "base",
-      "detail"
+      "detail",
+      "market",
+      "world",
+      "extra"
     ],
     "features": [
+      "last30_ret",
+      "morn_range",
+      "spx_since",
+      "fut_basis_chg",
+      "h_vola_20",
       "last_bar_ret",
-      "morn_oc",
-      "h_range_1d",
-      "morn_ret_today"
+      "h_ret_1d",
+      "nk_since",
+      "h_rsi_14",
+      "mkt_last30_ret",
+      "hsi_since",
+      "es_since"
     ],
     "params": {
       "C": 0.2
     },
     "tau": 0.5,
     "shrink": 0.0,
-    "cv_ratio": 0.9419459002845957,
-    "train_days": 98,
+    "cv_ratio": 0.9578517815886014,
+    "train_days": 312,
     "chosen_on": "val 2026-04-29..2026-10-28",
-    "val_ratio": 0.9692864019639695,
-    "val_dm_p": 0.19356152312758346,
+    "val_ratio": 0.9162046137784633,
+    "val_dm_p": 0.003417727782982943,
     "val_boot": [
-      0.9169107108346978,
-      1.025005281935809
+      0.8819171036881969,
+      0.9582562668674646
     ]
   }
 }

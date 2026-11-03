@@ -38,105 +38,105 @@
       "interval": "15m",
       "n_bars": 30,
       "lr": 0.001,
-      "inner_ratio": 1.0086581702181499,
-      "train_days": 98,
-      "inner_days": "2026-03-27..2026-04-29"
+      "inner_ratio": 0.9932734662573794,
+      "train_days": 786,
+      "inner_days": "2025-09-04..2026-04-29"
     },
     {
       "interval": "15m",
       "n_bars": 30,
       "lr": 0.0003,
-      "inner_ratio": 0.9645904740399915,
-      "train_days": 98,
-      "inner_days": "2026-03-27..2026-04-29"
+      "inner_ratio": 0.9972027917235435,
+      "train_days": 786,
+      "inner_days": "2025-09-04..2026-04-29"
     },
     {
       "interval": "15m",
       "n_bars": 60,
       "lr": 0.001,
-      "inner_ratio": 0.9509720427472917,
-      "train_days": 98,
-      "inner_days": "2026-03-27..2026-04-29"
+      "inner_ratio": 1.0,
+      "train_days": 786,
+      "inner_days": "2025-09-04..2026-04-29"
     },
     {
       "interval": "15m",
       "n_bars": 60,
       "lr": 0.0003,
-      "inner_ratio": 0.9735636019061734,
-      "train_days": 98,
-      "inner_days": "2026-03-27..2026-04-29"
+      "inner_ratio": 1.0,
+      "train_days": 786,
+      "inner_days": "2025-09-04..2026-04-29"
     },
     {
       "interval": "30m",
       "n_bars": 30,
       "lr": 0.001,
-      "inner_ratio": 0.9848348417637546,
-      "train_days": 320,
-      "inner_days": "2026-01-23..2026-04-29"
+      "inner_ratio": 1.001644467481521,
+      "train_days": 1532,
+      "inner_days": "2025-01-21..2026-04-29"
     },
     {
       "interval": "30m",
       "n_bars": 30,
       "lr": 0.0003,
-      "inner_ratio": 1.0091554136154806,
-      "train_days": 320,
-      "inner_days": "2026-01-23..2026-04-29"
+      "inner_ratio": 0.9996707818840822,
+      "train_days": 1532,
+      "inner_days": "2025-01-21..2026-04-29"
     },
     {
       "interval": "30m",
       "n_bars": 60,
+      "lr": 0.001,
+      "inner_ratio": 1.0023014990165762,
+      "train_days": 1532,
+      "inner_days": "2025-01-21..2026-04-29"
+    },
+    {
+      "interval": "30m",
+      "n_bars": 60,
+      "lr": 0.0003,
+      "inner_ratio": 1.0,
+      "train_days": 1532,
+      "inner_days": "2025-01-21..2026-04-29"
+    },
+    {
+      "interval": "1h",
+      "n_bars": 30,
       "lr": 0.001,
       "inner_ratio": 1.0,
-      "train_days": 320,
-      "inner_days": "2026-01-23..2026-04-29"
-    },
-    {
-      "interval": "30m",
-      "n_bars": 60,
-      "lr": 0.0003,
-      "inner_ratio": 0.9932885147723169,
-      "train_days": 320,
-      "inner_days": "2026-01-23..2026-04-29"
-    },
-    {
-      "interval": "1h",
-      "n_bars": 30,
-      "lr": 0.001,
-      "inner_ratio": 1.0,
-      "train_days": 564,
-      "inner_days": "2025-11-10..2026-04-29"
+      "train_days": 2751,
+      "inner_days": "2024-01-19..2026-04-29"
     },
     {
       "interval": "1h",
       "n_bars": 30,
       "lr": 0.0003,
-      "inner_ratio": 0.9993628543475496,
-      "train_days": 564,
-      "inner_days": "2025-11-10..2026-04-29"
+      "inner_ratio": 1.0,
+      "train_days": 2751,
+      "inner_days": "2024-01-19..2026-04-29"
     },
     {
       "interval": "1h",
       "n_bars": 60,
       "lr": 0.001,
-      "inner_ratio": 1.0,
-      "train_days": 564,
-      "inner_days": "2025-11-10..2026-04-29"
+      "inner_ratio": 1.0039171369428614,
+      "train_days": 2751,
+      "inner_days": "2024-01-19..2026-04-29"
     },
     {
       "interval": "1h",
       "n_bars": 60,
       "lr": 0.0003,
-      "inner_ratio": 1.0019090058737645,
-      "train_days": 564,
-      "inner_days": "2025-11-10..2026-04-29"
+      "inner_ratio": 1.0,
+      "train_days": 2751,
+      "inner_days": "2024-01-19..2026-04-29"
     }
   ],
   "chosen": {
-    "interval": "15m",
-    "n_bars": 60,
-    "lr": 0.001,
-    "inner_ratio": 0.9509720427472917,
-    "train_days": 98,
-    "inner_days": "2026-03-27..2026-04-29"
+    "interval": "5m",
+    "n_bars": 30,
+    "lr": 0.0003,
+    "inner_ratio": 0.9889499370655616,
+    "train_days": 202,
+    "inner_days": "2026-02-25..2026-04-29"
   }
 }

@@ -40,6 +40,10 @@ FEED_DELAY_MIN = 15
 WINDOW = {"morning": ("09:16", "09:27"), "afternoon": ("12:46", "12:57")}
 
 
+class MissingFeatures(Exception):
+    """The live row has a NaN feature (for example no Hang Seng bars on a Hong Kong holiday)."""
+
+
 def members(cfg: dict) -> list:
     return cfg["members"] if cfg["method"] == "average" else [cfg]
 
@@ -119,7 +123,7 @@ def member_probs(round_name: str, m: dict, asof, target):
         raise SystemExit(f"config names features the data cannot build: {missing}")
     live = rows.iloc[[-1]].reset_index(drop=True)
     if live[feats].isna().any(axis=None):
-        raise SystemExit(f"live row has missing features: {live[feats].columns[live[feats].isna().iloc[0]].tolist()}")
+        raise MissingFeatures(f"live row has missing features: {live[feats].columns[live[feats].isna().iloc[0]].tolist()}")
     past = rows.iloc[:-1]
     past = past.dropna(subset=["y_price"] + feats).reset_index(drop=True)
     tuned = F.tune(past, feats, m["classifier"])
@@ -140,17 +144,22 @@ def forecast(round_name: str, cfg: dict, asof: pd.Timestamp, target: pd.Timestam
     if cfg["method"] == "cnn":
         raise SystemExit("the live CNN path is not built (the CNN did not win on val when this was written)")
     ok, note = ready(round_name, cfg, target, asof) if cfg["method"] != "naive" else (True, "")
-    if not ok or stale:
-        note = note or f"sources not fetched: {', '.join(stale)}"
+    def naive_fallback(why: str) -> dict:
         live = rows_at(round_name, "1h", asof, target).iloc[[-1]].reset_index(drop=True)
         base = float(live["close"].iloc[0])
         return {"made_at": asof.isoformat(), "round": round_name, "target_date": str(target.date()), "base": base,
-                "steps": 0, "price": base, "method": "naive-fallback", "tuned": "", "note": note}
+                "steps": 0, "price": base, "method": "naive-fallback", "tuned": "", "note": why}
+
+    if not ok or stale:
+        return naive_fallback(note or f"sources not fetched: {', '.join(stale)}")
     if cfg["method"] == "naive":
         live = rows_at(round_name, "1h", asof, target).iloc[[-1]].reset_index(drop=True)
         price, steps, used = float(live["close"].iloc[0]), 0, {}
     else:
-        parts = [member_probs(round_name, m, asof, target) for m in members(cfg)]
+        try:
+            parts = [member_probs(round_name, m, asof, target) for m in members(cfg)]
+        except MissingFeatures as e:  # send naive instead of nothing
+            return naive_fallback(str(e))
         live = parts[0][0]
         q = np.mean([p[1] for p in parts], axis=0)
         value = np.mean([p[2] for p in parts], axis=0)
