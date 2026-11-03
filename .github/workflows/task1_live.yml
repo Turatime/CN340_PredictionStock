@@ -1,0 +1,124 @@
+name: Task 1 live forecast
+
+# ADVANC, two rounds a day (Bangkok time):
+#   morning    send before 09:30, predict.py waits for the 09:16 bar (data is 15 minutes late)
+#   afternoon  send before 13:00, predict.py waits for the 12:46 bar
+# GitHub starts scheduled jobs late, sometimes by an hour, so each round has two crons well before
+# the window. A round that already has a real forecast for today is skipped. If the job starts after
+# the deadline, predict.py sends naive and this run turns red so the delay is visible.
+on:
+  schedule:
+    - cron: '30 1 * * 1-5'   # morning   08:30
+    - cron: '50 1 * * 1-5'   # morning   08:50 (backup)
+    - cron: '15 5 * * 1-5'   # afternoon 12:15
+    - cron: '35 5 * * 1-5'   # afternoon 12:35 (backup)
+  workflow_dispatch:
+    inputs:
+      round:
+        description: "morning or afternoon"
+        type: choice
+        options: [morning, afternoon]
+        default: morning
+  push:
+    branches: [main, final-deploy]
+    paths: ['advanc/**', 'tests/**', 'scripts/**', 'requirements*.txt', '.github/workflows/task1_live.yml']
+
+# one run at a time: they all append to the same predictions.csv and push
+concurrency:
+  group: task1-live
+  cancel-in-progress: false
+
+jobs:
+  tests:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+      - run: python -m pytest tests -q
+
+  forecast:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    env:
+      TZ: Asia/Bangkok
+      ROUND: ${{ (github.event.schedule == '30 1 * * 1-5' || github.event.schedule == '50 1 * * 1-5') && 'morning' || (github.event.schedule == '15 5 * * 1-5' || github.event.schedule == '35 5 * * 1-5') && 'afternoon' || inputs.round }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - run: pip install -r requirements.txt
+
+      - name: Already done today?
+        id: done
+        run: |
+          python - <<'EOF' >> "$GITHUB_OUTPUT"
+          import os, pathlib, pandas as pd
+          p = pathlib.Path("advanc/ml/task1_session/results/live/predictions.csv")
+          today = pd.Timestamp.now(tz="Asia/Bangkok").strftime("%Y-%m-%d")
+          done = False
+          if p.exists():
+              d = pd.read_csv(p)
+              hit = d[(d["target_date"] == today) & (d["round"] == os.environ["ROUND"]) & (d["method"] != "naive-fallback")]
+              done = len(hit) > 0
+          print("skip=" + str(done).lower())
+          EOF
+
+      - name: Say how late the job is
+        if: steps.done.outputs.skip != 'true'
+        run: |
+          python - <<'EOF'
+          import os, pandas as pd
+          now = pd.Timestamp.now(tz="Asia/Bangkok")
+          start, deadline = {"morning": ("09:16", "09:27"), "afternoon": ("12:46", "12:57")}[os.environ["ROUND"]]
+          day = now.normalize()
+          late = (now - (day + pd.Timedelta(deadline + ":00"))).total_seconds() / 60
+          print(f"{os.environ['ROUND']} round started {now:%H:%M:%S}; waits until {start}, falls back to naive at {deadline}")
+          if late > 0:
+              print(f"::error::started {late:.0f} min after the {deadline} fallback time; this run will send naive")
+          EOF
+
+      - name: Forecast
+        if: steps.done.outputs.skip != 'true'
+        run: python -m advanc.ml.task1_session.predict --round "$ROUND"
+
+      - name: Commit forecasts and fresh bars
+        if: always() && steps.done.outputs.skip != 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add advanc/ml/task1_session/results/live/predictions.csv data/
+          git diff --staged --quiet || git commit -m "chore(task1): $ROUND forecast $(date +'%Y-%m-%d')"
+          git pull --rebase
+          git push
+
+      - name: Sync to Supabase
+        if: always() && steps.done.outputs.skip != 'true'
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: python scripts/sync_to_supabase.py
+
+      - name: Fail if the forecast was a naive fallback
+        if: steps.done.outputs.skip != 'true'
+        run: |
+          python - <<'EOF'
+          import pandas as pd
+          last = pd.read_csv("advanc/ml/task1_session/results/live/predictions.csv").iloc[-1]
+          print(last[["target_date", "round", "price", "method", "note"]].to_string())
+          if last["method"] == "naive-fallback":
+              raise SystemExit(f"naive-fallback sent: {last['note']}")
+          EOF

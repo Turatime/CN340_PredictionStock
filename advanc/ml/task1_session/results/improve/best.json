@@ -1,0 +1,57 @@
+{
+  "morning": {
+    "round": "morning",
+    "features": "reselect",
+    "variant": "volscale",
+    "shrunk": true,
+    "lambda": 1.0,
+    "n_features": 11,
+    "val_rmse": 4.655056352807393,
+    "val_naive": 4.855793876048145,
+    "test_rmse": 2.990450265843989,
+    "test_naive": 2.969556925423948,
+    "dm_p": 0.5685874536559402,
+    "test_exact_hit": 0.13333333333333333,
+    "val_vs_naive": 0.9586602050324012,
+    "test_vs_naive": 1.0070358443851208,
+    "feature_list": [
+      "vol_ratio",
+      "vola_20",
+      "ma_dist_5",
+      "ma_dist_20",
+      "dow",
+      "d_vwap_dist",
+      "mkt_ret_5d",
+      "rel_ret_1d",
+      "spx_ovn",
+      "thb_ovn",
+      "hsi_ovn"
+    ]
+  },
+  "afternoon": {
+    "round": "afternoon",
+    "features": "chosen",
+    "variant": "volscale",
+    "shrunk": true,
+    "lambda": 1.0,
+    "n_features": 8,
+    "val_rmse": 2.7066067954771977,
+    "val_naive": 2.7913557040740375,
+    "test_rmse": 1.5160862283974295,
+    "test_naive": 1.622754859285078,
+    "dm_p": 0.018124216891728766,
+    "test_exact_hit": 0.2,
+    "val_vs_naive": 0.9696388000736892,
+    "test_vs_naive": 0.9342669471748539,
+    "feature_list": [
+      "h_aft_ret",
+      "h_vola_20",
+      "h_ma_dist_20",
+      "morn_vol_ratio",
+      "last30_ret",
+      "m_rv",
+      "mkt_morn_ret_today",
+      "nk_since"
+    ]
+  }
+}

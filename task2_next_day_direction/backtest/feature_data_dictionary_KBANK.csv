@@ -1,8 +1,0 @@
-Feature_Name,Raw_Min,Raw_Max,Raw_Mean,Raw_Std,Normalized_Scale
-ROC_5D,-10.2837,13.6364,0.4144,3.1927,"StandardScaler (Mean=0, Std=1)"
-Overnight_Gap,-4.8,7.3771,0.1042,0.7549,"StandardScaler (Mean=0, Std=1)"
-Lag2_Return,-8.464,8.7557,0.0827,1.4118,"StandardScaler (Mean=0, Std=1)"
-BB_PercentB,-0.3573,1.3981,0.5591,0.3274,"StandardScaler (Mean=0, Std=1)"
-Upper_Shadow,-0.3891,4.0,0.4149,0.3805,"StandardScaler (Mean=0, Std=1)"
-RSI_14,9.5237,100.0,54.0192,17.4843,"StandardScaler (Mean=0, Std=1)"
-MACD_Hist,-1.8924,2.2901,0.0126,0.5992,"StandardScaler (Mean=0, Std=1)"

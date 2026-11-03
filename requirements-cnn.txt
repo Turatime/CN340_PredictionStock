@@ -1,0 +1,2 @@
+# CNN extras on top of requirements.txt (venv ~/.venvs/cn340-cnn, CPU)
+torch==2.2.2

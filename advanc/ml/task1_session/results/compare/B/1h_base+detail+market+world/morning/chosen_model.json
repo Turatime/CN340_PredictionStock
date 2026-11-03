@@ -1,0 +1,30 @@
+{
+  "round": "morning",
+  "interval": "1h",
+  "groups": [
+    "base",
+    "detail",
+    "market",
+    "world"
+  ],
+  "model": "Ridge",
+  "params": {
+    "alpha": 10000.0
+  },
+  "features": [
+    "dist_high_20",
+    "d_last30_ret",
+    "rel_ret_1d",
+    "nk_ovn"
+  ],
+  "selection_from": "backward",
+  "train_days": 541,
+  "data_end": "2026-10-28",
+  "dm_vs_naive": {
+    "dm_stat": 0.541166961405713,
+    "p_value": 0.7047849509193471,
+    "n": 60
+  },
+  "test_rmse": 3.0086200683734337,
+  "naive_test_rmse": 2.969556925423948
+}

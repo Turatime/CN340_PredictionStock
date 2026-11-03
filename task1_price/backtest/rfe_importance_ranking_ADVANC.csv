@@ -1,3 +1,0 @@
-step,removed_feature,importance_pct,k_features,val_rmse,diff_from_base,status
-0,(None - Full 2 Features),0.0,2,1.6233408258330313,0.0,Baseline (All Features)
-1,Volat_20D,25.181037203632933,1,1.5944606751566133,-0.028880150676418026,🟢 ดีขึ้น (ลด Error)

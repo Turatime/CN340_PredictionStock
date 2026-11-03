@@ -1,0 +1,34 @@
+{
+  "round": "morning",
+  "interval": "15m",
+  "groups": [
+    "base",
+    "detail",
+    "market",
+    "world"
+  ],
+  "model": "RandomForest",
+  "params": {
+    "max_depth": 3,
+    "min_samples_leaf": 50,
+    "max_features": "sqrt"
+  },
+  "features": [
+    "ret_5d",
+    "vol_ratio",
+    "rsi_14",
+    "ma_dist_5",
+    "d_rv",
+    "rel_ret_1d"
+  ],
+  "selection_from": "backward",
+  "train_days": 95,
+  "data_end": "2026-10-28",
+  "dm_vs_naive": {
+    "dm_stat": 0.7733158559242307,
+    "p_value": 0.7787885785302873,
+    "n": 60
+  },
+  "test_rmse": 3.0352428306261845,
+  "naive_test_rmse": 2.969556925423948
+}

@@ -1,90 +1,21 @@
-# Mac OS / System files
+# macOS
 .DS_Store
-.DS_Store?
-._*
-.Spotlight-V100
-.Trashes
-ehthumbs.db
-Thumbs.db
 
-# Python runtime & build artifacts
+# Python
 __pycache__/
 *.py[cod]
-*$py.class
-*.so
-.Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-*.egg-info/
-.installed.cfg
-*.egg
-
-# Virtual environments
-venv/
+.pytest_cache/
 .venv/
-env/
-ENV/
-env.bak/
-venv.bak/
+venv/
 
-# Jupyter Notebook checkpoints & cache
-.ipynb_checkpoints
-*/.ipynb_checkpoints/*
-.python_history
-
-# IDE & Code Editors
-.vscode/
-.idea/
-*.swp
-*.swo
-
-# Environment variables & secrets
-.env
-.env.local
-.env.*.local
-
-# ML Models & Heavy Checkpoints (Saved binary models)
-*.pkl
-!models/*.pkl
-*.joblib
-*.h5
-*.hdf5
-*.pth
+# Trained models and cached CNN images (results/ csv/md/png are committed)
 *.pt
-*.onnx
-*.pb
-*.bin
+*.pkl
+*.npz
 
-# ML Training Logs & Visualization
-logs/
-!paper_trading/logs/
-!paper_trading/logs/paper_trading_ledger.csv
-!paper_trading/logs/portfolio_state.json
-catboost_info/
-runs/
-wandb/
-.tensorboard/
-
-# Archives and compressed datasets (if any)
-*.zip
-*.tar.gz
-*.rar
-*.7z
+# Local secrets and Vercel
+.env
+.env.*
 .vercel
-
-# ploy-v2 generated splits (rebuild with: cd ploy-v2 && python3 src/prepare_dataset.py)
-ploy-v2/data/
-!ploy-v2/models/*.pkl
-
-# CNN: รูปสร้างใหม่ได้ด้วย cnn/build_dataset.py
-cnn/*/images/*.npz
+.superpowers/
+advanc/ml/task1_session/results/live/cache/

@@ -1,0 +1,27 @@
+  5m base+detail: 201 train days, 19 candidates
+    forward 3 feats 0.9771 | backward 14 feats 1.0068
+  5m base+detail+market+world: 199 train days, 25 candidates
+    forward 3 feats 0.9661 | backward 21 feats 0.9950
+  5m base+detail+market+world+extra: 199 train days, 30 candidates
+    forward 7 feats 0.9379 | backward 19 feats 0.9573
+  15m base+detail: 97 train days, 19 candidates
+    forward 0 feats 1.0000 | backward 10 feats 1.0279
+  15m base+detail+market+world: 95 train days, 25 candidates
+    forward 3 feats 0.9448 | backward 20 feats 0.9556
+  15m base+detail+market+world+extra: 95 train days, 30 candidates
+    forward 10 feats 0.9152 | backward 20 feats 0.9202
+  30m base+detail: 319 train days, 19 candidates
+    forward 2 feats 0.9769 | backward 11 feats 0.9721
+  30m base+detail+market+world: 317 train days, 25 candidates
+    forward 5 feats 0.9611 | backward 18 feats 0.9506
+  30m base+detail+market+world+extra: 317 train days, 30 candidates
+    forward 4 feats 0.9509 | backward 22 feats 0.9355
+  1h base+detail: 543 train days, 19 candidates
+    forward 3 feats 0.9825 | backward 17 feats 0.9828
+  1h base+detail+market+world: 541 train days, 25 candidates
+    forward 1 feats 0.9818 | backward 21 feats 0.9730
+  1h base+detail+market+world+extra: 317 train days, 30 candidates
+    forward 4 feats 0.9435 | backward 25 feats 0.9510
+  Logit: 15m base+detail+market+world+extra {'C': 0.2} tau 0.75 shrink 0.0 cv 0.9104
+  RandomForest: 30m base+detail+market+world+extra {'max_depth': 5, 'min_samples_leaf': 20} tau 0.5 shrink 0.0 cv 0.9916
+  HistGB: 30m base+detail+market+world+extra {'max_depth': 3, 'learning_rate': 0.02, 'min_samples_leaf': 30} tau 0.6 shrink 0.3 cv 0.9583

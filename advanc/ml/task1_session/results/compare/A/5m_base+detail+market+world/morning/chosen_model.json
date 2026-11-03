@@ -1,0 +1,37 @@
+{
+  "round": "morning",
+  "interval": "5m",
+  "groups": [
+    "base",
+    "detail",
+    "market",
+    "world"
+  ],
+  "model": "HistGB",
+  "params": {
+    "learning_rate": 0.02,
+    "max_depth": 2,
+    "min_samples_leaf": 50,
+    "l2_regularization": 1.0
+  },
+  "features": [
+    "ret_5d",
+    "ret_20d",
+    "close_loc",
+    "vola_20",
+    "d_vwap_dist",
+    "d_last30_ret",
+    "mkt_aft_ret",
+    "rel_ret_1d"
+  ],
+  "selection_from": "backward",
+  "train_days": 279,
+  "data_end": "2026-10-28",
+  "dm_vs_naive": {
+    "dm_stat": 0.6197291247753646,
+    "p_value": 0.7286012605761372,
+    "n": 20
+  },
+  "test_rmse": 2.658260184996756,
+  "naive_test_rmse": 2.5298221281347035
+}
