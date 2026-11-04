@@ -2,153 +2,53 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ADVANC Task 1 Live</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CN340 Live Forecast</title>
 <script src="config.js"></script>
-<style>
-:root{--bg:#f6f7f9;--card:#fff;--ink:#16191d;--mute:#6a7280;--line:#e3e6ea;--ok:#12805c;--bad:#c2410c;--warn:#a16207;--accent:#2457d6}
-@media (prefers-color-scheme:dark){:root{--bg:#0f1114;--card:#171a1f;--ink:#e8eaed;--mute:#9099a6;--line:#262b32;--ok:#3ec28f;--bad:#f08a5d;--warn:#e0b341;--accent:#7aa2ff}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Thai",sans-serif}
-.wrap{max-width:960px;margin:0 auto;padding:20px 16px 48px}
-h1{font-size:20px;margin:0}
-.sub{color:var(--mute);font-size:13px;margin-top:2px}
-.banner{margin:14px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:13px;color:var(--mute)}
-.banner.err{color:var(--bad);border-color:var(--bad)}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-@media (max-width:600px){.grid{grid-template-columns:1fr}}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
-.card h2{font-size:13px;font-weight:600;color:var(--mute);margin:0 0 6px;text-transform:uppercase;letter-spacing:.04em}
-.big{font-size:32px;font-weight:650;font-variant-numeric:tabular-nums}
-.meta{font-size:13px;color:var(--mute)}
-.tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;border:1px solid var(--line);color:var(--mute)}
-.tag.fb{color:var(--warn);border-color:var(--warn)}
-section{margin-top:22px}
-section h2{font-size:15px;margin:0 0 8px}
-.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
-table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;white-space:nowrap}
-th,td{padding:8px 12px;text-align:right;border-bottom:1px solid var(--line);font-size:14px}
-th:first-child,td:first-child{text-align:left}
-#history th:nth-child(2),#history td:nth-child(2),#history th:last-child,#history td:last-child,#t2 th:nth-child(2),#t2 td:nth-child(2){text-align:left}
-th{color:var(--mute);font-weight:600;font-size:12px}
-tr:last-child td{border-bottom:0}
-.pos{color:var(--ok)}.neg{color:var(--bad)}
-.empty{padding:18px 16px;color:var(--mute);font-size:14px}
-footer{margin-top:28px;color:var(--mute);font-size:12px}
-</style>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="wrap">
-  <h1>ADVANC · Task 1 live forecast</h1>
-  <div class="sub">ทายราคาปิดช่วงเช้า (ส่งก่อน 09:30) และราคาปิดวัน (ส่งก่อน 13:00)</div>
-  <div class="banner" id="status">กำลังโหลดข้อมูล…</div>
-
-  <div class="grid" id="latest"></div>
-
-  <section>
-    <h2>ความคลาดเคลื่อนเฉลี่ย (MAE) เมื่อเทียบราคาจริง</h2>
-    <div class="tbl" id="mae"></div>
-  </section>
-
-  <section>
-    <h2>ประวัติการทาย</h2>
-    <div class="tbl" id="history"></div>
-  </section>
-
-  <section>
-    <h2>Task 2 · KBANK ทายขึ้น / ไม่ขึ้นรายเซสชัน (blind test 9-13 พ.ย.)</h2>
-    <div class="tbl" id="t2"></div>
-  </section>
-
-  <footer>ข้อมูลจากตาราง <code>task1_predictions</code> และ <code>task2_predictions</code> ใน Supabase อัปเดตทุก 60 วินาที · เพื่อการศึกษา ไม่ใช่คำแนะนำการลงทุน</footer>
-</div>
+<header><div class="wrap">
+ <div class="top">
+  <div class="brand">CN340 Live Forecast<small>ทดลองพยากรณ์หุ้นไทยแบบเรียลไทม์</small></div>
+  <div class="seg" id="tk"></div>
+ </div>
+ <nav id="nav"></nav>
+</div></header>
+<main class="wrap">
+ <div class="banner" id="bn">กำลังโหลดข้อมูล…</div>
+ <section id="t-ov"></section>
+ <section id="t-log" class="hide"></section>
+ <section id="t-sys" class="hide"></section>
+</main>
+<footer>เพื่อการศึกษาเท่านั้น ไม่ใช่คำแนะนำการลงทุน</footer>
+<script src="data/api.js"></script>
+<script src="tabs/overview.js"></script>
+<script src="tabs/log.js"></script>
+<script src="tabs/system.js"></script>
 <script>
-const C = window.CFG || {};
-const $ = id => document.getElementById(id);
-const ROUND = { morning: 'รอบเช้า', afternoon: 'รอบบ่าย' };
-const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const num = (x, d = 2) => x == null ? '–' : Number(x).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
-const when = t => new Date(t).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-const isFallback = r => String(r.method || '').startsWith('naive-fallback');
+// ---- state ที่ UI ใช้ + helper กลาง + router ----
+// cur: T1 = Task 1 ADVANC ราคา, T2 = Task 2 KBANK ทิศทาง
+let cur='T1',tab='ov',F={task:'all',from:'',to:''};
+const $=id=>document.getElementById(id);
+const f2=x=>Number(x).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const hm=t=>new Date(t).toLocaleString('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const E='<div class="mute" style="padding:8px 0">ยังไม่มีข้อมูล</div>';
+const pill=(c,t)=>`<span class="pill ${c}">${esc(t)}</span>`;
 
-async function fetchRows() {
-  const url = `${C.SUPABASE_URL}/rest/v1/task1_predictions?select=*&order=target_date.desc,round.asc&limit=1000`;
-  const res = await fetch(url, { headers: { apikey: C.SUPABASE_ANON_KEY, Authorization: `Bearer ${C.SUPABASE_ANON_KEY}` } });
-  if (!res.ok) throw new Error(`Supabase ${res.status}`);
-  return res.json();
-}
+// ---- tabs ----
+const TASKS=[['T1','Task 1 · ADVANC ราคา'],['T2','Task 2 · KBANK ทิศทาง']];
+const TABS=[['ov','ภาพรวม'],['log','Log พยากรณ์'],['sys','สถานะระบบ']];
+function head(){
+ $('tk').innerHTML=TASKS.map(([k,l])=>`<button class="${k==cur?'on':''}" onclick="cur='${k}';F.task='all';draw()">${l}</button>`).join('');
+ $('nav').innerHTML=TABS.map(([k,l])=>`<button class="${k==tab?'on':''}" onclick="tab='${k}';draw()">${l}</button>`).join('');
+ TABS.forEach(([k])=>$('t-'+k).classList.toggle('hide',k!=tab));
+ $('bn').textContent=S.err?'โหลดข้อมูลไม่สำเร็จ: '+S.err:S.at?'โหลดข้อมูลล่าสุด '+hm(S.at):'กำลังโหลดข้อมูล…'}
 
-function latestCards(rows) {
-  const cards = ['morning', 'afternoon'].map(rd => {
-    const r = rows.find(x => x.round === rd);
-    if (!r) return `<div class="card"><h2>${ROUND[rd]}</h2><div class="meta">ยังไม่มีการทาย</div></div>`;
-    const err = r.abs_error != null ? `<span class="${r.abs_error <= 0.25 ? 'pos' : ''}">คลาดเคลื่อน ${num(r.abs_error)}</span>` : 'รอราคาจริง';
-    return `<div class="card"><h2>${ROUND[rd]} · ${esc(r.target_date)}</h2>
-      <div class="big">${num(r.predicted_price)}</div>
-      <div class="meta">ฐาน ${num(r.base)} · ${r.steps > 0 ? '+' : ''}${r.steps ?? 0} สเต็ป</div>
-      <div class="meta">ราคาจริง ${num(r.actual_price)} · ${err}</div>
-      <div class="meta" style="margin-top:6px"><span class="tag ${isFallback(r) ? 'fb' : ''}">${esc(r.method)}</span> · ส่งเมื่อ ${when(r.made_at)}</div>
-      ${r.note ? `<div class="meta" style="margin-top:4px">${esc(r.note)}</div>` : ''}</div>`;
-  });
-  $('latest').innerHTML = cards.join('');
-}
-
-function maeTable(rows) {
-  const done = rows.filter(r => r.abs_error != null);
-  if (!done.length) { $('mae').innerHTML = '<div class="empty">ยังไม่มีผลที่รู้ราคาจริง</div>'; return; }
-  const line = (label, rs) => {
-    const n = rs.length;
-    return `<tr><td>${label}</td><td>${n}</td><td>${n ? num(rs.reduce((a, r) => a + Number(r.abs_error), 0) / n) : '–'}</td></tr>`;
-  };
-  const body = ['morning', 'afternoon'].map(rd => line(ROUND[rd], done.filter(r => r.round === rd))).join('') + line('รวม', done);
-  const fb = rows.filter(isFallback).length;
-  $('mae').innerHTML = `<table><thead><tr><th>รอบ</th><th>จำนวนวัน</th><th>MAE (บาท)</th></tr></thead><tbody>${body}</tbody></table>`
-    + (fb ? `<div class="empty">มี ${fb} ครั้งที่ส่งค่า naive แทนโมเดล (รวมอยู่ในตัวเลขด้านบน)</div>` : '');
-}
-
-function history(rows) {
-  if (!rows.length) { $('history').innerHTML = '<div class="empty">ยังไม่มีข้อมูล รอรอบเช้าแรก 08:30 น. (วันทำการ)</div>'; return; }
-  const body = rows.map(r => `<tr>
-    <td>${esc(r.target_date)}</td><td>${ROUND[r.round] || esc(r.round)}</td>
-    <td>${num(r.predicted_price)}</td><td>${num(r.actual_price)}</td>
-    <td class="${r.abs_error == null ? '' : r.abs_error <= 0.25 ? 'pos' : 'neg'}">${num(r.abs_error)}</td>
-    <td>${esc(r.method)}</td></tr>`).join('');
-  $('history').innerHTML = `<table><thead><tr><th>วันที่</th><th>รอบ</th><th>ทาย</th><th>จริง</th><th>คลาดเคลื่อน</th><th>วิธี</th></tr></thead><tbody>${body}</tbody></table>`;
-}
-
-async function fetchTask2() {
-  const url = `${C.SUPABASE_URL}/rest/v1/task2_predictions?select=*&order=target_date.desc,session.asc&limit=200`;
-  const res = await fetch(url, { headers: { apikey: C.SUPABASE_ANON_KEY, Authorization: `Bearer ${C.SUPABASE_ANON_KEY}` } });
-  if (!res.ok) throw new Error(`Supabase ${res.status}`);
-  return res.json();
-}
-
-function task2(rows) {
-  if (!rows.length) { $('t2').innerHTML = '<div class="empty">ยังไม่มีข้อมูล จะเริ่มรอบเช้าวันที่ 9 พ.ย.</div>'; return; }
-  const ans = (p, up) => `${num(p, 2)} → ${up ? 'ขึ้น' : 'ไม่ขึ้น'}`;
-  const body = rows.map(r => `<tr>
-    <td>${esc(r.target_date)}</td><td>${ROUND[r.session] || esc(r.session)}</td>
-    <td>${ans(r.p_logreg, r.up_logreg)}</td><td>${ans(r.p_ann, r.up_ann)}</td><td>${ans(r.p_cnn, r.up_cnn)}</td>
-    <td>${r.answer_up == null ? 'ยังไม่เลือกโมเดล' : (r.answer_up ? 'ขึ้น' : 'ไม่ขึ้น') + ' (' + esc(r.submit_model) + ')'}</td>
-    <td>${r.actual_up == null ? 'รอผล' : (r.actual_up ? 'ขึ้น' : 'ไม่ขึ้น')}</td></tr>`).join('');
-  $('t2').innerHTML = `<table><thead><tr><th>วันที่</th><th>รอบ</th><th>logreg</th><th>ann</th><th>cnn</th><th>คำตอบที่ส่ง</th><th>ผลจริง</th></tr></thead><tbody>${body}</tbody></table>`;
-}
-
-async function refresh() {
-  try {
-    if (!C.SUPABASE_URL) throw new Error('ไม่พบ config.js');
-    const rows = await fetchRows();
-    latestCards(rows); maeTable(rows); history(rows);
-    try { task2(await fetchTask2()); } catch (e) { $('t2').innerHTML = `<div class="empty">โหลด Task 2 ไม่สำเร็จ: ${esc(e.message)}</div>`; }
-    $('status').className = 'banner';
-    $('status').textContent = `โหลดข้อมูลล่าสุด ${when(new Date())} · ${rows.length} แถว`;
-  } catch (e) {
-    $('status').className = 'banner err';
-    $('status').textContent = 'โหลดข้อมูลไม่สำเร็จ: ' + (e.message || e);
-  }
-}
-refresh();
-setInterval(refresh, 60000);
+function draw(){head();overview();log();system()}
+draw();
+load().then(draw);setInterval(()=>load().then(draw),60000)
 </script>
 </body>
 </html>

@@ -1,0 +1,45 @@
+// แท็บ Log พยากรณ์: ผลงานสะสมและประวัติของ Task ที่เลือก
+const inR = (d) => (!F.from || d >= F.from) && (!F.to || d <= F.to);
+const acc = (a) => (a.length ? ((a.filter(Boolean).length / a.length) * 100).toFixed(0) + "%" : "—");
+function log() {
+  let kpi, table;
+  if (cur == "T1") {
+    const P = S.t1.filter((x) => inR(x.target_date) && (F.task == "all" || x.round == F.task));
+    const mae = (rd) => {
+      const a = S.t1.filter((x) => inR(x.target_date) && x.round == rd && x.abs_error != null);
+      return a.length ? f2(a.reduce((s, x) => s + +x.abs_error, 0) / a.length) : "—";
+    };
+    const n = S.t1.filter((x) => inR(x.target_date) && x.abs_error != null).length;
+    kpi = `<div>MAE รอบเช้า (บาท)<b class="num">${mae("morning")}</b></div><div>MAE รอบบ่าย (บาท)<b class="num">${mae("afternoon")}</b></div>
+      <div>ทายตรงเป๊ะ<b class="num">${n ? S.t1.filter((x) => inR(x.target_date) && x.abs_error != null && +x.abs_error === 0).length + "/" + n : "—"}</b></div>
+      <div>ส่ง naive แทนโมเดล<b class="num">${S.t1.filter((x) => inR(x.target_date) && fb(x)).length}</b></div>`;
+    const res = (x) =>
+      x.actual_price == null ? pill("n", "รอผล") : +x.abs_error === 0 ? pill("up", "ถูก (ตรงเป๊ะ)") : pill("dn", "ผิด") + ` <span class="mute">คลาด ${f2(x.abs_error)} บาท</span>`;
+    table = P.length
+      ? `<div class="tbl"><table><tr><th>วันที่</th><th>รอบ</th><th class="r">ที่ทาย</th><th class="r">ที่เกิดจริง</th><th>ผล</th><th>โมเดล</th></tr>
+      ${P.map((x) => `<tr><td>${x.target_date}</td><td>${x.round == "morning" ? "เช้า" : "บ่าย"}</td><td class="r num">${f2(x.predicted_price)}</td><td class="r num">${x.actual_price == null ? "—" : f2(x.actual_price)}</td><td>${res(x)}</td><td>${pill(fb(x) ? "dn" : "n", x.method || "—")}</td></tr>`).join("")}</table></div>`
+      : E;
+  } else {
+    const P = S.t2.filter((x) => inR(x.target_date) && (F.task == "all" || x.session == F.task));
+    const done = P.filter((x) => x.actual_up != null);
+    const hit = (k) => acc(done.map((x) => x["up_" + k] == x.actual_up));
+    kpi = `<div>logreg ถูก<b class="num">${hit("logreg")}</b></div><div>ann ถูก<b class="num">${hit("ann")}</b></div><div>cnn ถูก<b class="num">${hit("cnn")}</b></div>
+      <div>ตอบ "ไม่ขึ้น" เสมอ<b class="num">${acc(done.map((x) => !x.actual_up))}</b></div>`;
+    const ans = (u, x) => (u == null ? "—" : `<span class="${u ? "up" : "dn"}">${u ? "ขึ้น" : "ไม่ขึ้น"}</span>` + (x == null ? "" : u == x ? " ✓" : " ✗"));
+    table = P.length
+      ? `<div class="tbl"><table><tr><th>วันที่</th><th>เซสชัน</th><th class="r">logreg</th><th class="r">ann</th><th class="r">cnn</th><th>คำตอบที่ส่ง</th><th>ผลจริง</th></tr>
+      ${P.map((x) => `<tr><td>${x.target_date}</td><td>${x.session == "morning" ? "เช้า" : "บ่าย"}</td><td class="r num">${ans(x.up_logreg, x.actual_up)}</td><td class="r num">${ans(x.up_ann, x.actual_up)}</td><td class="r num">${ans(x.up_cnn, x.actual_up)}</td>
+      <td>${x.answer_up == null ? pill("n", "ยังไม่เลือก") : ans(x.answer_up, x.actual_up) + " " + pill("n", x.submit_model)}</td><td>${x.actual_up == null ? pill("n", "รอผล") : upTxt(x.actual_up)}</td></tr>`).join("")}</table></div>`
+      : E;
+  }
+  const opts = cur == "T1" ? [["all", "ทั้งหมด"], ["morning", "เช้า"], ["afternoon", "บ่าย"]] : [["all", "ทั้งหมด"], ["morning", "เช้า"], ["afternoon", "บ่าย"]];
+  $("t-log").innerHTML = `
+ <div class="card"><h2>ผลงานสะสม · ${cur == "T1" ? "Task 1 · ADVANC" : "Task 2 · KBANK"}</h2><div class="kpi">${kpi}</div></div>
+ <div class="card"><div class="ctl">
+  <div><label>ตั้งแต่</label><input type="date" id="df" value="${F.from}"></div><div><label>ถึง</label><input type="date" id="dt" value="${F.to}"></div></div>
+  <div class="top" style="padding:0 0 8px"><h2 style="margin:0">ประวัติพยากรณ์</h2>
+  <div class="seg">${opts.map(([k, l]) => `<button class="${F.task == k ? "on" : ""}" onclick="F.task='${k}';log()">${l}</button>`).join("")}</div></div>
+  ${table}</div>`;
+  $("df").onchange = (e) => ((F.from = e.target.value), log());
+  $("dt").onchange = (e) => ((F.to = e.target.value), log());
+}
