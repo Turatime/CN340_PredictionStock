@@ -29,7 +29,7 @@ section h2{font-size:15px;margin:0 0 8px}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;white-space:nowrap}
 th,td{padding:8px 12px;text-align:right;border-bottom:1px solid var(--line);font-size:14px}
 th:first-child,td:first-child{text-align:left}
-#history th:nth-child(2),#history td:nth-child(2),#history th:last-child,#history td:last-child{text-align:left}
+#history th:nth-child(2),#history td:nth-child(2),#history th:last-child,#history td:last-child,#t2 th:nth-child(2),#t2 td:nth-child(2){text-align:left}
 th{color:var(--mute);font-weight:600;font-size:12px}
 tr:last-child td{border-bottom:0}
 .pos{color:var(--ok)}.neg{color:var(--bad)}
@@ -55,7 +55,12 @@ footer{margin-top:28px;color:var(--mute);font-size:12px}
     <div class="tbl" id="history"></div>
   </section>
 
-  <footer>ข้อมูลจากตาราง <code>task1_predictions</code> ใน Supabase อัปเดตทุก 60 วินาที · เพื่อการศึกษา ไม่ใช่คำแนะนำการลงทุน</footer>
+  <section>
+    <h2>Task 2 · KBANK ทายขึ้น / ไม่ขึ้นรายเซสชัน (blind test 9-13 พ.ย.)</h2>
+    <div class="tbl" id="t2"></div>
+  </section>
+
+  <footer>ข้อมูลจากตาราง <code>task1_predictions</code> และ <code>task2_predictions</code> ใน Supabase อัปเดตทุก 60 วินาที · เพื่อการศึกษา ไม่ใช่คำแนะนำการลงทุน</footer>
 </div>
 <script>
 const C = window.CFG || {};
@@ -111,11 +116,30 @@ function history(rows) {
   $('history').innerHTML = `<table><thead><tr><th>วันที่</th><th>รอบ</th><th>ทาย</th><th>จริง</th><th>คลาดเคลื่อน</th><th>วิธี</th></tr></thead><tbody>${body}</tbody></table>`;
 }
 
+async function fetchTask2() {
+  const url = `${C.SUPABASE_URL}/rest/v1/task2_predictions?select=*&order=target_date.desc,session.asc&limit=200`;
+  const res = await fetch(url, { headers: { apikey: C.SUPABASE_ANON_KEY, Authorization: `Bearer ${C.SUPABASE_ANON_KEY}` } });
+  if (!res.ok) throw new Error(`Supabase ${res.status}`);
+  return res.json();
+}
+
+function task2(rows) {
+  if (!rows.length) { $('t2').innerHTML = '<div class="empty">ยังไม่มีข้อมูล จะเริ่มรอบเช้าวันที่ 9 พ.ย.</div>'; return; }
+  const ans = (p, up) => `${num(p, 2)} → ${up ? 'ขึ้น' : 'ไม่ขึ้น'}`;
+  const body = rows.map(r => `<tr>
+    <td>${esc(r.target_date)}</td><td>${ROUND[r.session] || esc(r.session)}</td>
+    <td>${ans(r.p_logreg, r.up_logreg)}</td><td>${ans(r.p_ann, r.up_ann)}</td><td>${ans(r.p_cnn, r.up_cnn)}</td>
+    <td>${r.answer_up == null ? 'ยังไม่เลือกโมเดล' : (r.answer_up ? 'ขึ้น' : 'ไม่ขึ้น') + ' (' + esc(r.submit_model) + ')'}</td>
+    <td>${r.actual_up == null ? 'รอผล' : (r.actual_up ? 'ขึ้น' : 'ไม่ขึ้น')}</td></tr>`).join('');
+  $('t2').innerHTML = `<table><thead><tr><th>วันที่</th><th>รอบ</th><th>logreg</th><th>ann</th><th>cnn</th><th>คำตอบที่ส่ง</th><th>ผลจริง</th></tr></thead><tbody>${body}</tbody></table>`;
+}
+
 async function refresh() {
   try {
     if (!C.SUPABASE_URL) throw new Error('ไม่พบ config.js');
     const rows = await fetchRows();
     latestCards(rows); maeTable(rows); history(rows);
+    try { task2(await fetchTask2()); } catch (e) { $('t2').innerHTML = `<div class="empty">โหลด Task 2 ไม่สำเร็จ: ${esc(e.message)}</div>`; }
     $('status').className = 'banner';
     $('status').textContent = `โหลดข้อมูลล่าสุด ${when(new Date())} · ${rows.length} แถว`;
   } catch (e) {

@@ -1,0 +1,4 @@
+{
+  "submit": null,
+  "note": "Set to logreg, ann, cnn or always_not_up once the team has decided (before 9 Nov). While null, live.py still runs every model and the dashboard shows all of them, but no answer is marked as the one to submit."
+}

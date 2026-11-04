@@ -117,6 +117,7 @@ dataset.py            สร้างตัวอย่างรายเซส�
 run_wfv.py            เทรน/ทดสอบ walk-forward  (--window expanding|rolling  --block N)
 run_all.sh            คำสั่งที่ใช้รัน 3 วิธีที่เหลือ
 tune_wfv.py           จูนแบบซ้อน (nested) ทั้ง 3 โมเดล
+live.py               ดึงแท่งล่าสุด รอจนข้อมูลครบ แล้วเรียก predict.py (ใช้ใน GitHub Action `task2_live.yml`) · ตั้งคำตอบที่จะส่งใน `blind_config.json`
 predict.py            ทำนายเซสชันจริงสำหรับ blind test (ใช้โมเดลและค่าตั้งต้นเดิม) · python predict.py KBANK --date YYYY-MM-DD --session morning|afternoon · --selftest เทียบกับ walk-forward
 audit.py              ตรวจการรั่วของ feature
 verify_results.py     คำนวณตัวชี้วัดใหม่แบบอิสระ + ตรวจโครงสร้าง fold
