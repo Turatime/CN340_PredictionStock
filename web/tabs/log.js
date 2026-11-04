@@ -6,6 +6,14 @@ function log() {
     $("t-log").innerHTML = `<div class="card"><h2>${tk} · Task 1</h2><div class="mute" style="padding:8px 0">ยังไม่มีระบบพยากรณ์สด Task 1 ของ KBANK (ตอนนี้มีเฉพาะ ADVANC)</div></div>`;
     return;
   }
+  if (cur == "T1" && mdl == "CNN") {
+    const sec = (rd, name) => `<div class="card"><h2>Task 1 · รอบ${name} · ผล val ของทุก finalist (${VAL[rd].days} วัน)</h2><div class="tbl"><table>
+      <tr><th>โมเดล</th><th class="r">RMSE เทียบ naive</th><th class="r">DM p</th><th>หมายเหตุ</th></tr>
+      ${VAL[rd].rows.map(([n, r, p]) => `<tr><td>${n == "CNN" ? "<b>CNN</b>" : n}</td><td class="r num ${r < 1 ? "up" : "dn"}">${r.toFixed(4)}</td><td class="r num">${p.toFixed(3)}</td><td>${n == VAL[rd].live ? pill("up", "ใช้จริง") : n == "CNN" ? pill("dn", "ไม่ได้ใช้") : ""}</td></tr>`).join("")}</table></div></div>`;
+    $("t-log").innerHTML = sec("morning", "เช้า") + sec("afternoon", "บ่าย") +
+      `<div class="card"><div class="mute">CNN ไม่มี log พยากรณ์สดของ Task 1 เพราะไม่ได้ใช้ส่งจริง · ตัวเลขมาจาก <code>VAL.md</code></div></div>`;
+    return;
+  }
   let kpi, table;
   if (cur == "T1") {
     const P = T1().filter((x) => inR(x.target_date) && (F.task == "all" || x.round == F.task));
@@ -27,18 +35,19 @@ function log() {
     const P = T2().filter((x) => inR(x.target_date) && (F.task == "all" || x.session == F.task));
     const done = P.filter((x) => x.actual_up != null);
     const hit = (k) => acc(done.map((x) => x["up_" + k] == x.actual_up));
-    kpi = `<div>logreg ถูก<b class="num">${hit("logreg")}</b></div><div>ann ถูก<b class="num">${hit("ann")}</b></div><div>cnn ถูก<b class="num">${hit("cnn")}</b></div>
-      <div>ตอบ "ไม่ขึ้น" เสมอ<b class="num">${acc(done.map((x) => !x.actual_up))}</b></div>`;
+    const ms = FAM[mdl];
+    kpi = ms.map((k) => `<div>${k} ถูก<b class="num">${hit(k)}</b></div>`).join("") +
+      `<div>ตอบ "ไม่ขึ้น" เสมอ<b class="num">${acc(done.map((x) => !x.actual_up))}</b></div><div>เซสชันที่รู้ผลแล้ว<b class="num">${done.length}</b></div>`;
     const ans = (u, x) => (u == null ? "—" : `<span class="${u ? "up" : "dn"}">${u ? "ขึ้น" : "ไม่ขึ้น"}</span>` + (x == null ? "" : u == x ? " ✓" : " ✗"));
     table = P.length
-      ? `<div class="tbl"><table><tr><th>วันที่</th><th>เซสชัน</th><th class="r">logreg</th><th class="r">ann</th><th class="r">cnn</th><th>คำตอบที่ส่ง</th><th>ผลจริง</th></tr>
-      ${P.map((x) => `<tr><td>${x.target_date}</td><td>${x.session == "morning" ? "เช้า" : "บ่าย"}</td><td class="r num">${ans(x.up_logreg, x.actual_up)}</td><td class="r num">${ans(x.up_ann, x.actual_up)}</td><td class="r num">${ans(x.up_cnn, x.actual_up)}</td>
+      ? `<div class="tbl"><table><tr><th>วันที่</th><th>เซสชัน</th>${ms.map((k) => `<th class="r">${k}</th>`).join("")}<th>คำตอบที่ส่ง</th><th>ผลจริง</th></tr>
+      ${P.map((x) => `<tr><td>${x.target_date}</td><td>${x.session == "morning" ? "เช้า" : "บ่าย"}</td>${ms.map((k) => `<td class="r num">${ans(x["up_" + k], x.actual_up)}</td>`).join("")}
       <td>${x.answer_up == null ? pill("n", "ยังไม่เลือก") : ans(x.answer_up, x.actual_up) + " " + pill("n", x.submit_model)}</td><td>${x.actual_up == null ? pill("n", "รอผล") : upTxt(x.actual_up)}</td></tr>`).join("")}</table></div>`
       : E;
   }
   const opts = cur == "T1" ? [["all", "ทั้งหมด"], ["morning", "เช้า"], ["afternoon", "บ่าย"]] : [["all", "ทั้งหมด"], ["morning", "เช้า"], ["afternoon", "บ่าย"]];
   $("t-log").innerHTML = `
- <div class="card"><h2>ผลงานสะสม · ${cur == "T1" ? "Task 1" : "Task 2"} · ${tk}</h2><div class="kpi">${kpi}</div></div>
+ <div class="card"><h2>ผลงานสะสม · ${cur == "T1" ? "Task 1" : "Task 2"} · ${tk} · ${mdl}</h2><div class="kpi">${kpi}</div></div>
  <div class="card"><div class="ctl">
   <div><label>ตั้งแต่</label><input type="date" id="df" value="${F.from}"></div><div><label>ถึง</label><input type="date" id="dt" value="${F.to}"></div></div>
   <div class="top" style="padding:0 0 8px"><h2 style="margin:0">ประวัติพยากรณ์</h2>

@@ -25,19 +25,31 @@ function t2Card(ss) {
   return `<div class="f"><div class="mute">${SN[ss]} · ${r.target_date}</div>
    <div class="big ${r.answer_up == null ? "" : r.answer_up ? "up" : "dn"}">${r.answer_up == null ? "ยังไม่เลือกโมเดล" : upTxt(r.answer_up)}</div>
    <div class="mute">${r.answer_up == null ? "ตั้ง submit ใน blind_config.json" : "คำตอบที่ส่ง · " + esc(r.submit_model)}</div>
-   ${row("logreg", +r.p_logreg, r.up_logreg)}${row("ann", +r.p_ann, r.up_ann)}${row("cnn", +r.p_cnn, r.up_cnn)}
+   ${FAM[mdl].map((k) => row(k, +r["p_" + k], r["up_" + k])).join("")}
    <div class="mute" style="margin-top:6px">ผลจริง ${r.actual_up == null ? "รอผล" : upTxt(r.actual_up)} · เทรน ${r.n_train} เซสชัน</div></div>`;
+}
+// Task 1: CNN ไม่ได้ส่งสด จึงแสดงผล val เทียบกับโมเดลที่ใช้จริง
+function t1Cnn() {
+  const rows = ["morning", "afternoon"].map((rd) => {
+    const v = VAL[rd], c = v.rows.find((x) => x[0] == "CNN"), m = v.rows.find((x) => x[0] == v.live);
+    return `<tr><td>${rd == "morning" ? "เช้า" : "บ่าย"}</td><td class="r num">${v.days}</td><td class="r num">${c[1].toFixed(3)}</td><td class="r num">${m[1].toFixed(3)} (${v.live})</td><td>${pill("dn", "แพ้ naive")}</td></tr>`;
+  }).join("");
+  return `<div class="card"><h2>ADVANC · CNN (Task 1)</h2>
+   <div class="mute" style="padding:4px 0 10px">CNN อ่านภาพกราฟแท่งเทียน แต่แพ้ naive ทั้งสองรอบบน val จึงไม่ได้ใช้ส่งจริง ไม่มีพยากรณ์สดของ CNN</div>
+   <div class="tbl"><table><tr><th>รอบ</th><th class="r">วัน val</th><th class="r">CNN</th><th class="r">โมเดลที่ใช้จริง</th><th>ผล</th></tr>${rows}</table></div>
+   <div class="mute" style="margin-top:8px">ตัวเลข = RMSE เทียบ naive (ต่ำกว่า 1 ดีกว่า naive) · val 30 เม.ย.-28 ต.ค. 2026</div></div>`;
 }
 function overview() {
   const none = (why) => `<div class="card"><h2>${tk} · ${cur == "T1" ? "Task 1" : "Task 2"}</h2><div class="mute" style="padding:8px 0">${why}</div></div>`;
   if (cur == "T1" && tk != "ADVANC")
     return ($("t-ov").innerHTML = none("ยังไม่มีระบบพยากรณ์สด Task 1 ของ KBANK (ตอนนี้มีเฉพาะ ADVANC)"));
+  if (cur == "T1" && mdl == "CNN") return ($("t-ov").innerHTML = t1Cnn());
   $("t-ov").innerHTML =
     cur == "T1"
-      ? `<div class="card"><h2>${tk} · พยากรณ์ล่าสุด</h2>
+      ? `<div class="card"><h2>${tk} · พยากรณ์ล่าสุด · ML</h2>
         <div class="grid">${t1Card("morning")}${t1Card("afternoon")}</div></div>
         <div class="card"><h2>กติกา</h2><div class="mute">ทายราคาปิดช่วงเช้า (ส่งก่อน 09:30) และราคาปิดวัน (ส่งก่อน 13:00) ทุกวันทำการ · ราคาล่าช้า ~15 นาที</div></div>`
-      : `<div class="card"><h2>${tk} · พยากรณ์ล่าสุด (blind test 9-13 พ.ย.)</h2>
+      : `<div class="card"><h2>${tk} · พยากรณ์ล่าสุด · ${mdl} (blind test 9-13 พ.ย.)</h2>
         <div class="grid">${t2Card("morning")}${t2Card("afternoon")}</div></div>
         <div class="card"><h2>กติกา</h2><div class="mute">ทายว่าราคาปิดท้ายเซสชันสูงกว่าราคาเปิดต้นเซสชันหรือไม่ (เช้า ส่งก่อน 09:30, บ่าย ส่งก่อน 13:00) · ระบบรันทุกโมเดลและเก็บไว้ทั้งหมด</div></div>`;
 }
