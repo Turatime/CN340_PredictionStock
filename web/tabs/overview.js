@@ -39,10 +39,18 @@ function t1Cnn() {
    <div class="tbl"><table><tr><th>รอบ</th><th class="r">วัน val</th><th class="r">CNN</th><th class="r">โมเดลที่ใช้จริง</th><th>ผล</th></tr>${rows}</table></div>
    <div class="mute" style="margin-top:8px">ตัวเลข = RMSE เทียบ naive (ต่ำกว่า 1 ดีกว่า naive) · val 30 เม.ย.-28 ต.ค. 2026</div></div>`;
 }
+// KBANK Task 1: ยังไม่มีพยากรณ์สด แสดงผลช่วงพัฒนาของโมเดลในกลุ่มที่เลือกเทียบ naive
+function kb1Overview() {
+  const k = mdl == "ML" ? "mlp" : "cnn", name = mdl == "ML" ? "MLP" : "CNN";
+  const rows = KB1.full.map((r) => `<tr><td>${r.t}</td><td class="r num">${r.split}</td><td class="r num ${r[k] < r.naive ? "up" : "dn"}">${r[k].toFixed(3)}</td><td class="r num">${r.naive.toFixed(3)}</td><td>${r[k] < r.naive ? pill("up", "ชนะ naive") : pill("dn", "แพ้ naive")}</td></tr>`).join("");
+  return `<div class="card"><h2>KBANK · ${name} (Task 1, ผลช่วงพัฒนา)</h2>
+   <div class="mute" style="padding:4px 0 10px">ยังไม่มีพยากรณ์สดของ KBANK Task 1 · ตามเกณฑ์ที่ตั้งไว้ก่อนรัน ผลพัฒนาแนะนำ naive ทุกรอบ (${name} เป็นแค่ diagnostic)</div>
+   <div class="tbl"><table><tr><th>รอบ</th><th class="r">วัน train/val</th><th class="r">${name} RMSE</th><th class="r">naive RMSE</th><th>ผล</th></tr>${rows}</table></div>
+   <div class="mute" style="margin-top:8px">RMSE เป็นบาท ต่ำกว่าดีกว่า · ประวัติทั้งหมด (5m) · val แค่ 5 วัน จึงสรุปไม่ได้</div></div>`;
+}
 function overview() {
   const none = (why) => `<div class="card"><h2>${tk} · ${cur == "T1" ? "Task 1" : "Task 2"}</h2><div class="mute" style="padding:8px 0">${why}</div></div>`;
-  if (cur == "T1" && tk != "ADVANC")
-    return ($("t-ov").innerHTML = none("ยังไม่มีระบบพยากรณ์สด Task 1 ของ KBANK (ตอนนี้มีเฉพาะ ADVANC)"));
+  if (cur == "T1" && tk == "KBANK") return ($("t-ov").innerHTML = kb1Overview());
   if (cur == "T1" && mdl == "CNN") return ($("t-ov").innerHTML = t1Cnn());
   $("t-ov").innerHTML =
     cur == "T1"

@@ -2,8 +2,15 @@
 const inR = (d) => (!F.from || d >= F.from) && (!F.to || d <= F.to);
 const acc = (a) => (a.length ? ((a.filter(Boolean).length / a.length) * 100).toFixed(0) + "%" : "—");
 function log() {
-  if (cur == "T1" && tk != "ADVANC") {
-    $("t-log").innerHTML = `<div class="card"><h2>${tk} · Task 1</h2><div class="mute" style="padding:8px 0">ยังไม่มีระบบพยากรณ์สด Task 1 ของ KBANK (ตอนนี้มีเฉพาะ ADVANC)</div></div>`;
+  if (cur == "T1" && tk == "KBANK") {
+    const m = mdl == "ML" ? "mlp" : "cnn", name = mdl == "ML" ? "MLP" : "CNN";
+    const c = (v, n) => `<td class="r num ${v < n ? "up" : "dn"}">${v.toFixed(3)}</td>`;
+    $("t-log").innerHTML = `<div class="card"><h2>KBANK · Task 1 · ${name} เทียบ naive (วัน validation เดียวกัน)</h2><div class="tbl"><table>
+      <tr><th>กรณี</th><th class="r">train/val</th><th class="r">${name} 1m</th><th class="r">${name} 5m</th><th class="r">naive</th></tr>
+      ${KB1.common.map((r) => `<tr><td>${r.t}</td><td class="r num">${r.split}</td>${c(r[m + "1"], r.naive)}${c(r[m + "5"], r.naive)}<td class="r num">${r.naive.toFixed(3)}</td></tr>`).join("")}</table></div>
+      <div class="mute" style="margin-top:8px">RMSE (บาท) · ยังไม่มี log พยากรณ์สดของ KBANK Task 1 · ที่มา kbank/task1_session/runtime/RESULTS_DEVELOPMENT.md · train 3-8 วัน val 2-5 วัน น้อยมาก ใช้เป็นแค่ diagnostic</div></div>
+      <div class="card"><h2>ใช้ประวัติทั้งหมด</h2><div class="tbl"><table><tr><th>รอบ</th><th class="r">train/val</th><th class="r">${name}</th><th class="r">naive</th></tr>
+      ${KB1.full.map((r) => `<tr><td>${r.t}</td><td class="r num">${r.split}</td>${c(r[m], r.naive)}<td class="r num">${r.naive.toFixed(3)}</td></tr>`).join("")}</table></div></div>`;
     return;
   }
   if (cur == "T1" && mdl == "CNN") {
