@@ -1,20 +1,5 @@
 -- Task 1 live forecasts (ADVANC, two rounds a day). Run once in the Supabase SQL editor.
--- 1) empties the tables of the earlier paper-trading project (rows only, the tables stay)
--- 2) creates task1_predictions, written by scripts/sync_to_supabase.py
--- Safe to re-run.
-
-do $$
-declare t text;
-begin
-  foreach t in array array[
-    'prices_daily', 'prices_intraday', 'predictions', 'task4_decisions', 'model_runs', 'job_runs',
-    'portfolio_state', 'trading_ledger', 'daily_signals', 'predictions_log', 'model_benchmarks'
-  ] loop
-    if to_regclass('public.' || t) is not null then
-      execute format('truncate table %I restart identity', t);
-    end if;
-  end loop;
-end $$;
+-- Written by scripts/sync_to_supabase.py. Safe to re-run.
 
 create table if not exists task1_predictions (
   ticker text not null,

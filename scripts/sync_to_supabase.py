@@ -1,4 +1,4 @@
-"""Upsert the Task 1 forecasts into Supabase (table task1_predictions, see supabase/migrations/0003).
+"""Upsert the Task 1 forecasts into Supabase (table task1_predictions, see supabase/migrations/0001).
 
     SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... python scripts/sync_to_supabase.py [--dry-run]
 

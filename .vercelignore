@@ -1,4 +1,0 @@
-# Vercel serves only the static dashboard in web/
-/*
-!web
-!vercel.json

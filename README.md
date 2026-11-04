@@ -9,8 +9,7 @@ Forecasts of the ADVANC morning close (send before 09:30) and the day's close (s
 | `kbank/`, `kbank_intraday/` | KBANK Task 1 and Task 2 work |
 | `data/` | TradingView bars (see `data/README.md`) |
 | `docs/task1-results.md` | results of every Task 1 set |
-| `web/` | dashboard (Vercel) |
-| `supabase/migrations/` | database schema; `0003_task1_reset.sql` empties the old tables and creates `task1_predictions` |
+| `supabase/migrations/` | table `task1_predictions` (run once in the Supabase SQL editor) |
 
 ## Live run
 
