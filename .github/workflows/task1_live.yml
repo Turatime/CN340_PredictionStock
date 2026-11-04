@@ -88,7 +88,7 @@ jobs:
           late = (now - (day + pd.Timedelta(deadline + ":00"))).total_seconds() / 60
           print(f"{os.environ['ROUND']} round started {now:%H:%M:%S}; waits until {start}, falls back to naive at {deadline}")
           if late > 0:
-              print(f"::error::started {late:.0f} min after the {deadline} fallback time; this run will send naive")
+              print(f"::error::GitHub started this run {late:.0f} min after the {deadline} fallback time, too late to send a forecast")
           EOF
 
       - name: Forecast
@@ -100,7 +100,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add advanc/ml/task1_session/results/live/predictions.csv data/
+          mkdir -p advanc/ml/task1_session/results/live
+          git add -A advanc/ml/task1_session/results/live data/
           git diff --staged --quiet || git commit -m "chore(task1): $ROUND forecast $(date +'%Y-%m-%d')"
           git pull --rebase
           git push
