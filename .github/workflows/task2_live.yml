@@ -1,6 +1,6 @@
 name: Task 2 live forecast
 
-# KBANK up / not-up per session, blind test 9-13 Nov 2026 (Bangkok time):
+# KBANK and ADVANC up / not-up per session, blind test 9-13 Nov 2026 (Bangkok time):
 #   morning    send before 09:30, needs only the previous day's bars
 #   afternoon  send before 13:00, needs the 12:25 bar (feed is 15 minutes late, so about 12:45)
 # Runs every model (logreg, ann, cnn, always_not_up) and stores all of them. Which one is the answer
@@ -72,7 +72,8 @@ jobs:
           target = os.environ["TARGET"] or str(today)
           scheduled = os.environ["GITHUB_EVENT_NAME"] == "schedule"
           inside = os.environ["BLIND_FROM"] <= target <= os.environ["BLIND_TO"]
-          done = pathlib.Path(f"kbank_intraday/results/blind_test/KBANK_{target}_{os.environ['SESSION']}.json").exists()
+          done = all(pathlib.Path(f"kbank_intraday/results/blind_test/{t}_{target}_{os.environ['SESSION']}.json").exists()
+                     for t in ("KBANK", "ADVANC"))
           run = (inside or not scheduled) and not (scheduled and done)
           print(f"target={target}")
           print("run=" + str(run).lower())
@@ -92,7 +93,12 @@ jobs:
 
       - name: Forecast
         if: steps.gate.outputs.run == 'true'
-        run: python kbank_intraday/live.py --ticker KBANK --session "$SESSION" --date "${{ steps.gate.outputs.target }}"
+        run: |
+          rc=0
+          for T in KBANK ADVANC; do
+            python kbank_intraday/live.py --ticker "$T" --session "$SESSION" --date "${{ steps.gate.outputs.target }}" || rc=1
+          done
+          exit $rc
 
       - name: Commit the log and fresh bars
         if: always() && steps.gate.outputs.run == 'true'

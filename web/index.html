@@ -13,6 +13,7 @@
   <div class="brand">CN340 Live Forecast<small>ทดลองพยากรณ์หุ้นไทยแบบเรียลไทม์</small></div>
   <div class="seg" id="tk"></div>
  </div>
+ <div class="seg" id="ts" style="margin-top:8px"></div>
  <nav id="nav"></nav>
 </div></header>
 <main class="wrap">
@@ -28,8 +29,8 @@
 <script src="tabs/system.js"></script>
 <script>
 // ---- state ที่ UI ใช้ + helper กลาง + router ----
-// cur: T1 = Task 1 ADVANC ราคา, T2 = Task 2 KBANK ทิศทาง
-let cur='T1',tab='ov',F={task:'all',from:'',to:''};
+// tk = หุ้น, cur = Task (T1 ทายราคา, T2 ทายขึ้น/ไม่ขึ้น)
+let tk='ADVANC',cur='T1',tab='ov',F={task:'all',from:'',to:''};
 const $=id=>document.getElementById(id);
 const f2=x=>Number(x).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -38,10 +39,12 @@ const E='<div class="mute" style="padding:8px 0">ยังไม่มีข้�
 const pill=(c,t)=>`<span class="pill ${c}">${esc(t)}</span>`;
 
 // ---- tabs ----
-const TASKS=[['T1','Task 1 · ADVANC ราคา'],['T2','Task 2 · KBANK ทิศทาง']];
+const TICKS=['ADVANC','KBANK'],TASKS=[['T1','Task 1 · ทายราคา'],['T2','Task 2 · ขึ้น/ไม่ขึ้น']];
+const T1=()=>S.t1.filter(x=>x.ticker==tk),T2=()=>S.t2.filter(x=>x.ticker==tk);
 const TABS=[['ov','ภาพรวม'],['log','Log พยากรณ์'],['sys','สถานะระบบ']];
 function head(){
- $('tk').innerHTML=TASKS.map(([k,l])=>`<button class="${k==cur?'on':''}" onclick="cur='${k}';F.task='all';draw()">${l}</button>`).join('');
+ $('tk').innerHTML=TICKS.map(k=>`<button class="${k==tk?'on':''}" onclick="tk='${k}';F.task='all';draw()">${k}</button>`).join('');
+ $('ts').innerHTML=TASKS.map(([k,l])=>`<button class="${k==cur?'on':''}" onclick="cur='${k}';F.task='all';draw()">${l}</button>`).join('');
  $('nav').innerHTML=TABS.map(([k,l])=>`<button class="${k==tab?'on':''}" onclick="tab='${k}';draw()">${l}</button>`).join('');
  TABS.forEach(([k])=>$('t-'+k).classList.toggle('hide',k!=tab));
  $('bn').textContent=S.err?'โหลดข้อมูลไม่สำเร็จ: '+S.err:S.at?'โหลดข้อมูลล่าสุด '+hm(S.at):'กำลังโหลดข้อมูล…'}
