@@ -31,7 +31,7 @@
     }
   },
   "train_share_up": 0.3875,
-  "created_utc": "2026-11-04T00:23:39+00:00",
+  "created_utc": "2026-11-04T00:58:53+00:00",
   "data_file": "/home/runner/work/CN340/CN340/kbank_intraday/data/KBANK_5m.csv",
   "data_sha256": "d5ab2d8720d4d6b90c15a084c0afe30b96df68295056846bfed0a66ae6128b64",
   "code_sha256": {

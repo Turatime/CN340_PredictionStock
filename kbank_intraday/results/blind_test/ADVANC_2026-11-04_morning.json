@@ -22,7 +22,7 @@
       "pred_up": 0
     },
     "cnn": {
-      "prob_up": 0.4661114811897278,
+      "prob_up": 0.46611151099205017,
       "pred_up": 0
     },
     "always_not_up": {
@@ -31,8 +31,8 @@
     }
   },
   "train_share_up": 0.425,
-  "created_utc": "2026-11-04T00:56:31+00:00",
-  "data_file": "/Users/timemy/Desktop/CN340/Stock trading/kbank_intraday/data/ADVANC_5m.csv",
+  "created_utc": "2026-11-04T00:59:00+00:00",
+  "data_file": "/home/runner/work/CN340/CN340/kbank_intraday/data/ADVANC_5m.csv",
   "data_sha256": "c5766fe4ac150ff3be0c0b76a4828554e2636bd685b54fa17acca09eba13ba66",
   "code_sha256": {
     "predict.py": "df1954cac7035101",
