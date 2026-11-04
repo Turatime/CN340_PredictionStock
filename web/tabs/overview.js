@@ -3,6 +3,7 @@ const RN = { morning: "รอบเช้า (ก่อน 09:30)", afternoon: "
 const SN = { morning: "เซสชันเช้า", afternoon: "เซสชันบ่าย" };
 const upTxt = (u) => (u ? "ขึ้น ▲" : "ไม่ขึ้น ▼");
 const fb = (r) => String(r.method || "").startsWith("naive-fallback");
+const rp = (r) => String(r.note || "").startsWith("replay");
 
 function t1Card(rd) {
   const r = T1().find((x) => x.round == rd);
@@ -14,7 +15,7 @@ function t1Card(rd) {
    <div class="mute" style="margin-top:6px">${
      r.actual_price == null ? "รอราคาจริง" : "จริง " + f2(r.actual_price) + " · คลาด " + f2(r.abs_error)
    }</div>
-   <div class="mute">${pill(fb(r) ? "dn" : "n", r.method || "—")} ${hm(r.made_at)}</div>${r.note ? `<div class="mute">${esc(r.note)}</div>` : ""}</div>`;
+   <div class="mute">${pill(fb(r) ? "dn" : "n", r.method || "—")}${rp(r) ? " " + pill("n", "replay · ไม่ได้ส่งจริง") : ""} ${hm(r.made_at)}</div>${r.note ? `<div class="mute">${esc(r.note)}</div>` : ""}</div>`;
 }
 function t2Card(ss) {
   const r = T2().find((x) => x.session == ss);

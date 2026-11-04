@@ -178,6 +178,9 @@ def main(argv=None) -> int:
     ap.add_argument("--asof", default=None, help="ISO time in Bangkok; default now")
     ap.add_argument("--target", default=None, help="target trading day; default the date of --asof")
     ap.add_argument("--no-fetch", action="store_true")
+    ap.add_argument("--replay", action="store_true",
+                    help="with --asof: the round was missed and is run afterwards on data cut at --asof; "
+                         "the row is marked 'replay' (nothing was sent)")
     args = ap.parse_args(argv)
     warnings.filterwarnings("ignore")
     cfg = json.loads(CONFIG.read_text())[args.round]
@@ -202,6 +205,9 @@ def main(argv=None) -> int:
             time.sleep(30)
         asof = pd.Timestamp.now(tz=TZ)
     out = forecast(args.round, cfg, asof, args.target, stale=stale)
+    if args.replay:
+        tag = f"replay: run after the deadline on data cut at {asof:%Y-%m-%d %H:%M}; not sent"
+        out["note"] = tag if not out.get("note") else f"{tag}; {out['note']}"
     if out["method"] == "naive-fallback":
         print(f"WARNING: sending naive: {out['note']}")
     print(f"{TICKER} {out['round']} {out['target_date']}: {out['price']:.2f} "

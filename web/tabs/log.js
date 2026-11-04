@@ -21,7 +21,7 @@ function log() {
       x.actual_price == null ? pill("n", "รอผล") : +x.abs_error === 0 ? pill("up", "ถูก (ตรงเป๊ะ)") : pill("dn", "ผิด") + ` <span class="mute">คลาด ${f2(x.abs_error)} บาท</span>`;
     table = P.length
       ? `<div class="tbl"><table><tr><th>วันที่</th><th>รอบ</th><th class="r">ที่ทาย</th><th class="r">ที่เกิดจริง</th><th>ผล</th><th>โมเดล</th></tr>
-      ${P.map((x) => `<tr><td>${x.target_date}</td><td>${x.round == "morning" ? "เช้า" : "บ่าย"}</td><td class="r num">${f2(x.predicted_price)}</td><td class="r num">${x.actual_price == null ? "—" : f2(x.actual_price)}</td><td>${res(x)}</td><td>${pill(fb(x) ? "dn" : "n", x.method || "—")}</td></tr>`).join("")}</table></div>`
+      ${P.map((x) => `<tr><td>${x.target_date}</td><td>${x.round == "morning" ? "เช้า" : "บ่าย"}</td><td class="r num">${f2(x.predicted_price)}</td><td class="r num">${x.actual_price == null ? "—" : f2(x.actual_price)}</td><td>${res(x)}</td><td>${pill(fb(x) ? "dn" : "n", x.method || "—")}${rp(x) ? " " + pill("n", "replay") : ""}</td></tr>`).join("")}</table></div>`
       : E;
   } else {
     const P = T2().filter((x) => inR(x.target_date) && (F.task == "all" || x.session == F.task));
