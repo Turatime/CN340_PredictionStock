@@ -25,6 +25,15 @@ TABLE = "task2_predictions"
 # bar START times in minutes (Bangkok): first and last bar of each session
 SESSION_BARS = {"morning": (595, 745), "afternoon": (835, 995)}
 MODELS = ["logreg", "ann", "cnn"]
+DEADLINE = {"morning": "09:30", "afternoon": "13:00"}   # Bangkok time on the target date
+
+
+def late_note(created_utc: str, date: str, session: str):
+    """A forecast made after its deadline was not a real submission: mark it as a replay."""
+    made = pd.Timestamp(created_utc).tz_convert("Asia/Bangkok")
+    if made > pd.Timestamp(f"{date} {DEADLINE[session]}", tz="Asia/Bangkok"):
+        return f"replay: made {made:%Y-%m-%d %H:%M} after the {DEADLINE[session]} deadline; not sent"
+    return None
 
 
 def session_result(ticker: str, date: str, session: str):
@@ -58,6 +67,7 @@ def build_rows() -> list[dict]:
             "train_share_up": j.get("train_share_up"),
             "submit_model": submit, "answer_up": answer,
             "session_open": o, "session_close": c, "actual_up": None if o is None else c > o,
+            "note": late_note(j["created_utc"], j["date"], j["session"]),
         }
         for k in MODELS:
             row[f"p_{k}"] = round(m[k]["prob_up"], 4)

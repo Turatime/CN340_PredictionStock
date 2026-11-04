@@ -71,3 +71,9 @@ def test_sync_rows_use_the_chosen_model_and_fill_the_result(tmp_path, monkeypatc
 
     (kb / "blind_config.json").write_text(json.dumps({"submit": "always_not_up"}))
     assert sync.build_rows()[0]["answer_up"] is False
+
+
+def test_forecast_made_after_the_deadline_is_marked_replay():
+    assert sync.late_note("2026-11-09T02:20:00+00:00", "2026-11-09", "morning") is None          # 09:20 Bangkok
+    assert sync.late_note("2026-11-09T05:50:00+00:00", "2026-11-09", "afternoon") is None        # 12:50
+    assert sync.late_note("2026-11-09T12:58:00+00:00", "2026-11-09", "afternoon").startswith("replay")  # 19:58

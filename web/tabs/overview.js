@@ -19,14 +19,15 @@ function t1Card(rd) {
 }
 function t2Card(ss) {
   const r = T2().find((x) => x.session == ss);
-  if (!r) return `<div class="f"><div class="mute">${SN[ss]}</div><div class="big">—</div></div>`;
+  if (!r) return `<div class="f"><div class="mute">${SN[ss]}</div><div class="big">—</div><div class="mute">ยังไม่ได้ทาย</div></div>`;
   const row = (k, p, u) => `<div class="mute num" style="margin-top:6px">${k} · P(ขึ้น) ${(p * 100).toFixed(0)}% → <b class="${u ? "up" : "dn"}">${u ? "ขึ้น" : "ไม่ขึ้น"}</b></div>
    <div class="bar"><i style="width:${p * 100}%"></i><b style="left:50%"></b></div>`;
   return `<div class="f"><div class="mute">${SN[ss]} · ${r.target_date}</div>
    <div class="big ${r.answer_up == null ? "" : r.answer_up ? "up" : "dn"}">${r.answer_up == null ? "ยังไม่เลือกโมเดล" : upTxt(r.answer_up)}</div>
    <div class="mute">${r.answer_up == null ? "ตั้ง submit ใน blind_config.json" : "คำตอบที่ส่ง · " + esc(r.submit_model)}</div>
    ${FAM[mdl].map((k) => row(k, +r["p_" + k], r["up_" + k])).join("")}
-   <div class="mute" style="margin-top:6px">ผลจริง ${r.actual_up == null ? "รอผล" : upTxt(r.actual_up)} · เทรน ${r.n_train} เซสชัน</div></div>`;
+   <div class="mute" style="margin-top:6px">ผลจริง ${r.actual_up == null ? "รอผล" : upTxt(r.actual_up)} · เทรน ${r.n_train} เซสชัน</div>
+   <div class="mute">${rp(r) ? pill("n", "replay · ไม่ได้ส่งจริง") + " " : ""}ทายเมื่อ ${hm(r.made_at)}</div></div>`;
 }
 // Task 1: CNN ไม่ได้ส่งสด จึงแสดงผล val เทียบกับโมเดลที่ใช้จริง
 function t1Cnn() {

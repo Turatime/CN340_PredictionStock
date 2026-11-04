@@ -49,7 +49,7 @@ function log() {
     table = P.length
       ? `<div class="tbl"><table><tr><th>วันที่</th><th>เซสชัน</th>${ms.map((k) => `<th class="r">${k}</th>`).join("")}<th>คำตอบที่ส่ง</th><th>ผลจริง</th></tr>
       ${P.map((x) => `<tr><td>${x.target_date}</td><td>${x.session == "morning" ? "เช้า" : "บ่าย"}</td>${ms.map((k) => `<td class="r num">${ans(x["up_" + k], x.actual_up)}</td>`).join("")}
-      <td>${x.answer_up == null ? pill("n", "ยังไม่เลือก") : ans(x.answer_up, x.actual_up) + " " + pill("n", x.submit_model)}</td><td>${x.actual_up == null ? pill("n", "รอผล") : upTxt(x.actual_up)}</td></tr>`).join("")}</table></div>`
+      <td>${x.answer_up == null ? pill("n", "ยังไม่เลือก") : ans(x.answer_up, x.actual_up) + " " + pill("n", x.submit_model)}</td><td>${x.actual_up == null ? pill("n", "รอผล") : upTxt(x.actual_up)}${rp(x) ? " " + pill("n", "replay") : ""}</td></tr>`).join("")}</table></div>`
       : E;
   }
   const opts = cur == "T1" ? [["all", "ทั้งหมด"], ["morning", "เช้า"], ["afternoon", "บ่าย"]] : [["all", "ทั้งหมด"], ["morning", "เช้า"], ["afternoon", "บ่าย"]];
