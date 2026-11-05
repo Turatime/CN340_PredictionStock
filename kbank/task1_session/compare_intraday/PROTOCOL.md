@@ -1,8 +1,9 @@
 # KBANK Task 1: fair comparison of classic ML, ANN, CNN and naive
 
-**Status: PROPOSED — waiting for user approval.** This document specifies a new
-bar-level prediction experiment. It does not change the reviewed runtime, run
-training, open test labels, or authorize test evaluation.
+**Status: Approved development protocol with recorded amendments.** The
+original comparison and v1 runs are complete. The v2 development work below
+requires explicit user approval before tuning; it does not authorize sealed
+test evaluation.
 
 ## 1. Phase 0: current state
 
@@ -341,6 +342,15 @@ development-only nested CV before any test access.
   selection, validation, or acceptance threshold, and it was changed after
   observing the Ridge discrepancy. No frozen model configuration or epoch
   count changed.
+- **2026-11-05 18:28:26 +07:00** — Approved the v2 development-only plan and
+  Track C gate before any v2 tuning. The current source file ends at
+  2026-10-28; a timestamp-only count found no dates absent from freeze v1.
+  Any additional test dates require a refreshed data file whose SHA-256 is
+  recorded before opening its OHLCV/labels, and only dates not present in the
+  freeze-v1 test inventory may count as new test observations. The underlying
+  reference implementation/code commit at amendment time is
+  `8b20a08ebe0d6cea1a5e622f455fca5b44a840b9`. This amendment preserves the
+  existing v1 freeze and tag.
 
 ## 7. Freeze, test, and reporting (future phases only)
 
@@ -357,9 +367,9 @@ number-of-test-days limitations. Keep 1m to a short pipeline smoke test, not a
 model-ranking experiment. Do not compare the old daily endpoint results as if
 they were the same next-bar target.
 
-## 8. Approval questions
+## 8. Original approval questions
 
-Please approve or request changes to these proposed choices before
+The following questions record the scope originally approved before v1
 implementation:
 
 1. Primary `W=12`, OHLC-only, `h=1`, with one-factor ablations `W={6,24}`,
@@ -372,4 +382,127 @@ implementation:
 4. XGBoost and RBF-SVR as the selected classic boosting/kernel families, with
    their dependencies isolated from the existing runtime.
 
-**No model has been trained under this proposal.**
+The original v1 development runs and approved ablations are recorded in their
+run artifacts. No v2 tuning is authorized until the user separately approves
+Track A after the preparation work below is complete.
+
+## 9. V2 development amendment — approved scope, tuning not yet authorized
+
+This amendment records the approved v2 development protocol. Its timestamp is
+**2026-11-05 18:28:26 +07:00**. Track A has not started. The associated
+amendment commit is recorded in Git history; its code reference before this
+amendment was `8b20a08ebe0d6cea1a5e622f455fca5b44a840b9`.
+
+### 9.1 Purpose and firewall
+
+Develop model version v2 within the approved 3–4 day window, with all tuning
+restricted to development data. The existing v1 freeze, commit, and tag remain
+unchanged. Do not read, score, plot, or otherwise use any sealed-test OHLCV or
+labels to tune, select, or compare v2. The current `data/KBANK_5m.csv` ends on
+2026-10-28; no date after 2026-10-20 is new relative to the five dates in the
+freeze-v1 test inventory. If new post-2026-10-27 rows are later acquired for a
+test, record the refreshed file's SHA-256 before opening any test values and
+count only dates not present in freeze v1.
+
+### 9.2 Frozen development acceptance gates
+
+Use folds 1–4 only for v2 tuning and acceptance. Compute metrics on inverse-
+transformed predicted close prices using the same eligible W12/h1 OHLC samples
+and labels. Report pooled folds 1–4 and each fold, compared with naive and the
+corresponding frozen v1 model results on those same folds. The v1 comparison is
+reported as a reference; the predeclared numeric gates below are against naive.
+Do not change these gates after observing any v2 tuning result.
+
+**Full pass** requires all of:
+
+1. Pooled RMSE / naive RMSE ≤ 0.88.
+2. Pooled MAE / naive MAE ≤ 1.05.
+3. RMSE is lower than naive in each of folds 1, 2, 3, and 4.
+
+**Partial improvement, not a full pass:** pooled MAE / naive MAE ≤ 1.06 and
+pooled RMSE / naive RMSE ≤ 0.90, when the full-pass gate is not met. Report
+this category distinctly; it does not satisfy the full-pass gate.
+
+### 9.3 Trial budget, seeds, and experiment log
+
+The hard budget is **30 experiments total**. One experiment is one method/track
+and one complete configuration evaluated across folds 1–4. Count every launch,
+including failed, incomplete, repeated, and losing runs. Track C is one
+experiment total and is reserved for applying the tick-rounding post-process
+once to the best eligible A/B/D candidate selected without fold 5. Do not
+exceed the budget. ANN/CNN methods use the existing seed set 0–4 (at least five
+seeds); do not introduce new seeds to improve results.
+
+`compare_intraday/experiment_log.csv` is append-only. It starts with a header
+and no experiment records. Every attempted experiment must append one row,
+including failed/incomplete runs, with these columns:
+
+`id,timestamp,track,method,config,folds_used,rmse_by_fold,mae_by_fold,mase_by_fold,rmse_ratio_to_naive_by_fold,mae_ratio_to_naive_by_fold,mase_ratio_to_naive_by_fold,code_commit_hash,full_pass,partial_improvement,notes`
+
+Use timezone-aware ISO-8601 timestamps. Store each per-fold metric/ratio field
+as a JSON object keyed by fold number; use an empty JSON object when no fold
+completed. Never edit, delete, or reorder a previous row. Record failures and
+retries as new rows. The log is development-only and must not contain test
+metrics or labels.
+
+### 9.4 Reserved fold-5 confirmation
+
+Fold 5 is excluded from all v2 tuning, comparison, and acceptance decisions.
+Select candidate configurations using only inner folds contained within folds
+1–4. After a v2 model/configuration is frozen, that model may be evaluated on
+fold 5 **once**. Record that fold 5 was previously viewed for v1; therefore it
+provides partial confirmation only, not an unseen confirmation set. Do not
+revise a frozen v2 model from its fold-5 result.
+
+### 9.5 Approved tracks only
+
+No tracks beyond A–D may be added after observing results. All tracks retain
+the W12/h1 OHLC primary track, the existing target, price-space metrics, and
+fold 1–4 restriction:
+
+- **A — Robust loss:** fit the approved regression method with L1 or Huber
+  loss; record the exact loss and configuration before its trial.
+- **B — Two-stage change/magnitude:** first estimate whether the next close
+  changes; then estimate signed change magnitude for the change outcome and
+  combine the stages into one predicted close. Fit every stage on its training
+  partition only and record the exact configuration before its trial.
+- **C — Tick rounding:** post-process, without refitting, the best candidate
+  from A, B, or D selected using folds 1–4 only. Against that same candidate's
+  unrounded predictions and on the same folds 1–4 samples, C passes its
+  rounding-specific gate only if pooled MAE decreases by at least 5%, pooled
+  RMSE increases by no more than 2%, and the rounded predictions still satisfy
+  the full v2 gate in §9.2 against naive, including all four fold-level RMSE
+  wins. These 5%/2% trade-off limits were set on 2026-11-05 18:28:26 +07:00,
+  before any Track C result was observed. Track C counts as one experiment
+  against the 30-experiment budget.
+- **D — Causal features:** evaluate the predeclared direction of the latest
+  price change, age since the latest change, time of day, and volume. Features
+  must be computed from the current input window only, without future data or
+  cross-session windows. Record the exact feature implementation/config before
+  its trial.
+
+Any remaining track-specific choices (including model size and the exact
+configuration) must be written into the experiment log before that trial
+starts. They may not expand the track definitions or exceed the total budget.
+
+### 9.6 Stop conditions and sealed-test authorization
+
+Stop v2 development as soon as any of these occurs:
+
+1. All 30 experiments have been counted.
+2. A full pass is achieved and the already-frozen v2 model completes its one
+   allowed fold-5 confirmation.
+3. The end of **2026-11-08 (Asia/Bangkok)** is reached.
+
+Do not open sealed test while developing v2. After v2 is frozen, request
+separate explicit approval before any sealed-test run. Any later test using
+newly acquired data must follow §9.1 and the existing sealed-test firewall.
+
+### 9.7 Rationale and traceability
+
+This amendment was approved on **2026-11-05 18:28:26 +07:00** to define the v2
+development gates, budget, log, track scope, fold-5 limitation, stop rules,
+and data-refresh handling before tuning. Track C's 5% MAE reduction and 2% RMSE
+maximum increase are pre-result thresholds and do not replace the full v2
+acceptance gate. The v1 protocol, frozen configurations, commit, and tag are
+not modified by this amendment.

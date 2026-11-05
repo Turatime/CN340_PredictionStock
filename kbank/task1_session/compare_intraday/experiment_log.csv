@@ -1,0 +1,1 @@
+id,timestamp,track,method,config,folds_used,rmse_by_fold,mae_by_fold,mase_by_fold,rmse_ratio_to_naive_by_fold,mae_ratio_to_naive_by_fold,mase_ratio_to_naive_by_fold,code_commit_hash,full_pass,partial_improvement,notes
