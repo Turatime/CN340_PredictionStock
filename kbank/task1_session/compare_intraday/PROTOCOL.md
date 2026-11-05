@@ -316,6 +316,19 @@ development-only nested CV before any test access.
   inventory found 315 raw rows on five target dates, of which 310 fall in the
   continuous-session slots and 190 form eligible W12/h1 windows; no test OHLCV
   values or labels were read for this inventory.
+- **2026-11-05 10:35:27 +07:00** — Hardened the sealed-test runner after a
+  freeze-gate process exited with Windows status `0xC000070A`
+  (`-1073740022`). The failure was not reproducible in a later fresh process,
+  so its original cause is unknown. To reduce native-runtime exposure, the
+  freeze gate now avoids eager NumPy/PyTorch/scikit-learn/XGBoost imports and
+  does not hash/read the full source file; it validates only committed
+  development artifacts and the frozen metadata. The test-training imports
+  occur only after explicit execution authorization. The runner now persists a
+  per-attempt run state and provenance events, checkpoints each model's
+  predictions as soon as that model completes, permits a recorded retry only
+  when a prior attempt failed or was interrupted before any prediction file
+  exists, and refuses retries after any partial prediction or completed run.
+  These changes do not authorize test access.
 
 ## 7. Freeze, test, and reporting (future phases only)
 

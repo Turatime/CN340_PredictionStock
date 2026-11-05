@@ -2,7 +2,7 @@
   "status": "frozen_not_run",
   "track": "w12_h1_ohlc",
   "cutoff_exclusive": "2026-10-21",
-  "protocol_sha256": "43423689d8daaa5a8041919ec6020db1644beff6ac140b6c287842f2705a874f",
+  "protocol_sha256": "19a91754d28170424845496b7f954aa00b4bee42553a67e620618d581b457998",
   "development_source_sha256": "5308e4b9f598a194de65198cde33d15e4833b6a893d12ba66203dafa41c1e1e8",
   "development_source_rows_before_cutoff": 19944,
   "development_snapshot_sha256": "d75647974a2f174412c8bb932b05d3497e8523f4d1f3738138a70592665f16de",

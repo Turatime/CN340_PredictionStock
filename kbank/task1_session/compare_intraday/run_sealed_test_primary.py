@@ -6,21 +6,18 @@ import csv
 import hashlib
 import importlib.metadata
 import json
+import os
 import platform
 import subprocess
 import sys
 from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-import numpy as np
-import torch
-
-from build_dataset import Bar, build_track
-from run_baselines import moving_average_3_price
-from run_classic_ml import new_model
-from run_neural import fit_fixed_epochs
-
+if TYPE_CHECKING:
+    import numpy as np
+    from build_dataset import Bar
 
 ROOT = Path(__file__).resolve().parents[3]
 TASK_DIR = Path(__file__).resolve().parents[1]
@@ -131,8 +128,6 @@ def verify_freeze_gate(freeze_commit: str) -> dict:
 
     if sha256_file(PROTOCOL) != manifest["protocol_sha256"]:
         raise ValueError("Committed protocol hash differs from the freeze manifest.")
-    if sha256_file(SOURCE) != EXPECTED_SOURCE_HASH:
-        raise ValueError("Source file hash differs from the approved immutable snapshot.")
     if manifest["development_source_sha256"] != EXPECTED_SOURCE_HASH:
         raise ValueError("Development source hash differs from the frozen source.")
     requirements_path = TASK_DIR / "requirements-training.txt"
@@ -200,6 +195,8 @@ def verify_inner_selection_artifacts(manifest: dict) -> None:
 
 
 def read_test_bars() -> tuple[list[Bar], dict[str, int], int]:
+    from build_dataset import Bar
+
     bars = []
     date_row_counts: dict[str, int] = defaultdict(int)
     seen_timestamps = set()
@@ -238,6 +235,8 @@ def read_test_bars() -> tuple[list[Bar], dict[str, int], int]:
 
 
 def close_metrics(actual: np.ndarray, predicted: np.ndarray) -> dict[str, float]:
+    import numpy as np
+
     if actual.shape != predicted.shape or actual.ndim != 1 or len(actual) == 0:
         raise ValueError("Metric vectors must be non-empty, one-dimensional, and aligned.")
     if not np.isfinite(actual).all() or not np.isfinite(predicted).all():
@@ -250,6 +249,8 @@ def close_metrics(actual: np.ndarray, predicted: np.ndarray) -> dict[str, float]
 
 
 def bootstrap_date_indices(date_count: int) -> np.ndarray:
+    import numpy as np
+
     if date_count != 5 or BLOCK_DAYS != 2:
         raise ValueError("The approved sealed-test bootstrap requires five dates and 2-day blocks.")
     rng = np.random.default_rng(BOOTSTRAP_SEED)
@@ -269,6 +270,8 @@ def bootstrap_date_indices(date_count: int) -> np.ndarray:
 
 
 def percentile_interval(values: np.ndarray) -> tuple[float, float]:
+    import numpy as np
+
     return float(np.quantile(values, 0.025)), float(np.quantile(values, 0.975))
 
 
@@ -277,6 +280,8 @@ def score_and_bootstrap(
     actual: np.ndarray,
     dates: np.ndarray,
 ) -> tuple[list[dict], list[dict]]:
+    import numpy as np
+
     date_order = sorted(set(dates.tolist()))
     if len(date_order) != 5:
         raise ValueError(f"Expected five sealed-test target dates, got {len(date_order)}.")
@@ -376,9 +381,98 @@ def write_csv_exclusive(path: Path, rows: list[dict]) -> None:
 
 
 def write_provenance(path: Path, provenance: dict) -> None:
-    with path.open("x", encoding="utf-8", newline="") as stream:
+    temporary_path = path.with_suffix(f"{path.suffix}.{os.getpid()}.tmp")
+    with temporary_path.open("w", encoding="utf-8", newline="") as stream:
         json.dump(provenance, stream, indent=2, sort_keys=True)
         stream.write("\n")
+        stream.flush()
+        os.fsync(stream.fileno())
+    os.replace(temporary_path, path)
+
+
+def prepare_attempt_state(
+    output_dir: Path, state: dict | None, freeze_commit: str, timestamp: str
+) -> tuple[dict, int]:
+    state_path = output_dir / "run_state.json"
+    if state is None and state_path.exists():
+        state = json.loads(state_path.read_text(encoding="utf-8"))
+    if state is None:
+        state = {
+            "status": "not_started",
+            "attempts": [],
+            "prediction_files_written": [],
+            "test_data_accessed": False,
+        }
+
+    prediction_files = sorted(output_dir.glob("predictions_*.csv"))
+    if (
+        state["status"] in {"completed", "partial_results_present"}
+        or prediction_files
+        or state["prediction_files_written"]
+    ):
+        raise RuntimeError(
+            "A completed or partial sealed-test result exists; refusing to evaluate test again."
+        )
+    if state["status"] == "running":
+        state["attempts"].append({
+            "event": "previous_attempt_interrupted_before_first_result",
+            "timestamp": timestamp,
+            "previous_attempt": max(
+                (event.get("attempt", 0) for event in state["attempts"]),
+                default=0,
+            ),
+        })
+        state["status"] = "failed_before_results"
+
+    attempt_number = 1 + max(
+        (event.get("attempt", 0) for event in state["attempts"]),
+        default=0,
+    )
+    state["attempts"].append({
+        "event": "attempt_started",
+        "attempt": attempt_number,
+        "timestamp": timestamp,
+        "freeze_commit": freeze_commit,
+    })
+    state["status"] = "running"
+    state["prediction_files_written"] = []
+    return state, attempt_number
+
+
+def write_model_prediction_file(
+    output_dir: Path,
+    model_name: str,
+    target_dates: np.ndarray,
+    target_timestamps: np.ndarray,
+    base_close: np.ndarray,
+    actual_close: np.ndarray,
+    predicted_close: np.ndarray,
+) -> Path:
+    import numpy as np
+
+    if not (
+        len(target_dates)
+        == len(target_timestamps)
+        == len(base_close)
+        == len(actual_close)
+        == len(predicted_close)
+    ):
+        raise ValueError(f"{model_name} prediction checkpoint inputs are misaligned.")
+    if not np.isfinite(predicted_close).all() or np.any(predicted_close <= 0):
+        raise ValueError(f"{model_name} produced invalid close-price predictions.")
+    rows = [
+        {
+            "target_date": str(target_dates[index]),
+            "target_timestamp": str(target_timestamps[index]),
+            "base_close": float(base_close[index]),
+            "actual_close": float(actual_close[index]),
+            "predicted_close": float(predicted_close[index]),
+        }
+        for index in range(len(actual_close))
+    ]
+    path = output_dir / f"predictions_{model_name}.csv"
+    write_csv_exclusive(path, rows)
+    return path
 
 
 def make_markdown_report(
@@ -457,17 +551,41 @@ def main() -> int:
         parser.error("No test access performed. Obtain explicit user approval before --execute-test.")
     if not args.freeze_commit:
         parser.error("--freeze-commit is required for the frozen, committed test run.")
-    if OUTPUT_DIR.exists():
-        raise FileExistsError(f"Refusing a second test evaluation or overwrite: {OUTPUT_DIR}")
-
     manifest = verify_freeze_gate(args.freeze_commit)
     verify_inner_selection_artifacts(manifest)
     if sha256_file(SOURCE) != EXPECTED_SOURCE_HASH:
         raise ValueError("Source file changed after the freeze-gate check.")
 
-    OUTPUT_DIR.mkdir(parents=False, exist_ok=False)
+    import msvcrt
+
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    run_lock_path = OUTPUT_DIR / "run.lock"
+    lock_stream = run_lock_path.open("a+b")
+    try:
+        lock_stream.seek(0)
+        if not lock_stream.read(1):
+            lock_stream.seek(0)
+            lock_stream.write(b"\0")
+            lock_stream.flush()
+        lock_stream.seek(0)
+        msvcrt.locking(lock_stream.fileno(), msvcrt.LK_NBLCK, 1)
+    except OSError as exc:
+        lock_stream.close()
+        raise RuntimeError("Another sealed-test attempt currently holds the run lock.") from exc
+
+    state_path = OUTPUT_DIR / "run_state.json"
+    provenance_path = OUTPUT_DIR / "provenance.json"
+    state, attempt_number = prepare_attempt_state(
+        OUTPUT_DIR,
+        None,
+        args.freeze_commit,
+        datetime.now().astimezone().isoformat(),
+    )
+
     provenance = {
         "status": "started",
+        "attempt": attempt_number,
+        "events": state["attempts"],
         "freeze_commit": args.freeze_commit,
         "runner_sha256": sha256_file(Path(__file__)),
         "protocol_sha256": sha256_file(PROTOCOL),
@@ -478,132 +596,201 @@ def main() -> int:
         "development_track_sha256": manifest["development_track_sha256"],
         "track": "w12_h1_ohlc",
         "cutoff_exclusive": CUTOFF,
-        "test_labels_or_metrics_read": False,
+        "test_labels_or_metrics_read": state["test_data_accessed"],
         "test_evaluation_count": 0,
         "models": manifest["models"],
         "bootstrap": manifest["evaluation"]["bootstrap"],
-        "versions": {
-            "python": sys.version,
-            "platform": platform.platform(),
-            "numpy": np.__version__,
-            "torch": torch.__version__,
-            "scikit-learn": importlib.metadata.version("scikit-learn"),
-            "xgboost": importlib.metadata.version("xgboost"),
-            "scipy": importlib.metadata.version("scipy"),
-        },
+        "versions": {"python": sys.version, "platform": platform.platform()},
     }
-    provenance_path = OUTPUT_DIR / "provenance.json"
     write_provenance(provenance_path, provenance)
+    write_provenance(state_path, state)
+    try:
+        import numpy as np
+        import torch
 
-    with np.load(RUN_DIR / "w12_h1_ohlc.npz", allow_pickle=False) as data:
-        train_x = data["X"].astype(np.float32)
-        train_y = data["y_log_return"].astype(np.float64)
-        train_dates = data["target_date"]
-    if len(train_x) != 11821 or np.any(train_dates >= CUTOFF):
-        raise ValueError("Development dataset count/cutoff differs from the frozen protocol.")
+        from build_dataset import build_track
+        from run_baselines import moving_average_3_price
+        from run_classic_ml import new_model
+        from run_neural import fit_fixed_epochs
 
-    test_bars, date_row_counts, test_raw_rows = read_test_bars()
-    test_dataset = build_track(test_bars, window_size=12, horizon=1, feature_set="ohlc")
-    if len(test_dataset["X"]) != EXPECTED_TEST_SAMPLES:
-        raise ValueError(
-            f"Expected {EXPECTED_TEST_SAMPLES} eligible test samples, got {len(test_dataset['X'])}."
-        )
-    test_dates = test_dataset["target_date"]
-    test_origins = test_dataset["origin_timestamp"]
-    test_targets = test_dataset["target_timestamp"]
-    if np.any(test_dates < CUTOFF) or np.any(test_origins < f"{CUTOFF}T00:00:00+07:00"):
-        raise ValueError("Test dataset includes a development-date origin or target.")
-    if np.any(test_targets < f"{CUTOFF}T00:00:00+07:00"):
-        raise ValueError("Test dataset includes a pre-cutoff target.")
-    actual = test_dataset["target_close"]
-    base_close = test_dataset["base_close"]
-    x_test = test_dataset["X"]
-    if len(set(test_dates.tolist())) != len(date_row_counts):
-        raise ValueError("Test samples do not cover the expected test dates.")
+        with np.load(RUN_DIR / "w12_h1_ohlc.npz", allow_pickle=False) as data:
+            train_x = data["X"].astype(np.float32)
+            train_y = data["y_log_return"].astype(np.float64)
+            train_dates = data["target_date"]
+        if len(train_x) != 11821 or np.any(train_dates >= CUTOFF):
+            raise ValueError("Development dataset count/cutoff differs from the frozen protocol.")
 
-    predictions = {
-        "naive_close": base_close.copy(),
-        "moving_average_3": moving_average_3_price(x_test, base_close, close_channel=3),
-    }
-    ridge = new_model("ridge", FROZEN_MODELS["ridge"]["config"], seed=0)
-    ridge.fit(train_x.reshape(len(train_x), -1), train_y)
-    ridge_return = np.asarray(ridge.predict(x_test.reshape(len(x_test), -1)), dtype=np.float64)
-    predictions["ridge"] = base_close * np.exp(ridge_return)
-
-    neural_seed_predictions = {}
-    for family in ("ann", "cnn"):
-        model = FROZEN_MODELS[family]
-        seed_predictions = [
-            fit_fixed_epochs(
-                family,
-                model["config"],
-                seed,
-                model["epochs"],
-                train_x,
-                train_y,
-                x_test,
-                base_close,
+        state["test_data_accessed"] = True
+        state["attempts"].append({
+            "event": "sealed_test_data_access_started",
+            "attempt": attempt_number,
+            "timestamp": datetime.now().astimezone().isoformat(),
+        })
+        provenance["events"] = state["attempts"]
+        provenance["test_labels_or_metrics_read"] = True
+        write_provenance(provenance_path, provenance)
+        write_provenance(state_path, state)
+        test_bars, date_row_counts, test_raw_rows = read_test_bars()
+        test_dataset = build_track(test_bars, window_size=12, horizon=1, feature_set="ohlc")
+        if len(test_dataset["X"]) != EXPECTED_TEST_SAMPLES:
+            raise ValueError(
+                f"Expected {EXPECTED_TEST_SAMPLES} eligible test samples, got {len(test_dataset['X'])}."
             )
-            for seed in model["seeds"]
-        ]
-        neural_seed_predictions[family] = seed_predictions
-        predictions[family] = np.mean(np.stack(seed_predictions), axis=0)
-    if any(not np.isfinite(values).all() or np.any(values <= 0) for values in predictions.values()):
-        raise ValueError("A frozen model produced invalid close-price predictions.")
+        test_dates = test_dataset["target_date"]
+        test_origins = test_dataset["origin_timestamp"]
+        test_targets = test_dataset["target_timestamp"]
+        if np.any(test_dates < CUTOFF) or np.any(test_origins < f"{CUTOFF}T00:00:00+07:00"):
+            raise ValueError("Test dataset includes a development-date origin or target.")
+        if np.any(test_targets < f"{CUTOFF}T00:00:00+07:00"):
+            raise ValueError("Test dataset includes a pre-cutoff target.")
+        actual = test_dataset["target_close"]
+        base_close = test_dataset["base_close"]
+        x_test = test_dataset["X"]
+        if len(set(test_dates.tolist())) != len(date_row_counts):
+            raise ValueError("Test samples do not cover the expected test dates.")
 
-    metric_rows, bootstrap_rows = score_and_bootstrap(predictions, actual, test_dates)
-    for row in metric_rows:
-        family = row["model"]
-        if family in neural_seed_predictions:
-            seed_metrics = [
-                close_metrics(actual, seed_prediction)
-                for seed_prediction in neural_seed_predictions[family]
-            ]
-            for metric in ("rmse", "mae"):
-                values = [item[metric] for item in seed_metrics]
-                row[f"seed_{metric}_mean"] = float(np.mean(values))
-                row[f"seed_{metric}_std"] = float(np.std(values, ddof=1))
-    prediction_rows = []
-    for index in range(len(actual)):
-        for model_name, values in predictions.items():
-            prediction_rows.append({
-                "target_date": str(test_dates[index]),
-                "target_timestamp": str(test_targets[index]),
+        predictions = {}
+
+        def persist_model_predictions(model_name: str, values: np.ndarray) -> None:
+            path = write_model_prediction_file(
+                OUTPUT_DIR,
+                model_name,
+                test_dates,
+                test_targets,
+                base_close,
+                actual,
+                values,
+            )
+            predictions[model_name] = values
+            state["prediction_files_written"].append(path.name)
+            state["status"] = "partial_results_present"
+            state["attempts"].append({
+                "event": "model_prediction_written",
+                "attempt": attempt_number,
                 "model": model_name,
-                "base_close": float(base_close[index]),
-                "actual_close": float(actual[index]),
-                "predicted_close": float(values[index]),
+                "file": path.name,
+                "timestamp": datetime.now().astimezone().isoformat(),
             })
-    write_csv_exclusive(OUTPUT_DIR / "metrics.csv", metric_rows)
-    write_csv_exclusive(OUTPUT_DIR / "day_block_bootstrap.csv", bootstrap_rows)
-    write_csv_exclusive(OUTPUT_DIR / "predictions.csv", prediction_rows)
-    report_path = OUTPUT_DIR / "SEALED_TEST_REPORT.md"
-    with report_path.open("x", encoding="utf-8", newline="") as stream:
-        stream.write(make_markdown_report(metric_rows, bootstrap_rows, manifest))
-    provenance.update({
-        "status": "completed",
-        "test_labels_or_metrics_read": True,
-        "test_evaluation_count": 1,
-        "test_raw_rows": test_raw_rows,
-        "test_rows_by_date": date_row_counts,
-        "test_valid_samples": len(actual),
-        "test_target_dates": sorted(set(test_dates.tolist())),
-        "source_sha256_after_run": sha256_file(SOURCE),
-        "source_unchanged_during_run": sha256_file(SOURCE) == EXPECTED_SOURCE_HASH,
-    })
-    if not provenance["source_unchanged_during_run"]:
-        raise RuntimeError("Source data changed during the sealed-test evaluation.")
-    provenance_path.write_text(
-        json.dumps(provenance, indent=2, sort_keys=True) + "\n", encoding="utf-8"
-    )
-    print(json.dumps({
-        "status": "completed",
-        "test_dates": len(set(test_dates.tolist())),
-        "test_samples": len(actual),
-        "output_directory": str(OUTPUT_DIR),
-        "test_evaluations": 1,
-    }, indent=2))
-    return 0
+            provenance["events"] = state["attempts"]
+            provenance["status"] = "partial_results_present"
+            provenance["model_prediction_files_written"] = state["prediction_files_written"]
+            write_provenance(provenance_path, provenance)
+            write_provenance(state_path, state)
+
+        persist_model_predictions("naive_close", base_close.copy())
+        persist_model_predictions(
+            "moving_average_3",
+            moving_average_3_price(x_test, base_close, close_channel=3),
+        )
+
+        ridge = new_model("ridge", FROZEN_MODELS["ridge"]["config"], seed=0)
+        ridge.fit(train_x.reshape(len(train_x), -1), train_y)
+        ridge_return = np.asarray(
+            ridge.predict(x_test.reshape(len(x_test), -1)), dtype=np.float64
+        )
+        persist_model_predictions("ridge", base_close * np.exp(ridge_return))
+
+        neural_seed_predictions = {}
+        for family in ("ann", "cnn"):
+            model = FROZEN_MODELS[family]
+            seed_predictions = [
+                fit_fixed_epochs(
+                    family,
+                    model["config"],
+                    seed,
+                    model["epochs"],
+                    train_x,
+                    train_y,
+                    x_test,
+                    base_close,
+                )
+                for seed in model["seeds"]
+            ]
+            neural_seed_predictions[family] = seed_predictions
+            persist_model_predictions(family, np.mean(np.stack(seed_predictions), axis=0))
+
+        metric_rows, bootstrap_rows = score_and_bootstrap(predictions, actual, test_dates)
+        for row in metric_rows:
+            family = row["model"]
+            if family in neural_seed_predictions:
+                seed_metrics = [
+                    close_metrics(actual, seed_prediction)
+                    for seed_prediction in neural_seed_predictions[family]
+                ]
+                for metric in ("rmse", "mae"):
+                    values = [item[metric] for item in seed_metrics]
+                    row[f"seed_{metric}_mean"] = float(np.mean(values))
+                    row[f"seed_{metric}_std"] = float(np.std(values, ddof=1))
+        write_csv_exclusive(OUTPUT_DIR / "metrics.csv", metric_rows)
+        write_csv_exclusive(OUTPUT_DIR / "day_block_bootstrap.csv", bootstrap_rows)
+        report_path = OUTPUT_DIR / "SEALED_TEST_REPORT.md"
+        with report_path.open("x", encoding="utf-8", newline="") as stream:
+            stream.write(make_markdown_report(metric_rows, bootstrap_rows, manifest))
+
+        if sha256_file(SOURCE) != EXPECTED_SOURCE_HASH:
+            raise RuntimeError("Source data changed during the sealed-test evaluation.")
+        state["status"] = "completed"
+        state["completed_at"] = datetime.now().astimezone().isoformat()
+        state["test_evaluation_count"] = 1
+        state["test_labels_or_metrics_read"] = True
+        provenance.update({
+            "status": "completed",
+            "events": state["attempts"],
+            "test_labels_or_metrics_read": True,
+            "test_evaluation_count": 1,
+            "test_raw_rows": test_raw_rows,
+            "test_rows_by_date": date_row_counts,
+            "test_valid_samples": len(actual),
+            "test_target_dates": sorted(set(test_dates.tolist())),
+            "source_sha256_after_run": sha256_file(SOURCE),
+            "source_unchanged_during_run": True,
+            "model_prediction_files_written": state["prediction_files_written"],
+            "versions": {
+                "python": sys.version,
+                "platform": platform.platform(),
+                "numpy": np.__version__,
+                "torch": torch.__version__,
+                "scikit-learn": importlib.metadata.version("scikit-learn"),
+                "xgboost": importlib.metadata.version("xgboost"),
+                "scipy": importlib.metadata.version("scipy"),
+            },
+        })
+        write_provenance(provenance_path, provenance)
+        write_provenance(state_path, state)
+        print(json.dumps({
+            "status": "completed",
+            "test_dates": len(set(test_dates.tolist())),
+            "test_samples": len(actual),
+            "output_directory": str(OUTPUT_DIR),
+            "test_evaluations": 1,
+        }, indent=2))
+        return 0
+    except BaseException as exc:
+        state["status"] = (
+            "failed_before_results"
+            if not state["prediction_files_written"]
+            else "partial_results_present"
+        )
+        state["attempts"].append({
+            "event": state["status"],
+            "attempt": attempt_number,
+            "timestamp": datetime.now().astimezone().isoformat(),
+            "error_type": type(exc).__name__,
+            "error": str(exc),
+        })
+        provenance.update({
+            "status": state["status"],
+            "events": state["attempts"],
+            "test_labels_or_metrics_read": state["test_data_accessed"],
+            "model_prediction_files_written": state["prediction_files_written"],
+        })
+        write_provenance(provenance_path, provenance)
+        write_provenance(state_path, state)
+        raise
+    finally:
+        lock_stream.seek(0)
+        msvcrt.locking(lock_stream.fileno(), msvcrt.LK_UNLCK, 1)
+        lock_stream.close()
 
 
 if __name__ == "__main__":

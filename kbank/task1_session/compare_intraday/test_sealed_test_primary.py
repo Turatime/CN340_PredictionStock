@@ -1,6 +1,8 @@
 import contextlib
 import io
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
@@ -55,6 +57,67 @@ class SealedTestPreparationTests(unittest.TestCase):
                     sealed.main()
         self.assertEqual(raised.exception.code, 2)
         self.assertIn("No test access performed", output.getvalue())
+
+    def test_failed_attempt_without_predictions_can_be_retried_and_is_recorded(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary)
+            state, attempt = sealed.prepare_attempt_state(
+                output, None, "a" * 40, "2026-11-05T10:00:00+07:00"
+            )
+            self.assertEqual(attempt, 1)
+            state["status"] = "failed_before_results"
+            state["attempts"].append({
+                "event": "failed_before_results",
+                "attempt": 1,
+                "timestamp": "2026-11-05T10:01:00+07:00",
+                "error_type": "RuntimeError",
+            })
+
+            retried, retry_number = sealed.prepare_attempt_state(
+                output, state, "a" * 40, "2026-11-05T10:02:00+07:00"
+            )
+            self.assertEqual(retry_number, 2)
+            self.assertEqual(retried["status"], "running")
+            self.assertTrue(any(
+                event["event"] == "failed_before_results"
+                for event in retried["attempts"]
+            ))
+            self.assertEqual(
+                retried["attempts"][-1]["event"],
+                "attempt_started",
+            )
+
+    def test_partial_or_completed_attempt_cannot_be_retried(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary)
+            for status in ("partial_results_present", "completed"):
+                state = {
+                    "status": status,
+                    "attempts": [{"event": "attempt_started", "attempt": 1}],
+                    "prediction_files_written": [],
+                    "test_data_accessed": True,
+                }
+                with self.assertRaises(RuntimeError):
+                    sealed.prepare_attempt_state(
+                        output, state, "a" * 40, "2026-11-05T10:02:00+07:00"
+                    )
+
+    def test_model_prediction_is_checkpointed_to_distinct_file(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = sealed.write_model_prediction_file(
+                Path(temporary),
+                "ridge",
+                np.asarray(["2026-10-21"]),
+                np.asarray(["2026-10-21T10:00:00+07:00"]),
+                np.asarray([100.0]),
+                np.asarray([101.0]),
+                np.asarray([100.5]),
+            )
+            self.assertEqual(path.name, "predictions_ridge.csv")
+            self.assertTrue(path.is_file())
+            with path.open(encoding="utf-8", newline="") as stream:
+                row = next(__import__("csv").DictReader(stream))
+            self.assertEqual(float(row["predicted_close"]), 100.5)
 
 
 if __name__ == "__main__":
