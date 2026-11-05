@@ -329,6 +329,18 @@ development-only nested CV before any test access.
   when a prior attempt failed or was interrupted before any prediction file
   exists, and refuses retries after any partial prediction or completed run.
   These changes do not authorize test access.
+- **2026-11-05 18:22:21 +07:00** — Adjusted only the development dry-run
+  verification tolerance after observing a deterministic Ridge MAE difference
+  of approximately `1.0e-8` (relative difference approximately `2.3e-8`)
+  against the stored development result. The dry-run had supplied Ridge
+  features as `float32`, while the original classic runner flattened features
+  as `float64`; the harness now matches the original Ridge dtype. For
+  deterministic baseline/Ridge metric comparisons, accept relative differences
+  up to `1e-6`; for ANN/CNN retain the already-reported per-seed standard
+  deviation bound. This is a tooling comparison tolerance only, not a model
+  selection, validation, or acceptance threshold, and it was changed after
+  observing the Ridge discrepancy. No frozen model configuration or epoch
+  count changed.
 
 ## 7. Freeze, test, and reporting (future phases only)
 
