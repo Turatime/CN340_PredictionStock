@@ -2,7 +2,12 @@ import unittest
 
 import numpy as np
 
-from run_track_a import TRACK_A_CONFIGS, assert_fold1_4_only, pooled_ratio
+from run_track_a import (
+    TRACK_A_CONFIGS,
+    assert_fold1_4_only,
+    pooled_ratio,
+    trial_log_row,
+)
 
 
 class TrackAFoldFirewallTests(unittest.TestCase):
@@ -41,6 +46,32 @@ class TrackAFoldFirewallTests(unittest.TestCase):
             }
         ]
         self.assertAlmostEqual(pooled_ratio(rows, "rmse"), 0.5)
+
+    def test_completed_and_failed_trials_have_log_rows(self):
+        complete = {
+            "folds": [{
+                "fold": 1,
+                "rmse": 0.4,
+                "mae": 0.3,
+                "mase": 1.2,
+                "rmse_ratio_to_naive": 0.8,
+                "mae_ratio_to_naive": 1.1,
+                "mase_ratio_to_naive": 1.1,
+            }],
+            "inner_cv_mean_rmse": 0.5,
+            "pooled_rmse_ratio_to_naive": 0.8,
+            "pooled_mae_ratio_to_naive": 1.1,
+            "rmse_wins": 1,
+            "full_pass": False,
+            "partial_improvement": False,
+            "code_commit_hash": "abc123",
+        }
+        row = trial_log_row("A0101", "huber_regressor", {}, "abc123", "2026-11-05T22:00:00+07:00", complete)
+        self.assertEqual(row["rmse_by_fold"], '{"1": 0.4}')
+        self.assertEqual(row["code_commit_hash"], "abc123")
+        failed = trial_log_row("A0102", "huber_regressor", {}, "abc123", "2026-11-05T22:00:00+07:00", failure="fit error")
+        self.assertEqual(failed["folds_used"], "[]")
+        self.assertIn("FAILED", failed["notes"])
 
 
 if __name__ == "__main__":

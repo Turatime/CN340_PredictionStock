@@ -475,6 +475,54 @@ def append_experiment_log(result_row: dict) -> None:
         stream.flush()
 
 
+def trial_log_row(
+    trial_id: str,
+    method: str,
+    config: dict,
+    commit: str,
+    timestamp: str,
+    result: dict | None = None,
+    failure: str | None = None,
+    partial_folds: list[dict] | None = None,
+) -> dict:
+    folds = result["folds"] if result is not None else (partial_folds or [])
+    fold_map = lambda key: json.dumps({
+        str(row["fold"]): row[key] for row in folds
+    })
+    if result is None:
+        notes = f"FAILED: {failure or 'incomplete run'}"
+        full_pass = False
+        partial_improvement = False
+    else:
+        notes = (
+            f"Inner-CV mean RMSE={result['inner_cv_mean_rmse']:.12g}; "
+            "selected_by_inner_cv_only=true; "
+            f"pooled ratios naive RMSE={result['pooled_rmse_ratio_to_naive']:.8g}, "
+            f"MAE={result['pooled_mae_ratio_to_naive']:.8g}; "
+            f"fold RMSE wins={result['rmse_wins']}/4."
+        )
+        full_pass = bool(result["full_pass"])
+        partial_improvement = bool(result["partial_improvement"])
+    return {
+        "id": trial_id,
+        "timestamp": timestamp,
+        "track": "A",
+        "method": method,
+        "config": json.dumps(config, sort_keys=True),
+        "folds_used": json.dumps([row["fold"] for row in folds]),
+        "rmse_by_fold": fold_map("rmse"),
+        "mae_by_fold": fold_map("mae"),
+        "mase_by_fold": fold_map("mase"),
+        "rmse_ratio_to_naive_by_fold": fold_map("rmse_ratio_to_naive"),
+        "mae_ratio_to_naive_by_fold": fold_map("mae_ratio_to_naive"),
+        "mase_ratio_to_naive_by_fold": fold_map("mase_ratio_to_naive"),
+        "code_commit_hash": result.get("code_commit_hash", commit) if result else commit,
+        "full_pass": str(full_pass).lower(),
+        "partial_improvement": str(partial_improvement).lower(),
+        "notes": notes,
+    }
+
+
 def write_trial_artifacts(trial_id: str, result: dict) -> None:
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     (OUTPUT_DIR / f"{trial_id}.json").write_text(
@@ -518,97 +566,101 @@ def main() -> int:
         if reader.fieldnames != LOG_FIELDS:
             raise ValueError("Experiment log columns differ from the approved schema.")
         existing_rows = list(reader)
-    experiment_count = sum(len(configs) for configs in TRACK_A_CONFIGS.values())
-    if len(existing_rows) + experiment_count > 30:
+    existing_by_id = {row["id"]: row for row in existing_rows}
+    if len(existing_by_id) != len(existing_rows):
+        raise ValueError("Experiment log contains duplicate trial IDs.")
+    experiment_specs = [
+        (f"A{index:02d}{config_index:02d}", method, config)
+        for index, (method, configs) in enumerate(TRACK_A_CONFIGS.items(), start=1)
+        for config_index, config in enumerate(configs, start=1)
+    ]
+    unlogged_specs = [spec for spec in experiment_specs if spec[0] not in existing_by_id]
+    experiment_count = len(experiment_specs)
+    if len(existing_rows) + len(unlogged_specs) > 30:
         raise RuntimeError("Track A would exceed the 30-experiment total budget.")
-    if len(existing_rows) != 0:
-        raise RuntimeError(
-            "Track A requires an empty experiment log to keep trial IDs and budget auditable."
-        )
 
     torch.set_num_threads(1)
     commit = current_commit()
     completed_results = []
-    for index, (method, configs) in enumerate(TRACK_A_CONFIGS.items(), start=1):
-        for config_index, config in enumerate(configs, start=1):
-            trial_id = f"A{index:02d}{config_index:02d}"
-            progress: dict = {"fold_rows": [], "prediction_rows": []}
-            try:
-                result = run_trial(method, config, arrays, folds, manifest, progress)
-                write_trial_artifacts(trial_id, result)
-                completed_results.append(result)
-                notes = (
-                    f"Inner-CV mean RMSE={result['inner_cv_mean_rmse']:.12g}; "
-                    f"selected_by_inner_cv_only=true; Huber delta={config.get('delta', 'epsilon')}; "
-                    f"pooled ratios naive RMSE={result['pooled_rmse_ratio_to_naive']:.8g}, "
-                    f"MAE={result['pooled_mae_ratio_to_naive']:.8g}; "
-                    f"fold RMSE wins={result['rmse_wins']}/4."
-                )
-                log_row = {
-                    "id": trial_id,
-                    "timestamp": timestamp,
-                    "track": "A",
-                    "method": method,
-                    "config": json.dumps(config, sort_keys=True),
-                    "folds_used": json.dumps([1, 2, 3, 4]),
-                    "rmse_by_fold": json.dumps({str(row["fold"]): row["rmse"] for row in result["folds"]}),
-                    "mae_by_fold": json.dumps({str(row["fold"]): row["mae"] for row in result["folds"]}),
-                    "mase_by_fold": json.dumps({str(row["fold"]): row["mase"] for row in result["folds"]}),
-                    "rmse_ratio_to_naive_by_fold": json.dumps({
-                        str(row["fold"]): row["rmse_ratio_to_naive"] for row in result["folds"]
-                    }),
-                    "mae_ratio_to_naive_by_fold": json.dumps({
-                        str(row["fold"]): row["mae_ratio_to_naive"] for row in result["folds"]
-                    }),
-                    "mase_ratio_to_naive_by_fold": json.dumps({
-                        str(row["fold"]): row["mase_ratio_to_naive"] for row in result["folds"]
-                    }),
-                    "code_commit_hash": commit,
-                    "full_pass": str(result["full_pass"]).lower(),
-                    "partial_improvement": str(result["partial_improvement"]).lower(),
-                    "notes": notes,
-                }
-            except Exception as error:
-                log_row = {
-                    "id": trial_id,
-                    "timestamp": timestamp,
-                    "track": "A",
-                    "method": method,
-                    "config": json.dumps(config, sort_keys=True),
-                    "folds_used": json.dumps([row["fold"] for row in progress["fold_rows"]]),
-                    "rmse_by_fold": json.dumps({
-                        str(row["fold"]): row["rmse"] for row in progress["fold_rows"]
-                    }),
-                    "mae_by_fold": json.dumps({
-                        str(row["fold"]): row["mae"] for row in progress["fold_rows"]
-                    }),
-                    "mase_by_fold": json.dumps({
-                        str(row["fold"]): row["mase"] for row in progress["fold_rows"]
-                    }),
-                    "rmse_ratio_to_naive_by_fold": json.dumps({
-                        str(row["fold"]): row["rmse_ratio_to_naive"] for row in progress["fold_rows"]
-                    }),
-                    "mae_ratio_to_naive_by_fold": json.dumps({
-                        str(row["fold"]): row["mae_ratio_to_naive"] for row in progress["fold_rows"]
-                    }),
-                    "mase_ratio_to_naive_by_fold": json.dumps({
-                        str(row["fold"]): row["mase_ratio_to_naive"] for row in progress["fold_rows"]
-                    }),
-                    "code_commit_hash": commit,
-                    "full_pass": "false",
-                    "partial_improvement": "false",
-                    "notes": f"FAILED: {type(error).__name__}: {error}",
-                }
-                OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-                (OUTPUT_DIR / f"{trial_id}_failure.txt").write_text(
-                    f"{type(error).__name__}: {error}\n", encoding="utf-8"
-                )
-                print(f"{trial_id} FAILED: {type(error).__name__}: {error}", flush=True)
-            log_row["timestamp"] = datetime.now(
-                ZoneInfo("Asia/Bangkok")
-            ).isoformat(timespec="seconds")
-            append_experiment_log(log_row)
-            print(f"Logged {trial_id} to experiment_log.csv", flush=True)
+    for trial_id, method, config in experiment_specs:
+        trial_path = OUTPUT_DIR / f"{trial_id}.json"
+        prediction_path = OUTPUT_DIR / f"{trial_id}_predictions.csv"
+        failure_path = OUTPUT_DIR / f"{trial_id}_failure.txt"
+        if trial_id in existing_by_id:
+            if trial_path.is_file():
+                completed_results.append(json.loads(trial_path.read_text(encoding="utf-8")))
+            continue
+
+        if trial_path.is_file():
+            result = json.loads(trial_path.read_text(encoding="utf-8"))
+            if trial_id == "A0101":
+                result["code_commit_hash"] = "3562375233e4d1daa2af0a3358b9949bd61b7e8f"
+            completed_results.append(result)
+            note = "Recovered persisted completed result after logger error; experiment was not rerun."
+            recovered = {
+                **result,
+                "inner_cv_mean_rmse": result["inner_cv_mean_rmse"],
+            }
+            row = trial_log_row(
+                trial_id,
+                method,
+                config,
+                commit,
+                datetime.now(ZoneInfo("Asia/Bangkok")).isoformat(timespec="seconds"),
+                recovered,
+            )
+            row["notes"] = f"{row['notes']} {note}"
+            append_experiment_log(row)
+            existing_by_id[trial_id] = row
+            print(f"Recovered and logged {trial_id} without rerunning.", flush=True)
+            continue
+
+        if failure_path.is_file():
+            failure = failure_path.read_text(encoding="utf-8").strip()
+            row = trial_log_row(
+                trial_id,
+                method,
+                config,
+                commit,
+                datetime.now(ZoneInfo("Asia/Bangkok")).isoformat(timespec="seconds"),
+                failure=failure,
+            )
+            append_experiment_log(row)
+            existing_by_id[trial_id] = row
+            print(f"Recovered failure record for {trial_id}.", flush=True)
+            continue
+
+        progress: dict = {"fold_rows": [], "prediction_rows": []}
+        try:
+            result = run_trial(method, config, arrays, folds, manifest, progress)
+            result["code_commit_hash"] = commit
+            write_trial_artifacts(trial_id, result)
+            completed_results.append(result)
+            log_row = trial_log_row(
+                trial_id,
+                method,
+                config,
+                commit,
+                datetime.now(ZoneInfo("Asia/Bangkok")).isoformat(timespec="seconds"),
+                result,
+            )
+        except Exception as error:
+            failure = f"{type(error).__name__}: {error}"
+            OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+            failure_path.write_text(f"{failure}\n", encoding="utf-8")
+            log_row = trial_log_row(
+                trial_id,
+                method,
+                config,
+                commit,
+                datetime.now(ZoneInfo("Asia/Bangkok")).isoformat(timespec="seconds"),
+                failure=failure,
+                partial_folds=progress["fold_rows"],
+            )
+            print(f"{trial_id} FAILED: {failure}", flush=True)
+        append_experiment_log(log_row)
+        existing_by_id[trial_id] = log_row
+        print(f"Logged {trial_id} to experiment_log.csv", flush=True)
 
     selected = {}
     for method in TRACK_A_CONFIGS:
@@ -639,7 +691,7 @@ def main() -> int:
     (OUTPUT_DIR / "track_a_summary.json").write_text(
         json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
-    return 0 if len(completed_results) == len(TRACK_A_CONFIGS) else 1
+    return 0 if len(completed_results) == experiment_count else 1
 
 
 if __name__ == "__main__":
