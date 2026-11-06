@@ -506,3 +506,50 @@ and data-refresh handling before tuning. Track C's 5% MAE reduction and 2% RMSE
 maximum increase are pre-result thresholds and do not replace the full v2
 acceptance gate. The v1 protocol, frozen configurations, commit, and tag are
 not modified by this amendment.
+
+### 9.8 Track A result and Track B decision gate
+
+Recorded **2026-11-06 23:34:46 +07:00**, before Track B execution. Track A
+completed six experiments on folds 1–4 only. Its inner-validation-selected
+HuberRegressor, ANN-Huber, and CNN-Huber candidates all reduced pooled RMSE
+versus naive and won RMSE in all four folds, but their pooled MAE/naive ratios
+were approximately 1.118, 1.102, and 1.112 respectively. None met the full or
+partial v2 gate because MAE remained above 1.06. The detailed folds, trial
+configs, and code commit hashes are in the append-only experiment log and
+`runs/compare_20261101_v1/track_a_v2/track_a_summary.json`. This result is a
+record, not a change to the acceptance thresholds.
+
+Track B is approved as one two-stage experiment, `B0101`, using only outer
+folds 1–4 and the existing five seeds for any stochastic model (the declared
+models below are deterministic). Its exact pre-run method is:
+
+1. Stage 1 is a standardized logistic regression (`C=1.0`, `max_iter=1000`,
+   `class_weight=None`) for `close[t+1] != close[t]`. On each outer fold, fit
+   and score it on the three predeclared inner folds. Compare mean inner-fold
+   ROC AUC with 0.55 and mean binary log-loss with a fold-specific constant
+   probability equal to that inner training partition's change prevalence.
+   Proceed only if mean AUC is at least 0.55 and mean log-loss is strictly
+   lower than the prevalence baseline. If either condition fails, stop Track B
+   without fitting/evaluating the magnitude stage; record the failed gate and
+   its metrics. In that case the perfect-classifier oracle is not estimable
+   under this stop rule and must be reported as not computed.
+2. Only after Stage 1 passes, Stage 2 fits standardized Ridge (`alpha=1.0`) to
+   the signed log-return on changed rows in each fit partition only. The hard
+   decision predicts `close[t]` if change probability is below threshold;
+   otherwise it uses the magnitude model's predicted return and transforms
+   it to price. Choose one threshold from `{0.25, 0.35, 0.45, 0.50, 0.55,
+   0.65, 0.75}` using pooled inner-validation squared close-price error only.
+   Refit both stages on the outer training partition and apply that threshold
+   unchanged to the outer validation fold. No outer-validation result may
+   select a threshold or configuration.
+3. If Stage 2 runs, report an oracle-change-detection reference by using the
+   Stage 2 magnitude prediction only where the actual validation close
+   changed and predicting `close[t]` otherwise. This is diagnostic only; it is
+   not a deployable prediction or a model-selection input.
+
+All data inputs for Track B must be restricted before the runner starts to
+outer folds 1–4; assert this in code and do not load fold 5. Append the single
+`B0101` experiment to `experiment_log.csv` immediately at completion, whether
+the stage-1 gate passes, fails, or the run errors. Count this one experiment
+against the existing 30-experiment budget (6 already used). The Track B runner
+and its tests must be committed before execution. Do not open sealed-test data.
