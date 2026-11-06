@@ -2,3 +2,4 @@ made_at,round,target_date,base,steps,price,method,tuned,note
 2026-11-04T09:16:00+07:00,morning,2026-11-04,340.0,0,340.0,ml,"[{""params"": {""max_depth"": 3, ""min_samples_leaf"": 20}, ""tau"": 0.5, ""shrink"": 0.0, ""cv_ratio"": 0.9855986222132941}]",replay: run after the deadline on data cut at 2026-11-04 09:16; not sent
 2026-11-04T12:46:00+07:00,afternoon,2026-11-04,335.0,1,336.0,ml,"[{""params"": {""C"": 1.0}, ""tau"": 0.5, ""shrink"": 0.0, ""cv_ratio"": 0.9320301692410898}]",replay: run after the deadline on data cut at 2026-11-04 12:46; not sent
 2026-11-05T20:09:40.800981+07:00,afternoon,2026-11-05,338.0,0,338.0,ml,"[{""params"": {""C"": 1.0}, ""tau"": 0.5, ""shrink"": 0.0, ""cv_ratio"": 0.9331437082018278}]",
+2026-11-06T19:55:43.058263+07:00,afternoon,2026-11-06,339.0,-1,338.0,ml,"[{""params"": {""C"": 1.0}, ""tau"": 0.5, ""shrink"": 0.0, ""cv_ratio"": 0.9386889532237997}]",
