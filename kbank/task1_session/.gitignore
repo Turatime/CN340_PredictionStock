@@ -1,5 +1,6 @@
 # Local data reviews, labels, experiment output and model artifacts.
 *.csv
+!compare_intraday/experiment_log.csv
 *.npz
 *.npy
 *.pt
