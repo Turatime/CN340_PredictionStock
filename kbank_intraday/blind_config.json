@@ -1,4 +1,4 @@
 {
-  "submit": null,
-  "note": "Set to logreg, ann, cnn or always_not_up once the team has decided (before 9 Nov). While null, live.py still runs every model and the dashboard shows all of them, but no answer is marked as the one to submit."
+  "submit": "always_not_up",
+  "note": "Chosen 2026-11-09 by highest accuracy: always_not_up is the top accuracy in all four evaluation tables of results/SUMMARY.md (KBANK afternoon 71.4, KBANK morning 61.0, ADVANC afternoon 71.4, ADVANC morning 61.0; the best of logreg/ann/cnn is 64.3, 43.9, 66.7, 56.1). Options: logreg, ann, cnn or always_not_up. live.py still runs every model and the dashboard shows all of them."
 }
