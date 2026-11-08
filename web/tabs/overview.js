@@ -58,18 +58,18 @@ function kb1Overview() {
   return `<div class="card"><h2>KBANK · ผลทดสอบ · ${m.name}</h2>
    <div class="grid">${KB1.full.map((r) => kb1Card(r, m)).join("")}</div></div>
    <div class="card"><h2>สรุป</h2>
-   <div class="mute">ยังไม่มีพยากรณ์สดของ KBANK Task 1 · ตามเกณฑ์ที่ตั้งไว้ก่อนรัน ผลทดสอบแนะนำ <b>naive</b> ทุกรอบ (naive = ทายว่าราคาไม่เปลี่ยนจากราคาฐาน)</div>
+   <div class="mute">${mdl == "ML" && T1().length ? "KBANK Task 1 ส่ง <b>naive</b> (ทายว่าราคาไม่เปลี่ยนจากราคาฐาน) ตามผลทดสอบนี้ ยังไม่มีโมเดลที่ผ่านเกณฑ์" : "ยังไม่มีพยากรณ์สดของ KBANK Task 1"} · ตามเกณฑ์ที่ตั้งไว้ก่อนรัน ผลทดสอบแนะนำ <b>naive</b> ทุกรอบ (naive = ทายว่าราคาไม่เปลี่ยนจากราคาฐาน)</div>
    <div class="mute" style="margin-top:8px">ผลชนะ naive ${wins}/${KB1.full.length} รอบ · RMSE เป็นบาท ต่ำกว่าดีกว่า · ทดสอบแค่ 5 วัน จึงสรุปไม่ได้</div>${caveat}</div>`;
 }
 function overview() {
   const none = (why) => `<div class="card"><h2>${tk} · ${cur == "T1" ? "Task 1" : "Task 2"}</h2><div class="mute" style="padding:8px 0">${why}</div></div>`;
-  if (cur == "T1" && tk == "KBANK") return ($("t-ov").innerHTML = kb1Overview());
+  if (cur == "T1" && tk == "KBANK" && (mdl == "CNN" || !T1().length)) return ($("t-ov").innerHTML = kb1Overview());
   if (cur == "T1" && mdl == "CNN") return ($("t-ov").innerHTML = t1Cnn());
   $("t-ov").innerHTML =
     cur == "T1"
       ? `<div class="card"><h2>${tk} · พยากรณ์ล่าสุด · ML</h2>
         <div class="grid">${t1Card("morning")}${t1Card("afternoon")}</div></div>
-        <div class="card"><h2>กติกา</h2><div class="mute">ทายราคาปิดช่วงเช้า (ส่งก่อน 09:30) และราคาปิดวัน (ส่งก่อน 13:00) ทุกวันทำการ · ราคาล่าช้า ~15 นาที</div></div>`
+        <div class="card"><h2>กติกา</h2><div class="mute">ทายราคาปิดช่วงเช้า (ส่งก่อน 09:30) และราคาปิดวัน (ส่งก่อน 13:00) ทุกวันทำการ · ราคาล่าช้า ~15 นาที</div></div>${tk == "KBANK" ? kb1Overview() : ""}`
       : `<div class="card"><h2>${tk} · พยากรณ์ล่าสุด · ${mdl} (blind test 9-13 พ.ย.)</h2>
         <div class="grid">${t2Card("morning")}${t2Card("afternoon")}</div></div>
         <div class="card"><h2>กติกา</h2><div class="mute">ทายว่าราคาปิดท้ายเซสชันสูงกว่าราคาเปิดต้นเซสชันหรือไม่ (เช้า ส่งก่อน 09:30, บ่าย ส่งก่อน 13:00) · ระบบรันทุกโมเดลและเก็บไว้ทั้งหมด</div></div>`;

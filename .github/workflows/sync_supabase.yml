@@ -7,6 +7,7 @@ on:
     branches: [main]
     paths:
       - 'advanc/ml/task1_session/results/live/predictions.csv'
+      - 'kbank/task1_live/predictions.csv'
       - 'kbank_intraday/results/blind_test/*.json'
       - 'kbank_intraday/blind_config.json'
   workflow_dispatch:
