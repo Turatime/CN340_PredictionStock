@@ -204,6 +204,10 @@ def main(argv=None) -> int:
             print(f"not ready ({note or 'fetch failed: ' + ', '.join(stale)}); trying again in 30 s")
             time.sleep(30)
         asof = pd.Timestamp.now(tz=TZ)
+        if asof >= deadline:
+            # GitHub started the job after the deadline: cut every source at the round's start time
+            # (as live would have) instead of using the bars that exist now, and mark it a replay.
+            asof, args.replay = start, True
     out = forecast(args.round, cfg, asof, args.target, stale=stale)
     if args.replay:
         tag = f"replay: run after the deadline on data cut at {asof:%Y-%m-%d %H:%M}; not sent"

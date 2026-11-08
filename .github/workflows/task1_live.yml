@@ -122,4 +122,6 @@ jobs:
           print(last[["target_date", "round", "price", "method", "note"]].to_string())
           if last["method"] == "naive-fallback":
               raise SystemExit(f"naive-fallback sent: {last['note']}")
+          if str(last["note"]).startswith("replay: run after the deadline"):
+              raise SystemExit(f"started after the deadline, stored as a replay (not sent): {last['note']}")
           EOF

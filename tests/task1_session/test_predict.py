@@ -61,3 +61,27 @@ def test_missing_live_feature_falls_back_to_naive():
     cfg = {**AFT, "groups": ["base", "detail", "market", "world", "extra"], "features": ["morn_ret_today", "fut_basis_chg"]}
     out = P.forecast("afternoon", cfg, pd.Timestamp("2026-10-01 12:46", tz="Asia/Bangkok"))
     assert out["method"] == "naive-fallback" and out["steps"] == 0 and "fut_basis_chg" in out["note"]
+
+
+def test_late_start_is_cut_at_round_start_and_marked_replay(monkeypatch, tmp_path):
+    """A job that GitHub starts hours after the deadline must not use today's later bars."""
+    class FakeTS(pd.Timestamp):
+        @classmethod
+        def now(cls, tz=None):
+            return pd.Timestamp("2026-11-05 15:06", tz="Asia/Bangkok")
+
+    seen = {}
+    def fake_forecast(round_name, cfg, asof, target=None, stale=None):
+        seen["asof"] = asof
+        return {"made_at": asof.isoformat(), "round": round_name, "target_date": "2026-11-05", "base": 338.0,
+                "steps": 0, "price": 338.0, "method": "ml", "tuned": "", "note": ""}
+
+    monkeypatch.setattr(P.pd, "Timestamp", FakeTS)
+    monkeypatch.setattr(P, "fetch", lambda cfg, only=None: [])
+    monkeypatch.setattr(P, "ready", lambda *a, **k: (True, ""))
+    monkeypatch.setattr(P, "forecast", fake_forecast)
+    monkeypatch.setattr(P, "LOG", tmp_path / "predictions.csv")
+    P.main(["--round", "morning"])
+    assert seen["asof"].strftime("%H:%M") == "09:16"
+    row = pd.read_csv(tmp_path / "predictions.csv").iloc[0]
+    assert str(row["note"]).startswith("replay: run after the deadline on data cut at 2026-11-05 09:16")
