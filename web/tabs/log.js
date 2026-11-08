@@ -3,14 +3,21 @@ const inR = (d) => (!F.from || d >= F.from) && (!F.to || d <= F.to);
 const acc = (a) => (a.length ? ((a.filter(Boolean).length / a.length) * 100).toFixed(0) + "%" : "—");
 function log() {
   if (cur == "T1" && tk == "KBANK") {
-    const m = mdl == "ML" ? "mlp" : "cnn", name = mdl == "ML" ? "MLP" : "CNN";
-    const c = (v, n) => `<td class="r num ${v < n ? "up" : "dn"}">${v.toFixed(3)}</td>`;
-    $("t-log").innerHTML = `<div class="card"><h2>KBANK · Task 1 · ${name} เทียบ naive (วัน validation เดียวกัน)</h2><div class="tbl"><table>
-      <tr><th>กรณี</th><th class="r">train/val</th><th class="r">${name} 1m</th><th class="r">${name} 5m</th><th class="r">naive</th></tr>
-      ${KB1.common.map((r) => `<tr><td>${r.t}</td><td class="r num">${r.split}</td>${c(r[m + "1"], r.naive)}${c(r[m + "5"], r.naive)}<td class="r num">${r.naive.toFixed(3)}</td></tr>`).join("")}</table></div>
-      <div class="mute" style="margin-top:8px">RMSE (บาท) · ยังไม่มี log พยากรณ์สดของ KBANK Task 1 · ที่มา kbank/task1_session/runtime/RESULTS_DEVELOPMENT.md · train 3-8 วัน val 2-5 วัน น้อยมาก ใช้เป็นแค่ diagnostic</div></div>
-      <div class="card"><h2>ใช้ประวัติทั้งหมด</h2><div class="tbl"><table><tr><th>รอบ</th><th class="r">train/val</th><th class="r">${name}</th><th class="r">naive</th></tr>
-      ${KB1.full.map((r) => `<tr><td>${r.t}</td><td class="r num">${r.split}</td>${c(r[m], r.naive)}<td class="r num">${r.naive.toFixed(3)}</td></tr>`).join("")}</table></div></div>`;
+    const m = kbM(), c = (v, n) => `<td class="r num ${v < n ? "up" : "dn"}">${v.toFixed(3)}</td>`;
+    const wins = KB1.full.filter((r) => r[m.k] < r.naive).length;
+    const kpi = `<div>ชนะ naive<b class="num">${wins}/${KB1.full.length} รอบ</b></div>` +
+      KB1.full.map((r) => `<div>${r.t}<b class="num ${r[m.k] < r.naive ? "up" : "dn"}">${kbPct(r[m.k], r.naive)}</b></div>`).join("");
+    const rows = KB1.full.map((r) => `<tr><td>${r.t}</td><td class="r num">${r.split}</td>${c(r[m.k], r.naive)}<td class="r num">${r.naive.toFixed(3)}</td>
+      <td class="r num ${r[m.k] < r.naive ? "up" : "dn"}">${kbPct(r[m.k], r.naive)}</td><td>${r[m.k] < r.naive ? pill("up", "ชนะ naive") : pill("dn", "แพ้ naive")}</td></tr>`).join("");
+    const det = KB1.common.map((r) => `<tr><td>${r.t}</td><td class="r num">${r.split}</td>${c(r[m.k + "1"], r.naive)}${c(r[m.k + "5"], r.naive)}<td class="r num">${r.naive.toFixed(3)}</td></tr>`).join("");
+    $("t-log").innerHTML = `<div class="card"><h2>ผลงานสะสม · Task 1 · KBANK · ${m.name}</h2><div class="kpi">${kpi}</div>
+      <div class="mute" style="margin-top:8px">ตัวเลขในกล่องคือ RMSE ของ ${m.name} ต่างจาก naive กี่ % (ติดลบ = ดีกว่า naive)</div></div>
+      <div class="card"><h2>ผลแยกรอบ (ใช้ประวัติทั้งหมด)</h2><div class="tbl"><table>
+      <tr><th>รอบ</th><th class="r">ฝึก/ทดสอบ (วัน)</th><th class="r">${m.name}</th><th class="r">naive</th><th class="r">ต่างจาก naive</th><th>ผล</th></tr>${rows}</table></div>
+      <div class="mute" style="margin-top:8px">RMSE เป็นบาท ต่ำกว่าดีกว่า · ยังไม่มี log พยากรณ์สดของ KBANK Task 1</div></div>
+      <div class="card"><details><summary>รายละเอียดเทียบข้อมูล 1 นาทีกับ 5 นาที (ทดสอบ 2-5 วัน เป็นแค่ diagnostic)</summary>
+      <div class="tbl" style="margin-top:10px"><table><tr><th>กรณี</th><th class="r">ฝึก/ทดสอบ (วัน)</th><th class="r">${m.name} 1 นาที</th><th class="r">${m.name} 5 นาที</th><th class="r">naive</th></tr>${det}</table></div>
+      <div class="mute" style="margin-top:8px">strict กับ masked ใช้คนละวันทดสอบ จึงเทียบกันตรงๆ ไม่ได้ · ที่มา kbank/task1_session/runtime/RESULTS_DEVELOPMENT.md</div></details></div>`;
     return;
   }
   if (cur == "T1" && mdl == "CNN") {

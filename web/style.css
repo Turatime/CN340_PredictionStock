@@ -322,4 +322,8 @@ footer {
 }
 .hide {
   display: none;
+}details summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px;
 }

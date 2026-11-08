@@ -40,14 +40,26 @@ function t1Cnn() {
    <div class="tbl"><table><tr><th>รอบ</th><th class="r">วัน val</th><th class="r">CNN</th><th class="r">โมเดลที่ใช้จริง</th><th>ผล</th></tr>${rows}</table></div>
    <div class="mute" style="margin-top:8px">ตัวเลข = RMSE เทียบ naive (ต่ำกว่า 1 ดีกว่า naive) · val 30 เม.ย.-28 ต.ค. 2026</div></div>`;
 }
-// KBANK Task 1: ยังไม่มีพยากรณ์สด แสดงผลช่วงพัฒนาของโมเดลในกลุ่มที่เลือกเทียบ naive
+// KBANK Task 1: ยังไม่มีพยากรณ์สด แสดงผลทดสอบช่วงพัฒนาเป็นการ์ดต่อรอบ (รูปแบบเดียวกับ ADVANC)
+const kbM = () => (mdl == "ML" ? { k: "mlp", name: "MLP" } : { k: "cnn", name: "CNN" });
+const kbPct = (v, n) => { const p = (v / n - 1) * 100; return (p >= 0 ? "+" : "") + p.toFixed(1) + "%"; };
+const kbDays = (split) => { const [t, v] = split.split("/"); return `ฝึก ${t} วัน · ทดสอบ ${v} วัน`; };
+function kb1Card(r, m) {
+  const win = r[m.k] < r.naive;
+  return `<div class="f"><div class="mute">${r.t}</div>
+   <div class="big num">${f2(r[m.k])} <span class="mute">บาท</span></div>
+   ${pill(win ? "up" : "dn", (win ? "ชนะ naive " : "แพ้ naive ") + kbPct(r[m.k], r.naive))}
+   <div class="mute" style="margin-top:6px">ความคลาดของ ${m.name} (RMSE) · naive คลาด ${f2(r.naive)} บาท</div>
+   <div class="mute">${kbDays(r.split)}</div></div>`;
+}
 function kb1Overview() {
-  const k = mdl == "ML" ? "mlp" : "cnn", name = mdl == "ML" ? "MLP" : "CNN";
-  const rows = KB1.full.map((r) => `<tr><td>${r.t}</td><td class="r num">${r.split}</td><td class="r num ${r[k] < r.naive ? "up" : "dn"}">${r[k].toFixed(3)}</td><td class="r num">${r.naive.toFixed(3)}</td><td>${r[k] < r.naive ? pill("up", "ชนะ naive") : pill("dn", "แพ้ naive")}</td></tr>`).join("");
-  return `<div class="card"><h2>KBANK · ${name} (Task 1, ผลช่วงพัฒนา)</h2>
-   <div class="mute" style="padding:4px 0 10px">ยังไม่มีพยากรณ์สดของ KBANK Task 1 · ตามเกณฑ์ที่ตั้งไว้ก่อนรัน ผลพัฒนาแนะนำ naive ทุกรอบ (${name} เป็นแค่ diagnostic)</div>
-   <div class="tbl"><table><tr><th>รอบ</th><th class="r">วัน train/val</th><th class="r">${name} RMSE</th><th class="r">naive RMSE</th><th>ผล</th></tr>${rows}</table></div>
-   <div class="mute" style="margin-top:8px">RMSE เป็นบาท ต่ำกว่าดีกว่า · ประวัติทั้งหมด (5m) · val แค่ 5 วัน จึงสรุปไม่ได้</div></div>`;
+  const m = kbM(), wins = KB1.full.filter((r) => r[m.k] < r.naive).length;
+  const caveat = wins ? `<div class="mute" style="margin-top:8px">${m.name} คลาดน้อยกว่า naive ในบางรอบ แต่ยังไม่ผ่านเกณฑ์ที่ตั้งไว้ก่อนรัน (ต้องชนะทุก seed ทั้งสองช่วงเวลา) จึงยังแนะนำ naive</div>` : "";
+  return `<div class="card"><h2>KBANK · ผลทดสอบ · ${m.name}</h2>
+   <div class="grid">${KB1.full.map((r) => kb1Card(r, m)).join("")}</div></div>
+   <div class="card"><h2>สรุป</h2>
+   <div class="mute">ยังไม่มีพยากรณ์สดของ KBANK Task 1 · ตามเกณฑ์ที่ตั้งไว้ก่อนรัน ผลทดสอบแนะนำ <b>naive</b> ทุกรอบ (naive = ทายว่าราคาไม่เปลี่ยนจากราคาฐาน)</div>
+   <div class="mute" style="margin-top:8px">ผลชนะ naive ${wins}/${KB1.full.length} รอบ · RMSE เป็นบาท ต่ำกว่าดีกว่า · ทดสอบแค่ 5 วัน จึงสรุปไม่ได้</div>${caveat}</div>`;
 }
 function overview() {
   const none = (why) => `<div class="card"><h2>${tk} · ${cur == "T1" ? "Task 1" : "Task 2"}</h2><div class="mute" style="padding:8px 0">${why}</div></div>`;
