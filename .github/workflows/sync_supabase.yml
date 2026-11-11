@@ -1,0 +1,33 @@
+name: Sync forecasts to Supabase
+
+# Safety net: whenever a forecast file is pushed by hand (a replay of a missed round, a fix), upload it.
+# The live workflows already sync at the end of their own runs.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'advanc/ml/task1_session/results/live/predictions.csv'
+      - 'kbank/task1_live/predictions.csv'
+      - 'kbank_intraday/results/blind_test/*.json'
+      - 'kbank_intraday/blind_config.json'
+  workflow_dispatch:
+
+concurrency:
+  group: sync-supabase
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+      - run: pip install -r requirements.txt
+      - run: python scripts/sync_to_supabase.py
+      - run: python scripts/sync_task2_to_supabase.py

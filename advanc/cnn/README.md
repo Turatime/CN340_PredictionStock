@@ -42,8 +42,6 @@
 advanc/cnn/
 ├── README.md            (ไฟล์นี้)
 ├── common/              imaging.py, model.py, learner.py, __init__.py
-├── task1_price/         run.py, README.md, results/
-└── task2_direction/     run.py, README.md, results/
+└── task1_session/       run.py, README.md, results/
 ```
 
-ลำดับ: ทำ `task1_price` ก่อน (เทียบกับ ML Task 1 ที่มีผลแล้ว) → `task2_direction` หลัง ML Task 2 เสร็จ

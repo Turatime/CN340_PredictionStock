@@ -1,0 +1,42 @@
+{
+  "ticker": "ADVANC",
+  "date": "2026-11-06",
+  "session": "afternoon",
+  "n_train": 83,
+  "train_from": "2026-07-06",
+  "train_to": "2026-11-05",
+  "features": {
+    "m_ret": 0.002958579881656709,
+    "m_range": 0.011834319526627219,
+    "m_vol_ratio": 0.5869828456104944,
+    "m_last_hour_ret": 0.0,
+    "gap": -0.011695906432748537
+  },
+  "models": {
+    "logreg": {
+      "prob_up": 0.6968894581196777,
+      "pred_up": 1
+    },
+    "ann": {
+      "prob_up": 0.6431771128482732,
+      "pred_up": 1
+    },
+    "cnn": {
+      "prob_up": 0.5265439748764038,
+      "pred_up": 1
+    },
+    "always_not_up": {
+      "prob_up": 0.0,
+      "pred_up": 0
+    }
+  },
+  "train_share_up": 0.3373493975903614,
+  "created_utc": "2026-11-08T19:58:26+00:00",
+  "data_file": "/Users/timemy/Desktop/CN340/Stock trading/kbank_intraday/data/ADVANC_5m.csv",
+  "data_sha256": "e082c54f173f5a2bb868372a2566b62c0beec9a9b1ef26ed5017133b8608e2d9",
+  "code_sha256": {
+    "predict.py": "df1954cac7035101",
+    "run_wfv.py": "4424ab47e543880c",
+    "dataset.py": "3a33bb1ad00063a7"
+  }
+}
