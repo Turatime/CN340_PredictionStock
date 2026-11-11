@@ -1,0 +1,46 @@
+{
+  "windows": {
+    "ADVANC": {
+      "morning": "40",
+      "afternoon": "80"
+    },
+    "KBANK": {
+      "morning": "20",
+      "afternoon": "20"
+    }
+  },
+  "choice": {
+    "ADVANC": {
+      "afternoon": {
+        "use": "naive",
+        "approach": "-",
+        "best_tried": "RandomForest (unified)",
+        "best_dev_ratio": 1.003710587887723,
+        "best_se": 0.02715951426777371
+      },
+      "morning": {
+        "use": "naive",
+        "approach": "-",
+        "best_tried": "RandomForest (unified)",
+        "best_dev_ratio": 1.0000641852835748,
+        "best_se": 0.007518802429473299
+      }
+    },
+    "KBANK": {
+      "afternoon": {
+        "use": "naive",
+        "approach": "-",
+        "best_tried": "RandomForest (separate)",
+        "best_dev_ratio": 1.0155266871663609,
+        "best_se": 0.016887067387615317
+      },
+      "morning": {
+        "use": "naive",
+        "approach": "-",
+        "best_tried": "RandomForest (unified)",
+        "best_dev_ratio": 1.0105749668781256,
+        "best_se": 0.01909311512431271
+      }
+    }
+  }
+}

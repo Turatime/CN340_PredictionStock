@@ -12,10 +12,11 @@ def table(pooled: dict, folds_at: dict, model="Ridge"):
     return pd.DataFrame(rows)
 
 
-def test_pick_shortest_within_one_se():
-    t = table({"20": 1.05, "40": 0.97, "60": 0.95, "80": 0.96, "125": 0.99, "all": 1.00},
+def test_pick_lowest_point_and_one_se():
+    t = table({"20": 0.96, "40": 0.97, "60": 0.95, "80": 0.96, "125": 0.99, "all": 1.00},
               {"60": [0.90, 0.93, 0.95, 0.97, 1.00]})  # SE = 0.0170 -> limit 0.9670
-    assert pick_window(t)["window"] == "60"
+    p = pick_window(t)
+    assert p["window"] == "60" and p["window_1se"] == "20"
 
 
 def test_pick_ignores_reference_model():
@@ -26,4 +27,4 @@ def test_pick_ignores_reference_model():
 
 def test_all_counts_as_longest():
     t = table({"125": 0.97, "all": 0.97}, {})
-    assert pick_window(t)["window"] == "125"
+    assert pick_window(t)["window_1se"] == "125"

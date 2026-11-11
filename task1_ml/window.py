@@ -2,15 +2,17 @@
 (2026-01-20 .. 2026-10-28) for ADVANC and KBANK, morning and afternoon.
 
 Everything is fixed except the window: all candidate features, default parameters of each
-model (core.DEFAULTS, set before running), refit every 5 days. Windows 20, 40, 60, 80, 125
-trading days (~1, 2, 3, 4, 6 months) and "all" (every earlier day).
+model (core.DEFAULTS), refit every 5 days. The only thing fitted per fold is the shrinkage
+toward naive (lambda, core.add_lambdas), picked at the start of each fold from earlier rows
+only, because without it a rounded regression forecast is mostly noise (v1 results).
+Windows 20, 40, 60, 80, 125 trading days (~1, 2, 3, 4, 6 months) and "all".
 
-Rule (set before running): for each window take the best pooled ratio (RMSE / naive RMSE)
-of the main models (Ridge, RandomForest, HistGB, ANN, Ensemble; StepLogit is only a
-reference); W* = the window with the lowest; pick the shortest window whose ratio is within
-one standard error (fold-to-fold) of W*'s.
+Pick (the professor's rule): the window at the lowest point of the curve = the lowest pooled
+ratio (RMSE / naive RMSE) of the main models (Ridge, RandomForest, HistGB, ANN, Ensemble;
+StepLogit is only a reference). The "shortest window within one standard error" pick of v1
+is kept in the output as `window_1se` for comparison.
 
-    python -m task1_ml.window [--jobs 4] [--features-from task1_ml/results/walkforward/stable.json --tag selected]
+    python -m task1_ml.window [--jobs 4] [--tag v2]
 """
 from __future__ import annotations
 
@@ -41,7 +43,13 @@ def run_one(ticker: str, round_name: str, days: list, features: list | None) -> 
     folds = C.make_folds(days)
     out = []
     for w in WINDOWS:
-        preds = C.walk_forward(frame, feats, days, C.ARMS, w)
+        preds = {arm: [] for arm in C.ARMS}
+        for fold in folds:
+            prm = C.add_lambdas(C.recent(frame, fold[0]), feats, {}, w)
+            got = C.walk_forward(frame, feats, fold, C.ARMS, w, prm)
+            for arm in C.ARMS:
+                preds[arm].append(got[arm])
+        preds = {arm: np.concatenate(v) for arm, v in preds.items()}
         ev = frame[frame["date"].isin(days)]
         for arm, p in preds.items():
             t = C.fold_table(ev["date"].values, ev["y_price"].values, p, ev["close"].values, folds)
@@ -66,10 +74,9 @@ def pick_window(table: pd.DataFrame) -> dict:
     folds = t[(t["window"] == w_star) & (t["model"] == m_star) & (t["fold"].astype(str) != "all")]["ratio"]
     se = C.one_se(folds)
     limit = best_by_w.loc[w_star, "ratio"] + se
-    chosen = next(w for w in best_by_w.index if best_by_w.loc[w, "ratio"] <= limit)
-    return {"window": chosen, "model_at_window": best_by_w.loc[chosen, "model"],
-            "ratio_at_window": float(best_by_w.loc[chosen, "ratio"]), "best_window": w_star,
-            "best_model": m_star, "best_ratio": float(best_by_w.loc[w_star, "ratio"]), "se": se}
+    w_1se = next(w for w in best_by_w.index if best_by_w.loc[w, "ratio"] <= limit)
+    return {"window": w_star, "model": m_star, "ratio": float(best_by_w.loc[w_star, "ratio"]), "se": se,
+            "window_1se": w_1se, "ratio_1se": float(best_by_w.loc[w_1se, "ratio"])}
 
 
 def plot(table: pd.DataFrame, ticker: str, round_name: str, pick: dict, path):
@@ -100,7 +107,7 @@ def main():
     ap.add_argument("--tickers", nargs="+", default=list(C.TICKERS))
     ap.add_argument("--rounds", nargs="+", default=list(C.ROUNDS))
     ap.add_argument("--features-from", default=None)
-    ap.add_argument("--tag", default="all_features")
+    ap.add_argument("--tag", default="v2")
     ap.add_argument("--jobs", type=int, default=4)
     a = ap.parse_args()
     out = C.RESULTS / "window" / a.tag

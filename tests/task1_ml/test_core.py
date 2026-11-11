@@ -4,6 +4,7 @@ import pytest
 from sklearn.linear_model import Ridge
 from sklearn.preprocessing import StandardScaler
 
+from advanc.ml.task1_session.evaluation.extra import round_to_tick
 from task1_ml import core as C
 from task1_ml.features import _stock_days, history_research
 from task1_ml.ridge import OwnRidge
@@ -113,3 +114,21 @@ def test_research_history_uses_past_only():
     full = history_research(adj, raw, None).loc[d]
     cut = history_research(adj[adj.index <= d], raw[raw.index <= d], None).loc[d]
     assert np.allclose(full.values.astype(float), cut.values.astype(float), equal_nan=True)
+
+
+def test_pick_lambda_prefers_naive_on_noise_and_tie():
+    rng = np.random.default_rng(1)
+    close = np.full(200, 300.0)
+    y = close + rng.integers(-2, 3, size=200)
+    assert C.pick_lambda(y, close, rng.normal(scale=2.0, size=200)) == 0.0   # random moves hurt
+    assert C.pick_lambda(y, close, np.zeros(200)) == 0.0                     # all tie -> smallest
+    perfect = (y - close).astype(float)
+    lam = C.pick_lambda(y, close, perfect)                                   # 0.75 already rounds exactly
+    assert lam > 0 and np.array_equal(round_to_tick(close + lam * perfect), y)
+
+
+def test_walk_forward_applies_lambda():
+    f = synth()
+    days = list(f["date"].iloc[150:160])
+    zero = C.walk_forward(f, ["f1"], days, ["Ridge"], 60, {"Ridge": {"lam": 0.0}})["Ridge"]
+    assert np.array_equal(zero, f["close"].iloc[150:160].values)

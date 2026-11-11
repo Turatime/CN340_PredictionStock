@@ -212,7 +212,7 @@ def walk_forward(frame: pd.DataFrame, feats: list, days: list, models: list, win
             continue
         got = fit_moves(models, params, X[tr], frame.loc[tr], X[te], frame.loc[te, "close"].values)
         for m in models:
-            move[m][te] = got[m]
+            move[m][te] = got[m] * lam_of(params, m)
     keep = np.isin(dates, udays)
     close = frame["close"].values[keep]
     return {m: round_to_tick(close + move[m][keep]) for m in models}
@@ -315,6 +315,63 @@ def tune(frame: pd.DataFrame, feats: list, model: str, window: int | None) -> di
         return dict(DEFAULTS[model])
     res = [(cv_rmse(frame, feats, model, g, window), i) for i, g in enumerate(GRID[model])]
     return dict(GRID[model][min(res)[1]])
+
+
+# ---------------------------------------------------------------- shrinkage toward naive (lambda)
+# The price sent is close + lam * move, rounded to the tick. A small predicted move becomes
+# a whole tick after rounding, so an unsure model hurts more than it helps; lam is picked on
+# inner CV with the rounded RMSE (lam = 0 is naive). Campbell and Thompson (2008, RFS 21(4))
+# show such restrictions toward the naive forecast help when the signal is weak.
+LAMBDAS = (0.0, 0.25, 0.5, 0.75, 1.0)
+
+
+def lam_of(params: dict | None, model: str) -> float:
+    return float(((params or {}).get(model) or {}).get("lam", 1.0))
+
+
+def inner_moves(frame: pd.DataFrame, feats: list, models: list, params: dict | None, window: int | None,
+                embargo: int = EMBARGO):
+    """Pooled inner-CV (y_price, close, {model: move not shrunk})."""
+    dates = frame["date"].values
+    all_days = np.unique(dates)
+    X = frame[feats].values if feats else np.zeros((len(frame), 0))
+    ys, cs, mv = [], [], {m: [] for m in models}
+    for val, last_fit in inner_splits(all_days, embargo=embargo):
+        fit_days = all_days[all_days <= last_fit]
+        if window is not None:
+            fit_days = fit_days[-window:]
+        if len(fit_days) < 10:
+            continue
+        tr, te = np.isin(dates, fit_days), np.isin(dates, val)
+        got = fit_moves(models, params, X[tr], frame.loc[tr], X[te], frame.loc[te, "close"].values)
+        ys.append(frame.loc[te, "y_price"].values)
+        cs.append(frame.loc[te, "close"].values)
+        for m in models:
+            mv[m].append(got[m])
+    if not ys:
+        return np.array([]), np.array([]), {m: np.array([]) for m in models}
+    return np.concatenate(ys), np.concatenate(cs), {m: np.concatenate(v) for m, v in mv.items()}
+
+
+def pick_lambda(y, close, move) -> float:
+    """Lambda with the lowest rounded RMSE; on a tie the smaller one (closer to naive)."""
+    if len(y) == 0:
+        return 0.0
+    best, best_lam = np.inf, 0.0
+    for lam in LAMBDAS:
+        r = rmse(y, round_to_tick(close + lam * move))
+        if r < best - 1e-12:
+            best, best_lam = r, lam
+    return best_lam
+
+
+def add_lambdas(frame: pd.DataFrame, feats: list, params: dict, window: int | None) -> dict:
+    """params with "lam" set for every arm (Ensemble included)."""
+    y, close, mv = inner_moves(frame, feats, ARMS, params, window)
+    out = {m: dict(params.get(m) or DEFAULTS.get(m, {})) for m in ARMS}
+    for m in ARMS:
+        out[m]["lam"] = pick_lambda(y, close, mv[m]) if feats else 0.0
+    return out
 
 
 # ---------------------------------------------------------------- unified (one model for both rounds)

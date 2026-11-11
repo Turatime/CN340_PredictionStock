@@ -4,7 +4,8 @@ For each stock, each period (folds 1-5 = the 184 dev days, and "live" = every da
 2026-10-28 with a known target, never used to choose anything):
   1. rows of the last SPAN days before the period start only
   2. per round: forward + backward feature selection (inner CV, 5-day embargo), then
-     tune every model on the selected features (core.GRID)
+     tune every model on the selected features (core.GRID), then the shrinkage toward
+     naive (lambda, core.add_lambdas) of every model on the rounded inner-CV RMSE
   3. walk-forward through the period with the chosen window of that round
      (results/window/<tag>/chosen.json), refit every 5 days (live: every day)
   4. the same for one unified model of both rounds (core.stack: session flag, shared
@@ -14,7 +15,7 @@ Choice (set before running): among Ridge, RandomForest, HistGB, ANN, Ensemble x
 (separate, unified), the lowest pooled ratio over folds 1-5, used only when
 pooled ratio < 1 - SE (SE = fold-to-fold standard error); otherwise naive.
 
-    python -m task1_ml.walkforward [--jobs 6] [--windows task1_ml/results/window/all_features/chosen.json]
+    python -m task1_ml.walkforward [--jobs 6] [--tag v2]   (windows: results/window/<tag>/chosen.json)
 """
 from __future__ import annotations
 
@@ -33,7 +34,6 @@ from advanc.ml.task1_session.features.build import GROUPS  # noqa: E402
 from task1_ml import core as C  # noqa: E402
 from task1_ml.features import RESEARCH_HIST, RESEARCH_TODAY  # noqa: E402
 
-OUT = C.RESULTS / "walkforward"
 CHOICE_ARMS = C.PRIMARY + ["Ensemble"]
 
 
@@ -65,14 +65,14 @@ def run_period(ticker: str, pid, pdays: list, step: int, windows: dict) -> tuple
         hist = C.recent(frames[r], start)
         feats = C.select_features(hist, C.candidates(r), w)
         sel[r] = feats
-        prm = {m: C.tune(hist, feats, m, w) for m in C.PRIMARY + ["StepLogit"]}
+        prm = C.add_lambdas(hist, feats, {m: C.tune(hist, feats, m, w) for m in C.PRIMARY + ["StepLogit"]}, w)
         keep(frames[r], C.walk_forward(frames[r], feats, pdays, C.ARMS, w, prm, step), f"separate:{r}", prm)
 
     ws = [C.parse_window(windows[ticker][r]) for r in C.ROUNDS]
     wu = None if None in ws else max(ws)
     st, cols = C.stack(frames["morning"], frames["afternoon"], sel["morning"], sel["afternoon"])
     hist = C.recent(st, start)
-    prm = {m: C.tune(hist, cols, m, wu) for m in C.PRIMARY + ["StepLogit"]}
+    prm = C.add_lambdas(hist, cols, {m: C.tune(hist, cols, m, wu) for m in C.PRIMARY + ["StepLogit"]}, wu)
     keep(st, C.walk_forward(st, cols, pdays, C.ARMS, wu, prm, step), "unified", prm)
     print(f"{ticker} period {pid} done: {sel}", flush=True)
     return pd.concat(preds, ignore_index=True), {"ticker": ticker, "period": str(pid), **sel}, prm_log
@@ -149,11 +149,13 @@ def plot_summary(summary: pd.DataFrame, path):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--windows", default=str(C.RESULTS / "window" / "all_features" / "chosen.json"))
+    ap.add_argument("--tag", default="v2")
     ap.add_argument("--tickers", nargs="+", default=list(C.TICKERS))
     ap.add_argument("--jobs", type=int, default=6)
     a = ap.parse_args()
-    windows = {t: {r: v["window"] for r, v in d.items()} for t, d in json.loads(open(a.windows).read()).items()}
+    windows = {t: {r: v["window"] for r, v in d.items()}
+               for t, d in json.loads((C.RESULTS / "window" / a.tag / "chosen.json").read_text()).items()}
+    OUT = C.RESULTS / "walkforward" / a.tag
     OUT.mkdir(parents=True, exist_ok=True)
     frames = {(t, r): C.load_frame(t, r) for t in C.TICKERS for r in C.ROUNDS}
     days = C.eval_days(list(frames.values()))
