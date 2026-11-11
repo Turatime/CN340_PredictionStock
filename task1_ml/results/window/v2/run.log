@@ -1,0 +1,62 @@
+KBANK morning window 20 done
+ADVANC morning window 20 done
+ADVANC afternoon window 20 done
+KBANK afternoon window 20 done
+KBANK morning window 40 done
+ADVANC morning window 40 done
+ADVANC afternoon window 40 done
+KBANK afternoon window 40 done
+KBANK morning window 60 done
+ADVANC morning window 60 done
+ADVANC afternoon window 60 done
+KBANK afternoon window 60 done
+KBANK morning window 80 done
+ADVANC morning window 80 done
+ADVANC afternoon window 80 done
+KBANK afternoon window 80 done
+KBANK morning window 125 done
+ADVANC morning window 125 done
+ADVANC afternoon window 125 done
+KBANK afternoon window 125 done
+KBANK morning window all done
+ADVANC morning window all done
+ADVANC afternoon window all done
+KBANK afternoon window all done
+{
+  "ADVANC": {
+    "morning": {
+      "window": "60",
+      "model": "Ridge",
+      "ratio": 0.9831644754494632,
+      "se": 0.015096740985894851,
+      "window_1se": "40",
+      "ratio_1se": 0.9854535692942125
+    },
+    "afternoon": {
+      "window": "all",
+      "model": "Ridge",
+      "ratio": 0.9821832898547443,
+      "se": 0.03067119343133557,
+      "window_1se": "20",
+      "ratio_1se": 1.0
+    }
+  },
+  "KBANK": {
+    "morning": {
+      "window": "60",
+      "model": "Ridge",
+      "ratio": 0.9864010865365013,
+      "se": 0.015904514438297452,
+      "window_1se": "20",
+      "ratio_1se": 0.9980811146732564
+    },
+    "afternoon": {
+      "window": "80",
+      "model": "HistGB",
+      "ratio": 0.9992885093371755,
+      "se": 0.0006768208919752271,
+      "window_1se": "80",
+      "ratio_1se": 0.9992885093371755
+    }
+  }
+}

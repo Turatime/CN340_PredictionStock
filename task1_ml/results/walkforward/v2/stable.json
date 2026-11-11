@@ -1,0 +1,56 @@
+{
+  "ADVANC": {
+    "morning": [
+      "dow",
+      "aft_ret_avg20",
+      "d_last30_ret",
+      "fut_late",
+      "thb_ovn",
+      "hsi_ovn",
+      "rel_sec_1d",
+      "ret_5d",
+      "vola_20"
+    ],
+    "afternoon": [
+      "last_bar_ret",
+      "first30_ret",
+      "last30_ret",
+      "nk_since",
+      "spx_since",
+      "dow",
+      "fut_basis_chg",
+      "h_gap",
+      "h_rel_sec_1d",
+      "h_vola_20"
+    ]
+  },
+  "KBANK": {
+    "morning": [
+      "fut_late",
+      "hsi_ovn",
+      "gk_vol_20",
+      "morn_ret_avg20",
+      "pre_close_ret",
+      "stoch_k_14",
+      "dow",
+      "nk_ovn",
+      "rel_sec_1d",
+      "sec_ret_5d",
+      "vol_ratio"
+    ],
+    "afternoon": [
+      "last30_ret",
+      "last_bar_ret",
+      "h_bb_pctb_20",
+      "h_stoch_k_14",
+      "morn_range",
+      "dow",
+      "h_close_loc",
+      "h_gk_vol_20",
+      "h_ret_5d",
+      "h_sec_ret_5d",
+      "morn_range_z",
+      "rel_sec_morn"
+    ]
+  }
+}
