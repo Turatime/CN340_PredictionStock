@@ -2,6 +2,7 @@
 
 ทายราคาปิดเช้า (ส่งก่อน 09:30) และราคาปิดวัน (ส่งก่อน 13:00) ของทั้งสองหุ้นด้วย pipeline เดียวกัน
 ตัวเลขทุกตัวในหน้านี้คัดจากไฟล์ใน `results/` ตารางเต็มอยู่ที่ [`results/REPORT.md`](results/REPORT.md) (สร้างด้วย `python -m task1_ml.report`)
+Flow ละเอียดทีละขั้น: [`FLOW.md`](FLOW.md)
 ออกแบบ: [`docs/superpowers/specs/2026-11-12-task1-ml-unify-design.md`](../docs/superpowers/specs/2026-11-12-task1-ml-unify-design.md)
 
 ## สรุปสั้น
