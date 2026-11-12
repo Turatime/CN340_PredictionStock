@@ -1,0 +1,5 @@
+ticker,round,model,approach,v3_use,ratio_step1,se_step1,ratio_step5,se_step5,ratio_step20,se_step20,ref_se,max_diff,diff_vs_v3,exceeds_1se,conclusion
+ADVANC,afternoon,HistGB,unified,HistGB,,,0.9698043339234232,0.0131815119533147,,,0.0131815119533147,,,False,ข้อมูลผลลัพธ์ยังไม่ครบทุก step
+ADVANC,morning,HistGB,unified,naive,,,0.9985140249720038,0.01445205108368,,,0.01445205108368,,,False,ข้อมูลผลลัพธ์ยังไม่ครบทุก step
+KBANK,afternoon,RandomForest,unified,naive,,,1.0,0.0,,,0.0,,,False,ข้อมูลผลลัพธ์ยังไม่ครบทุก step
+KBANK,morning,HistGB,unified,HistGB,,,0.9927411695034348,0.0067567184715679,,,0.0067567184715679,,,False,ข้อมูลผลลัพธ์ยังไม่ครบทุก step
