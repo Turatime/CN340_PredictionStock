@@ -1,10 +1,12 @@
 """Tables of every result file in one markdown page: task1_ml/results/REPORT.md
 
-    python -m task1_ml.report
+    python -m task1_ml.report [--kbank-wf-tag v3-div] [--kbank-win-tag v2-div]
 """
 from __future__ import annotations
 
+import argparse
 import json
+from pathlib import Path
 
 import pandas as pd
 
@@ -21,11 +23,30 @@ def md(df: pd.DataFrame) -> str:
     return "\n".join(out)
 
 
-def window_section(tag: str) -> str:
-    d = C.RESULTS / "window" / tag
-    chosen = json.loads((d / "chosen.json").read_text())
-    parts = [f"## Window study {tag}\n"]
+def kbank_dividend_bug_section() -> str:
+    return (
+        "## การแก้ไขบั๊กเงินปันผล KBANK (KBANK Dividend Bug Fix: v2-div และ v3-div)\n\n"
+        "**สาเหตุ:** ข้อมูลเดิมใน `data/dividends.csv` ไม่มีเงินปันผลของ KBANK "
+        "ทำให้ราคาฐานรอบเช้าในวันขึ้นเครื่องหมาย XD ไม่ถูกปรับลดเงินปันผลออก ส่งผลให้ราคาฐานรอบเช้าคลาดเคลื่อน\n\n"
+        "**การแก้ไข:** เพิ่มเงินปันผลของ KBANK ใน `data/dividends.csv` และทำการรันโมเดลของ KBANK ใหม่ทั้งหมดเป็น "
+        "`v2-div` (Window Study) และ `v3-div` (Walk-forward) โดย ADVANC ไม่ได้รับผลกระทบ (ใช้ v2/v3 เดิม)\n\n"
+        "**ผลลัพธ์ที่เปลี่ยนแปลง:**\n"
+        "- **หน้าต่างที่เลือก (W)**:\n"
+        "  - เช้า: $60 \\rightarrow 20$ วัน\n"
+        "  - บ่าย: $80 \\rightarrow 60$ วัน\n"
+        "- **โมเดลที่เลือก (Walk-forward v3)**:\n"
+        "  - เช้า: เดิม HistGB (unified, 0.993 ผ่านเฉียด) $\\rightarrow$ **naive** (ไม่มีโมเดลใดชนะ naive, ตัวดีสุด HistGB separate dev_ratio = 1.003)\n"
+        "  - บ่าย: เดิม naive (1.000) $\\rightarrow$ **RandomForest (unified)** (dev_ratio = 0.996 ± 0.004 ผ่านเกณฑ์ ratio < 1 − SE ทุก fold)\n"
+    )
+
+
+def window_section(tag: str, kbank_tag: str | None = None) -> str:
+    header_tag = f"{tag} (KBANK: {kbank_tag})" if kbank_tag else tag
+    parts = [f"## Window study {header_tag}\n"]
     for t in C.TICKERS:
+        t_tag = kbank_tag if (t == "KBANK" and kbank_tag) else tag
+        d = C.RESULTS / "window" / t_tag
+        chosen = json.loads((d / "chosen.json").read_text())
         for r in C.ROUNDS:
             tab = pd.read_csv(d / f"{t}_{r}.csv", dtype={"window": str})
             p = tab[tab["fold"].astype(str) == "all"].pivot(index="model", columns="window", values="ratio")
@@ -33,21 +54,33 @@ def window_section(tag: str) -> str:
             c = chosen[t][r]
             pick = c.get("window")
             parts.append(f"**{t} {r}** (ratio = RMSE / naive RMSE, pooled over 5 folds; picked: {pick})"
-                         f" ![]({'window/' + tag + '/' + t + '_' + r + '.png'})\n\n{md(p)}\n")
+                         f" ![]({'window/' + t_tag + '/' + t + '_' + r + '.png'})\n\n{md(p)}\n")
     return "\n".join(parts)
 
 
-def walkforward_section(tag: str) -> str:
+def walkforward_section(tag: str, kbank_tag: str | None = None) -> str:
     d = C.RESULTS / "walkforward" / tag
     s = pd.read_csv(d / "summary.csv")
     choice = json.loads((d / "choice.json").read_text())
-    parts = [f"## Walk-forward {tag} (feature selection + tuning per fold)\n",
+    f = pd.read_csv(d / "features_by_fold.csv")
+
+    if kbank_tag and (C.RESULTS / "walkforward" / kbank_tag / "summary.csv").exists():
+        d_k = C.RESULTS / "walkforward" / kbank_tag
+        s_k = pd.read_csv(d_k / "summary.csv")
+        s = pd.concat([s[s["ticker"] == "ADVANC"], s_k[s_k["ticker"] == "KBANK"]], ignore_index=True)
+        choice_k = json.loads((d_k / "choice.json").read_text())
+        choice["windows"]["KBANK"] = choice_k["windows"]["KBANK"]
+        choice["choice"]["KBANK"] = choice_k["choice"]["KBANK"]
+        f_k = pd.read_csv(d_k / "features_by_fold.csv")
+        f = pd.concat([f[f["ticker"] == "ADVANC"], f_k[f_k["ticker"] == "KBANK"]], ignore_index=True)
+
+    header_tag = f"{tag} (KBANK: {kbank_tag})" if kbank_tag else tag
+    parts = [f"## Walk-forward {header_tag} (feature selection + tuning per fold)\n",
              f"Windows: `{json.dumps(choice['windows'])}`  Settings: `{json.dumps(choice.get('settings', {}))}`"
              f"  ![](walkforward/{tag}/summary.png)\n"]
     for (t, r), g in s.groupby(["ticker", "round"]):
         g = g[["approach", "model", "dev_ratio", "se", "fold1", "fold2", "fold3", "fold4", "fold5", "live_ratio", "live_n"]]
         parts.append(f"**{t} {r}**: choice = `{json.dumps(choice['choice'][t][r], default=str)}`\n\n{md(g)}\n")
-    f = pd.read_csv(d / "features_by_fold.csv")
     f = f[f["n_folds"] >= 3][["ticker", "round", "feature", "group", "n_folds"]]
     parts.append("### Features picked in at least 3 of 5 folds\n\n" + md(f) + "\n")
     return "\n".join(parts)
@@ -93,11 +126,15 @@ def real_moves(pred: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(out)
 
 
-def direction_section(tag: str) -> str:
+def direction_section(tag: str, kbank_tag: str | None = None) -> str:
     pred = pd.read_csv(C.RESULTS / "walkforward" / tag / "predictions.csv")
+    if kbank_tag and (C.RESULTS / "walkforward" / kbank_tag / "predictions.csv").exists():
+        pred_k = pd.read_csv(C.RESULTS / "walkforward" / kbank_tag / "predictions.csv")
+        pred = pd.concat([pred[pred["ticker"] == "ADVANC"], pred_k[pred_k["ticker"] == "KBANK"]], ignore_index=True)
     d = direction_table(pred)
     d.to_csv(C.RESULTS / "walkforward" / tag / "ridge_direction.csv", index=False)
-    return (f"## Ridge: how often it moves and in which direction ({tag})\n\n"
+    header_tag = f"{tag} (KBANK: {kbank_tag})" if kbank_tag else tag
+    return (f"## Ridge: how often it moves and in which direction ({header_tag})\n\n"
             "days_moved = days the price sent differs from naive; right/wrong_direction = share of those days "
             "with the same/opposite sign as the real move (the rest: the real price did not move). "
             f"ratio_to/after_{SPLIT}: dev days before/after the end of the old train period.\n\n"
@@ -105,25 +142,48 @@ def direction_section(tag: str) -> str:
 
 
 def main():
+    ap = argparse.ArgumentParser(description="Generate REPORT.md from results")
+    ap.add_argument("--wf-tag", default="v3", help="Primary walkforward tag (default: v3)")
+    ap.add_argument("--kbank-wf-tag", default="v3-div", help="KBANK walkforward tag (default: v3-div)")
+    ap.add_argument("--win-tag", default="v2", help="Primary window tag (default: v2)")
+    ap.add_argument("--kbank-win-tag", default="v2-div", help="KBANK window tag (default: v2-div)")
+    ap.add_argument("--out", default=None, help="Output markdown path (default: results/REPORT.md)")
+    args = ap.parse_args()
+
     page = ["# Task 1 ML results (generated by task1_ml/report.py)\n",
             "ratio < 1 beats naive. dev = folds 1-5 (184 days, 2026-01-20..2026-10-28). "
             "live = 2026-10-29..2026-11-11, never used to choose anything.\n"]
-    for tag in ("v3", "v2", "v1"):
+
+    page.append(kbank_dividend_bug_section())
+
+    # Walkforward v3 (ADVANC from v3, KBANK from v3-div)
+    page.append(walkforward_section(args.wf_tag, kbank_tag=args.kbank_wf_tag))
+
+    # Older walkforward tags
+    for tag in ("v2", "v1"):
         if (C.RESULTS / "walkforward" / tag / "summary.csv").exists():
             page.append(walkforward_section(tag))
-    for tag in ("v3", "v2"):
-        if (C.RESULTS / "walkforward" / tag / "predictions.csv").exists():
-            page.append(direction_section(tag))
+
+    # Direction sections
+    page.append(direction_section(args.wf_tag, kbank_tag=args.kbank_wf_tag))
+    if (C.RESULTS / "walkforward" / "v2" / "predictions.csv").exists():
+        page.append(direction_section("v2"))
+
+    # Overfit sections
     for tag in ("v3", "v2"):
         f = C.RESULTS / "walkforward" / tag / "overfit_summary.csv"
         if f.exists():
             page.append(f"## Overfitting check {tag} (train vs test, lambda = 1 unless test_lam)\n\n"
                         f"{md(pd.read_csv(f))}\n")
-    for tag in ("v2", "v1"):
-        if (C.RESULTS / "window" / tag / "chosen.json").exists():
-            page.append(window_section(tag))
-    (C.RESULTS / "REPORT.md").write_text("\n".join(page))
-    print(C.RESULTS / "REPORT.md")
+
+    # Window sections (ADVANC from v2, KBANK from v2-div)
+    page.append(window_section(args.win_tag, kbank_tag=args.kbank_win_tag))
+    if (C.RESULTS / "window" / "v1" / "chosen.json").exists():
+        page.append(window_section("v1"))
+
+    out_file = Path(args.out) if args.out else (C.RESULTS / "REPORT.md")
+    out_file.write_text("\n".join(page), encoding="utf-8")
+    print(f"Generated report at: {out_file}")
 
 
 if __name__ == "__main__":

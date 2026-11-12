@@ -1,4 +1,6 @@
 """Unit tests for task1_ml/fold_sensitivity.py using synthetic data."""
+from __future__ import annotations
+
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))

@@ -1,0 +1,25 @@
+KBANK period 2 done: {'morning': ['ret_20d', 'hsi_ovn', 'd_rv', 'mkt_ret_1d', 'pre_close_ret'], 'afternoon': []}
+KBANK period 4 done: {'morning': [], 'afternoon': []}
+KBANK period 1 done: {'morning': ['macd_hist', 'ret_20d', 'pre_close_ret', 'vola_20', 'fut_late'], 'afternoon': ['last30_ret', 'morn_range_z', 'mkt_last30_ret', 'last_bar_ret', 'h_stoch_k_14']}
+KBANK period 3 done: {'morning': ['nk_ovn', 'ret_20d', 'hsi_ovn', 'stoch_k_14', 'd_rv'], 'afternoon': ['morn_range', 'h_gap', 'last_bar_ret', 'h_dist_high_20', 'h_range_1d']}
+KBANK period live done: {'morning': ['aft_ret', 'hsi_ovn', 'gap', 'mkt_ret_1d', 'd_imb'], 'afternoon': []}
+KBANK period 5 done: {'morning': ['gk_vol_20', 'stoch_k_14', 'pre_close_ret', 'hsi_ovn', 'close_loc'], 'afternoon': ['last30_ret', 'morn_range_z', 'h_gap', 'h_ret_5d', 'h_vol_ratio']}
+{
+  "KBANK": {
+    "afternoon": {
+      "use": "RandomForest",
+      "approach": "unified",
+      "dev_ratio": 0.9957234301551241,
+      "se": 0.003834221490526435,
+      "live_ratio": 1.0,
+      "live_n": 10
+    },
+    "morning": {
+      "use": "naive",
+      "approach": "-",
+      "best_tried": "HistGB (separate)",
+      "best_dev_ratio": 1.0027203771028559,
+      "best_se": 0.004056346515634377
+    }
+  }
+}

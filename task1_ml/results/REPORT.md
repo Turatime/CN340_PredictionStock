@@ -2,9 +2,23 @@
 
 ratio < 1 beats naive. dev = folds 1-5 (184 days, 2026-01-20..2026-10-28). live = 2026-10-29..2026-11-11, never used to choose anything.
 
-## Walk-forward v3 (feature selection + tuning per fold)
+## การแก้ไขบั๊กเงินปันผล KBANK (KBANK Dividend Bug Fix: v2-div และ v3-div)
 
-Windows: `{"ADVANC": {"morning": "60", "afternoon": "all"}, "KBANK": {"morning": "60", "afternoon": "80"}}`  Settings: `{"max_feats": 5, "corr_max": 0.8, "grid": "strong", "windows_from": "v2"}`  ![](walkforward/v3/summary.png)
+**สาเหตุ:** ข้อมูลเดิมใน `data/dividends.csv` ไม่มีเงินปันผลของ KBANK ทำให้ราคาฐานรอบเช้าในวันขึ้นเครื่องหมาย XD ไม่ถูกปรับลดเงินปันผลออก ส่งผลให้ราคาฐานรอบเช้าคลาดเคลื่อน
+
+**การแก้ไข:** เพิ่มเงินปันผลของ KBANK ใน `data/dividends.csv` และทำการรันโมเดลของ KBANK ใหม่ทั้งหมดเป็น `v2-div` (Window Study) และ `v3-div` (Walk-forward) โดย ADVANC ไม่ได้รับผลกระทบ (ใช้ v2/v3 เดิม)
+
+**ผลลัพธ์ที่เปลี่ยนแปลง:**
+- **หน้าต่างที่เลือก (W)**:
+  - เช้า: $60 \rightarrow 20$ วัน
+  - บ่าย: $80 \rightarrow 60$ วัน
+- **โมเดลที่เลือก (Walk-forward v3)**:
+  - เช้า: เดิม HistGB (unified, 0.993 ผ่านเฉียด) $\rightarrow$ **naive** (ไม่มีโมเดลใดชนะ naive, ตัวดีสุด HistGB separate dev_ratio = 1.003)
+  - บ่าย: เดิม naive (1.000) $\rightarrow$ **RandomForest (unified)** (dev_ratio = 0.996 ± 0.004 ผ่านเกณฑ์ ratio < 1 − SE ทุก fold)
+
+## Walk-forward v3 (KBANK: v3-div) (feature selection + tuning per fold)
+
+Windows: `{"ADVANC": {"morning": "60", "afternoon": "all"}, "KBANK": {"morning": "20", "afternoon": "60"}}`  Settings: `{"max_feats": 5, "corr_max": 0.8, "grid": "strong", "windows_from": "v2"}`  ![](walkforward/v3/summary.png)
 
 **ADVANC afternoon**: choice = `{"use": "HistGB", "approach": "unified", "dev_ratio": 0.9698043339234231, "se": 0.013181511953314733, "live_ratio": 1.0, "live_n": 10}`
 
@@ -40,39 +54,39 @@ Windows: `{"ADVANC": {"morning": "60", "afternoon": "all"}, "KBANK": {"morning":
 | unified | Ridge | 1.003 | 0.010 | 1.000 | 1.008 | 0.978 | 1.042 | 0.999 | 0.991 | 10 |
 | unified | StepLogit | 1.000 | 0.006 | 0.999 | 0.999 | 1.006 | 1.019 | 0.982 | 1.018 | 10 |
 
-**KBANK afternoon**: choice = `{"use": "naive", "approach": "-", "best_tried": "RandomForest (unified)", "best_dev_ratio": 1.0, "best_se": 0.0}`
+**KBANK afternoon**: choice = `{"use": "RandomForest", "approach": "unified", "dev_ratio": 0.9957234301551241, "se": 0.003834221490526435, "live_ratio": 1.0, "live_n": 10}`
 
 | approach | model | dev_ratio | se | fold1 | fold2 | fold3 | fold4 | fold5 | live_ratio | live_n |
 |---|---|---|---|---|---|---|---|---|---|---|
-| separate | ANN | 1.070 | 0.039 | 1.045 | 1.192 | 1.018 | 1.000 | 1.158 | 1.000 | 10 |
-| separate | Ensemble | 1.036 | 0.018 | 1.048 | 1.099 | 1.004 | 1.053 | 1.000 | 1.000 | 10 |
-| separate | HistGB | 1.016 | 0.014 | 1.000 | 1.035 | 1.070 | 1.000 | 1.000 | 1.000 | 10 |
-| separate | RandomForest | 1.012 | 0.007 | 1.000 | 1.035 | 1.000 | 1.010 | 1.025 | 1.000 | 10 |
-| separate | Ridge | 1.056 | 0.020 | 1.067 | 1.131 | 1.010 | 1.044 | 1.061 | 1.000 | 10 |
+| separate | ANN | 0.999 | 0.005 | 0.981 | 1.000 | 1.016 | 1.000 | 1.000 | 1.000 | 10 |
+| separate | Ensemble | 1.000 | 0.013 | 0.953 | 1.000 | 1.028 | 1.000 | 1.019 | 1.000 | 10 |
+| separate | HistGB | 1.000 | 0.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 10 |
+| separate | RandomForest | 1.010 | 0.006 | 1.000 | 1.000 | 1.030 | 1.000 | 1.019 | 1.000 | 10 |
+| separate | Ridge | 1.005 | 0.006 | 1.002 | 1.000 | 0.992 | 1.000 | 1.025 | 1.000 | 10 |
 | separate | StepLogit | 1.000 | 0.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 10 |
-| unified | ANN | 1.003 | 0.006 | 0.985 | 1.021 | 1.000 | 1.015 | 1.000 | 1.000 | 10 |
-| unified | Ensemble | 1.025 | 0.015 | 0.998 | 1.000 | 1.018 | 1.076 | 1.000 | 1.000 | 10 |
-| unified | HistGB | 1.013 | 0.008 | 1.015 | 1.000 | 0.994 | 1.039 | 1.000 | 1.000 | 10 |
-| unified | RandomForest | 1.000 | 0.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 10 |
-| unified | Ridge | 1.046 | 0.023 | 1.018 | 0.978 | 1.073 | 1.104 | 1.000 | 1.000 | 10 |
-| unified | StepLogit | 1.004 | 0.003 | 1.000 | 1.000 | 1.000 | 1.015 | 1.000 | 1.000 | 10 |
+| unified | ANN | 1.002 | 0.004 | 1.013 | 0.989 | 1.000 | 1.000 | 1.000 | 1.000 | 10 |
+| unified | Ensemble | 1.002 | 0.004 | 1.018 | 1.000 | 1.000 | 1.000 | 0.994 | 1.000 | 10 |
+| unified | HistGB | 1.019 | 0.011 | 1.051 | 1.000 | 1.000 | 1.000 | 1.037 | 1.022 | 10 |
+| unified | RandomForest | 0.996 | 0.004 | 1.000 | 1.000 | 1.000 | 1.000 | 0.981 | 1.000 | 10 |
+| unified | Ridge | 1.010 | 0.006 | 1.020 | 1.000 | 1.000 | 1.000 | 1.025 | 0.953 | 10 |
+| unified | StepLogit | 1.001 | 0.001 | 1.007 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 10 |
 
-**KBANK morning**: choice = `{"use": "HistGB", "approach": "unified", "dev_ratio": 0.9927411695034349, "se": 0.006756718471567955, "live_ratio": 1.028577179648058, "live_n": 10}`
+**KBANK morning**: choice = `{"use": "naive", "approach": "-", "best_tried": "HistGB (separate)", "best_dev_ratio": 1.0027203771028559, "best_se": 0.004056346515634377}`
 
 | approach | model | dev_ratio | se | fold1 | fold2 | fold3 | fold4 | fold5 | live_ratio | live_n |
 |---|---|---|---|---|---|---|---|---|---|---|
-| separate | ANN | 1.009 | 0.023 | 0.975 | 1.096 | 1.032 | 0.970 | 0.997 | 1.063 | 10 |
-| separate | Ensemble | 1.020 | 0.020 | 1.030 | 1.096 | 1.008 | 0.979 | 1.009 | 1.056 | 10 |
-| separate | HistGB | 1.031 | 0.016 | 1.061 | 1.058 | 0.980 | 1.005 | 1.053 | 1.110 | 10 |
-| separate | RandomForest | 1.026 | 0.019 | 1.044 | 1.095 | 1.022 | 0.991 | 0.999 | 1.097 | 10 |
-| separate | Ridge | 1.024 | 0.020 | 1.023 | 1.106 | 1.009 | 0.991 | 1.020 | 1.007 | 10 |
-| separate | StepLogit | 1.005 | 0.006 | 1.006 | 1.000 | 1.000 | 0.986 | 1.021 | 1.056 | 10 |
-| unified | ANN | 0.998 | 0.008 | 0.975 | 1.024 | 1.004 | 1.000 | 1.000 | 1.000 | 10 |
-| unified | Ensemble | 1.000 | 0.006 | 0.989 | 1.009 | 0.997 | 1.023 | 0.993 | 1.116 | 10 |
-| unified | HistGB | 0.993 | 0.007 | 1.001 | 0.994 | 1.012 | 0.977 | 0.977 | 1.029 | 10 |
-| unified | RandomForest | 1.002 | 0.007 | 1.007 | 1.028 | 0.995 | 0.991 | 0.997 | 1.083 | 10 |
-| unified | Ridge | 1.011 | 0.010 | 0.996 | 1.054 | 1.011 | 1.020 | 1.000 | 1.043 | 10 |
-| unified | StepLogit | 0.999 | 0.001 | 1.000 | 1.000 | 0.994 | 1.000 | 1.000 | 1.000 | 10 |
+| separate | ANN | 1.025 | 0.017 | 1.000 | 0.991 | 1.017 | 1.000 | 1.082 | 0.956 | 10 |
+| separate | Ensemble | 1.027 | 0.018 | 1.011 | 1.022 | 0.986 | 1.000 | 1.092 | 0.940 | 10 |
+| separate | HistGB | 1.003 | 0.004 | 1.018 | 1.000 | 0.994 | 1.000 | 1.000 | 0.993 | 10 |
+| separate | RandomForest | 1.004 | 0.004 | 0.991 | 1.000 | 1.018 | 1.000 | 1.005 | 0.993 | 10 |
+| separate | Ridge | 1.008 | 0.013 | 1.000 | 1.066 | 1.000 | 1.000 | 1.000 | 0.940 | 10 |
+| separate | StepLogit | 1.004 | 0.006 | 1.000 | 0.995 | 0.990 | 1.000 | 1.026 | 1.049 | 10 |
+| unified | ANN | 1.006 | 0.012 | 1.003 | 1.060 | 0.993 | 1.000 | 1.000 | 0.993 | 10 |
+| unified | Ensemble | 1.004 | 0.002 | 1.004 | 1.002 | 1.000 | 1.000 | 1.009 | 1.022 | 10 |
+| unified | HistGB | 1.012 | 0.011 | 1.002 | 1.040 | 0.984 | 1.000 | 1.040 | 1.000 | 10 |
+| unified | RandomForest | 1.015 | 0.007 | 1.011 | 1.036 | 1.004 | 1.000 | 1.027 | 1.000 | 10 |
+| unified | Ridge | 1.004 | 0.005 | 1.007 | 1.024 | 1.003 | 1.000 | 0.997 | 0.985 | 10 |
+| unified | StepLogit | 1.001 | 0.001 | 1.000 | 1.000 | 1.006 | 1.000 | 1.000 | 1.000 | 10 |
 
 ### Features picked in at least 3 of 5 folds
 
@@ -84,10 +98,9 @@ Windows: `{"ADVANC": {"morning": "60", "afternoon": "all"}, "KBANK": {"morning":
 | ADVANC | morning | d_last30_ret | detail | 3 |
 | ADVANC | morning | rel_sec_1d | research | 3 |
 | ADVANC | morning | thb_ovn | extra | 3 |
-| KBANK | afternoon | last30_ret | detail | 4 |
-| KBANK | afternoon | rel_sec_morn | research | 3 |
-| KBANK | morning | hsi_ovn | extra | 4 |
-| KBANK | morning | rel_sec_1d | research | 3 |
+| KBANK | morning | hsi_ovn | extra | 3 |
+| KBANK | morning | pre_close_ret | detail | 3 |
+| KBANK | morning | ret_20d | base | 3 |
 
 ## Walk-forward v2 (feature selection + tuning per fold)
 
@@ -309,7 +322,7 @@ Windows: `{"ADVANC": {"morning": "40", "afternoon": "80"}, "KBANK": {"morning": 
 | KBANK | morning | hsi_ovn | extra | 3 |
 | KBANK | morning | pre_close_ret | detail | 3 |
 
-## Ridge: how often it moves and in which direction (v3)
+## Ridge: how often it moves and in which direction (v3 (KBANK: v3-div))
 
 days_moved = days the price sent differs from naive; right/wrong_direction = share of those days with the same/opposite sign as the real move (the rest: the real price did not move). ratio_to/after_2026-04-29: dev days before/after the end of the old train period.
 
@@ -323,14 +336,14 @@ days_moved = days the price sent differs from naive; right/wrong_direction = sha
 | ADVANC morning | separate | Ridge | live | 10 | 7 | 0.714 | 0.143 | 0.947 | nan | nan |
 | ADVANC morning | unified | Ridge | dev | 184 | 85 | 0.529 | 0.341 | 1.003 | 1.000 | 1.008 |
 | ADVANC morning | unified | Ridge | live | 10 | 4 | 0.500 | 0.250 | 0.991 | nan | nan |
-| KBANK afternoon | separate | Ridge | dev | 184 | 51 | 0.412 | 0.333 | 1.056 | 1.090 | 1.041 |
+| KBANK afternoon | separate | Ridge | dev | 184 | 25 | 0.560 | 0.360 | 1.005 | 1.001 | 1.006 |
 | KBANK afternoon | separate | Ridge | live | 10 | 0 | nan | nan | 1.000 | nan | nan |
-| KBANK afternoon | unified | Ridge | dev | 184 | 46 | 0.435 | 0.348 | 1.046 | 1.011 | 1.060 |
-| KBANK afternoon | unified | Ridge | live | 10 | 0 | nan | nan | 1.000 | nan | nan |
-| KBANK morning | separate | Ridge | dev | 184 | 108 | 0.472 | 0.407 | 1.024 | 1.046 | 1.013 |
-| KBANK morning | separate | Ridge | live | 10 | 1 | 0.000 | 0.000 | 1.007 | nan | nan |
-| KBANK morning | unified | Ridge | dev | 184 | 64 | 0.469 | 0.422 | 1.011 | 1.012 | 1.011 |
-| KBANK morning | unified | Ridge | live | 10 | 6 | 0.333 | 0.500 | 1.043 | nan | nan |
+| KBANK afternoon | unified | Ridge | dev | 184 | 14 | 0.357 | 0.357 | 1.010 | 1.014 | 1.008 |
+| KBANK afternoon | unified | Ridge | live | 10 | 4 | 0.500 | 0.250 | 0.953 | nan | nan |
+| KBANK morning | separate | Ridge | dev | 184 | 29 | 0.552 | 0.414 | 1.008 | 1.012 | 1.006 |
+| KBANK morning | separate | Ridge | live | 10 | 4 | 0.750 | 0.000 | 0.940 | nan | nan |
+| KBANK morning | unified | Ridge | dev | 184 | 53 | 0.547 | 0.358 | 1.004 | 1.005 | 1.004 |
+| KBANK morning | unified | Ridge | live | 10 | 4 | 0.500 | 0.250 | 0.985 | nan | nan |
 
 ### Real moves (dev days)
 
@@ -339,7 +352,7 @@ days_moved = days the price sent differs from naive; right/wrong_direction = sha
 | ADVANC afternoon | 184 | 0.158 | 1.783 |
 | ADVANC morning | 184 | 0.120 | 3.183 |
 | KBANK afternoon | 184 | 0.261 | 1.011 |
-| KBANK morning | 184 | 0.103 | 2.043 |
+| KBANK morning | 184 | 0.103 | 2.038 |
 
 ## Ridge: how often it moves and in which direction (v2)
 
@@ -423,7 +436,7 @@ days_moved = days the price sent differs from naive; right/wrong_direction = sha
 | KBANK | morning | RandomForest | 0.825 | 0.985 | 0.986 | 13.800 | 0.750 |
 | KBANK | morning | Ridge | 0.783 | 1.638 | 1.051 | 13.800 | 0.250 |
 
-## Window study v2
+## Window study v2 (KBANK: v2-div)
 
 **ADVANC morning** (ratio = RMSE / naive RMSE, pooled over 5 folds; picked: 60) ![](window/v2/ADVANC_morning.png)
 
@@ -447,27 +460,27 @@ days_moved = days the price sent differs from naive; right/wrong_direction = sha
 | Ridge | 1.048 | 1.014 | 1.016 | 1.014 | 0.985 | 0.982 |
 | StepLogit | 1.024 | 1.000 | 1.009 | 0.997 | 1.007 | 1.000 |
 
-**KBANK morning** (ratio = RMSE / naive RMSE, pooled over 5 folds; picked: 60) ![](window/v2/KBANK_morning.png)
+**KBANK morning** (ratio = RMSE / naive RMSE, pooled over 5 folds; picked: 20) ![](window/v2-div/KBANK_morning.png)
 
 | model | 20 | 40 | 60 | 80 | 125 | all |
 |---|---|---|---|---|---|---|
-| ANN | 1.000 | 1.035 | 1.000 | 1.007 | 1.000 | 1.002 |
-| Ensemble | 1.001 | 1.022 | 0.997 | 0.993 | 1.007 | 0.999 |
-| HistGB | 1.008 | 1.010 | 1.002 | 0.995 | 0.999 | 0.994 |
-| RandomForest | 0.998 | 1.011 | 1.003 | 0.998 | 1.009 | 1.009 |
-| Ridge | 1.005 | 1.007 | 0.986 | 0.995 | 1.007 | 0.992 |
-| StepLogit | 1.009 | 1.003 | 1.002 | 0.990 | 1.000 | 0.998 |
+| ANN | 0.990 | 1.003 | 1.001 | 1.000 | 1.000 | 1.000 |
+| Ensemble | 1.009 | 1.018 | 1.007 | 0.993 | 1.006 | 1.007 |
+| HistGB | 1.041 | 1.023 | 1.017 | 1.008 | 1.018 | 1.020 |
+| RandomForest | 1.004 | 0.994 | 0.998 | 1.002 | 1.011 | 1.005 |
+| Ridge | 1.022 | 1.017 | 0.999 | 1.003 | 1.000 | 1.001 |
+| StepLogit | 1.018 | 0.990 | 0.997 | 0.993 | 0.990 | 0.995 |
 
-**KBANK afternoon** (ratio = RMSE / naive RMSE, pooled over 5 folds; picked: 80) ![](window/v2/KBANK_afternoon.png)
+**KBANK afternoon** (ratio = RMSE / naive RMSE, pooled over 5 folds; picked: 60) ![](window/v2-div/KBANK_afternoon.png)
 
 | model | 20 | 40 | 60 | 80 | 125 | all |
 |---|---|---|---|---|---|---|
 | ANN | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 |
-| Ensemble | 1.000 | 1.006 | 1.000 | 1.010 | 1.000 | 1.004 |
-| HistGB | 1.000 | 1.001 | 1.009 | 0.999 | 1.000 | 1.000 |
-| RandomForest | 1.000 | 1.007 | 1.008 | 1.002 | 1.009 | 1.000 |
-| Ridge | 1.004 | 1.004 | 1.000 | 1.000 | 1.000 | 1.008 |
-| StepLogit | 1.003 | 1.003 | 1.014 | 1.006 | 1.006 | 0.982 |
+| Ensemble | 1.000 | 1.006 | 1.006 | 1.005 | 1.012 | 0.993 |
+| HistGB | 1.000 | 1.005 | 0.990 | 0.998 | 1.001 | 1.003 |
+| RandomForest | 1.000 | 1.011 | 1.008 | 1.006 | 1.007 | 1.005 |
+| Ridge | 1.004 | 1.007 | 1.000 | 1.023 | 1.007 | 1.008 |
+| StepLogit | 1.000 | 1.030 | 1.017 | 1.020 | 1.018 | 1.007 |
 
 ## Window study v1
 

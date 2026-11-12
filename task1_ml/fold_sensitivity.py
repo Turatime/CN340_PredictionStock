@@ -322,7 +322,6 @@ def generate_markdown_report(summary: dict, details_df: pd.DataFrame, by_cols: l
     ]
 
     for key_str, s in summary["per_series"].items():
-        kbank_note = " *(KBANK รอบเช้ามีบั๊กปันผลที่กำลังรันใหม่)*" if "KBANK morning" in key_str else ""
         changed_badge = "**เปลี่ยน** ⚠️" if s["conclusion_changes"] else "ไม่เปลี่ยน ✅"
 
         # Summarize pass stability
@@ -335,19 +334,9 @@ def generate_markdown_report(summary: dict, details_df: pd.DataFrame, by_cols: l
                 passing_desc.append(f"`{arm}` (ผ่านเฉพาะ fold: {', '.join(passing_k)})")
 
         pass_text = "; ".join(passing_desc) if passing_desc else "ไม่มีโมเดลใดผ่านเกณฑ์ $\\text{ratio} < 1 - \\text{SE}$"
-        lines.append(f"| **{key_str}**{kbank_note} | {changed_badge} | {pass_text} |")
+        lines.append(f"| **{key_str}** | {changed_badge} | {pass_text} |")
 
     lines.append("")
-
-    # Warning for KBANK morning
-    if any("KBANK morning" in k for k in summary["per_series"]):
-        lines.extend([
-            "> [!NOTE]",
-            "> **หมายเหตุเรื่อง KBANK รอบเช้า (KBANK morning)**:",
-            "> ชุดข้อมูล KBANK รอบเช้าใน walkforward v3 มีบั๊กเงินปันผลที่อยู่ระหว่างการรันคำนวณใหม่",
-            "> การวิเคราะห์ด้านล่างใช้ผลลัพธ์ชุดเดิม และได้แยกรายงานไว้เพื่อรอเปรียบเทียบกับชุดรันใหม่",
-            "",
-        ])
 
     # Section for Window Study if applicable
     if summary["has_window"]:

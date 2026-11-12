@@ -1,0 +1,32 @@
+KBANK afternoon window 20 done
+KBANK morning window 20 done
+KBANK morning window 40 done
+KBANK afternoon window 40 done
+KBANK morning window 60 done
+KBANK afternoon window 60 done
+KBANK morning window 80 done
+KBANK afternoon window 80 done
+KBANK morning window 125 done
+KBANK afternoon window 125 done
+KBANK morning window all done
+KBANK afternoon window all done
+{
+  "KBANK": {
+    "morning": {
+      "window": "20",
+      "model": "ANN",
+      "ratio": 0.9900205035955281,
+      "se": 0.005592542954008605,
+      "window_1se": "20",
+      "ratio_1se": 0.9900205035955281
+    },
+    "afternoon": {
+      "window": "60",
+      "model": "HistGB",
+      "ratio": 0.9896333214646011,
+      "se": 0.005180847501170653,
+      "window_1se": "60",
+      "ratio_1se": 0.9896333214646011
+    }
+  }
+}

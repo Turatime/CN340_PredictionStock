@@ -1,0 +1,33 @@
+{
+  "windows": {
+    "KBANK": {
+      "morning": "20",
+      "afternoon": "60"
+    }
+  },
+  "settings": {
+    "max_feats": 5,
+    "corr_max": 0.8,
+    "grid": "strong",
+    "windows_from": "v2-div"
+  },
+  "choice": {
+    "KBANK": {
+      "afternoon": {
+        "use": "RandomForest",
+        "approach": "unified",
+        "dev_ratio": 0.9957234301551241,
+        "se": 0.003834221490526435,
+        "live_ratio": 1.0,
+        "live_n": 10
+      },
+      "morning": {
+        "use": "naive",
+        "approach": "-",
+        "best_tried": "HistGB (separate)",
+        "best_dev_ratio": 1.0027203771028559,
+        "best_se": 0.004056346515634377
+      }
+    }
+  }
+}

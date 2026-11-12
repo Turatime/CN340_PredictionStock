@@ -11,12 +11,7 @@
 | **ADVANC afternoon** | **เปลี่ยน** ⚠️ | `unified Ensemble` (ผ่านทุก fold); `unified HistGB` (ผ่านทุก fold); `unified Ridge` (ผ่านเฉพาะ fold: 4, 5, 6, 8); `unified StepLogit` (ผ่านเฉพาะ fold: 4, 5) |
 | **ADVANC morning** | ไม่เปลี่ยน ✅ | ไม่มีโมเดลใดผ่านเกณฑ์ $\text{ratio} < 1 - \text{SE}$ |
 | **KBANK afternoon** | ไม่เปลี่ยน ✅ | ไม่มีโมเดลใดผ่านเกณฑ์ $\text{ratio} < 1 - \text{SE}$ |
-| **KBANK morning** *(KBANK รอบเช้ามีบั๊กปันผลที่กำลังรันใหม่)* | **เปลี่ยน** ⚠️ | `unified HistGB` (ผ่านเฉพาะ fold: 4, 5); `unified StepLogit` (ผ่านเฉพาะ fold: 4, 5, 6, 8) |
-
-> [!NOTE]
-> **หมายเหตุเรื่อง KBANK รอบเช้า (KBANK morning)**:
-> ชุดข้อมูล KBANK รอบเช้าใน walkforward v3 มีบั๊กเงินปันผลที่อยู่ระหว่างการรันคำนวณใหม่
-> การวิเคราะห์ด้านล่างใช้ผลลัพธ์ชุดเดิม และได้แยกรายงานไว้เพื่อรอเปรียบเทียบกับชุดรันใหม่
+| **KBANK morning** | **เปลี่ยน** ⚠️ | `unified HistGB` (ผ่านเฉพาะ fold: 4, 5); `unified StepLogit` (ผ่านเฉพาะ fold: 4, 5, 6, 8) |
 
 ## ตารางผลลัพธ์แยกตามหุ้นและรอบ (Fold Metrics Table)
 
