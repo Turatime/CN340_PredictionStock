@@ -1,0 +1,13 @@
+PREDECLARED BEFORE RUNNING  -  2026-11-10 12:55 +07
+Question: how many past days should the model train on (training window)?
+Grid (fixed now): N in {15, 20, 25, 35, 50, 70, expanding}. N = use only the last N sessions before each test session
+  (if fewer than N exist, use all of them). expanding = all past sessions (current method).
+Features: the current 5 features per session, unchanged. Models: logreg and ann (settings as run_wfv.py).
+Protocol: walk-forward, first test session = index 35 (as run_wfv.py), refit before every session, same test days for every N.
+Folds for reporting: consecutive blocks of 5 test days.
+Selection period (DEV): test days up to 2026-10-28.  Confirmation (HOLDOUT): 2026-10-29 .. 2026-11-06.
+Metric: accuracy minus accuracy of "always not up" on the same days, pooled over 4 slots x 2 models.
+Decision rule: best DEV N only counts as better than expanding if (a) its DEV difference vs expanding is larger than the 95% bootstrap
+  interval (resampling days) and (b) HOLDOUT is also higher. Otherwise keep expanding.
+"Which fold is best" is reported for description only; it is a time period, not a setting we can choose.
+Number of configurations tried: 7 windows x 4 slots x 2 models.
