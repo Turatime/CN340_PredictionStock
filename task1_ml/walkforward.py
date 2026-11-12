@@ -47,7 +47,9 @@ def group_of(feature: str, round_name: str) -> str:
     return "?"
 
 
-def run_period(ticker: str, pid, pdays: list, step: int, windows: dict) -> tuple:
+def run_period(ticker: str, pid, pdays: list, step: int, windows: dict, max_feats: int = 15,
+               corr_max: float | None = None, grid: str = "v2") -> tuple:
+    g = C.GRIDS[grid]
     frames = {r: C.load_frame(ticker, r) for r in C.ROUNDS}
     start = pd.Timestamp(pdays[0])
     preds, sel, prm_log = [], {}, []
@@ -63,16 +65,16 @@ def run_period(ticker: str, pid, pdays: list, step: int, windows: dict) -> tuple
     for r in C.ROUNDS:
         w = C.parse_window(windows[ticker][r])
         hist = C.recent(frames[r], start)
-        feats = C.select_features(hist, C.candidates(r), w)
+        feats = C.select_features(hist, C.candidates(r), w, max_feats=max_feats, corr_max=corr_max)
         sel[r] = feats
-        prm = C.add_lambdas(hist, feats, {m: C.tune(hist, feats, m, w) for m in C.PRIMARY + ["StepLogit"]}, w)
+        prm = C.add_lambdas(hist, feats, {m: C.tune(hist, feats, m, w, g) for m in C.PRIMARY + ["StepLogit"]}, w)
         keep(frames[r], C.walk_forward(frames[r], feats, pdays, C.ARMS, w, prm, step), f"separate:{r}", prm)
 
     ws = [C.parse_window(windows[ticker][r]) for r in C.ROUNDS]
     wu = None if None in ws else max(ws)
     st, cols = C.stack(frames["morning"], frames["afternoon"], sel["morning"], sel["afternoon"])
     hist = C.recent(st, start)
-    prm = C.add_lambdas(hist, cols, {m: C.tune(hist, cols, m, wu) for m in C.PRIMARY + ["StepLogit"]}, wu)
+    prm = C.add_lambdas(hist, cols, {m: C.tune(hist, cols, m, wu, g) for m in C.PRIMARY + ["StepLogit"]}, wu)
     keep(st, C.walk_forward(st, cols, pdays, C.ARMS, wu, prm, step), "unified", prm)
     print(f"{ticker} period {pid} done: {sel}", flush=True)
     return pd.concat(preds, ignore_index=True), {"ticker": ticker, "period": str(pid), **sel}, prm_log
@@ -150,11 +152,15 @@ def plot_summary(summary: pd.DataFrame, path):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--tag", default="v2")
+    ap.add_argument("--windows-tag", default=None, help="read windows from results/window/<this> (default: --tag)")
+    ap.add_argument("--max-feats", type=int, default=15)
+    ap.add_argument("--corr-max", type=float, default=None)
+    ap.add_argument("--grid", choices=list(C.GRIDS), default="v2")
     ap.add_argument("--tickers", nargs="+", default=list(C.TICKERS))
     ap.add_argument("--jobs", type=int, default=6)
     a = ap.parse_args()
     windows = {t: {r: v["window"] for r, v in d.items()}
-               for t, d in json.loads((C.RESULTS / "window" / a.tag / "chosen.json").read_text()).items()}
+               for t, d in json.loads((C.RESULTS / "window" / (a.windows_tag or a.tag) / "chosen.json").read_text()).items()}
     OUT = C.RESULTS / "walkforward" / a.tag
     OUT.mkdir(parents=True, exist_ok=True)
     frames = {(t, r): C.load_frame(t, r) for t in C.TICKERS for r in C.ROUNDS}
@@ -163,7 +169,8 @@ def main():
     live = sorted(set.intersection(*[set(f.loc[f["date"] > C.END_DEV, "date"]) for f in frames.values()]))
     periods = [(i, f, C.STEP) for i, f in enumerate(folds, 1)] + ([("live", live, 1)] if live else [])
     with ProcessPoolExecutor(a.jobs) as ex:
-        futs = [ex.submit(run_period, t, pid, pdays, step, windows) for t in a.tickers for pid, pdays, step in periods]
+        futs = [ex.submit(run_period, t, pid, pdays, step, windows, a.max_feats, a.corr_max, a.grid)
+                for t in a.tickers for pid, pdays, step in periods]
         res = [f.result() for f in futs]
     pred = pd.concat([x[0] for x in res], ignore_index=True)
     selections = [x[1] for x in res]
@@ -179,7 +186,9 @@ def main():
     (OUT / "selections.json").write_text(json.dumps(selections, indent=2, default=str))
     (OUT / "params.json").write_text(json.dumps(params, indent=2, default=str))
     choice = choose(summary)
-    (OUT / "choice.json").write_text(json.dumps({"windows": windows, "choice": choice}, indent=2, default=str))
+    settings = {"max_feats": a.max_feats, "corr_max": a.corr_max, "grid": a.grid, "windows_from": a.windows_tag or a.tag}
+    (OUT / "choice.json").write_text(json.dumps({"windows": windows, "settings": settings, "choice": choice},
+                                                indent=2, default=str))
     plot_summary(summary, OUT / "summary.png")
     print(json.dumps(choice, indent=2, default=str))
 

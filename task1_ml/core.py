@@ -51,13 +51,22 @@ ID = ["date", "round", "close", "y_price", "y_ret_bps"]
 PRIMARY = ["Ridge", "RandomForest", "HistGB", "ANN"]
 ARMS = PRIMARY + ["Ensemble", "StepLogit"]          # StepLogit: reference (the old way)
 DEFAULTS = {"Ridge": {"alpha": 100.0}, "RandomForest": {"max_depth": 3, "min_samples_leaf": 10},
-            "HistGB": {"max_depth": 2, "learning_rate": 0.03}, "ANN": {"hidden": 16, "alpha": 1.0},
+            "HistGB": {"max_depth": 2, "learning_rate": 0.03, "min_samples_leaf": 10}, "ANN": {"hidden": 16, "alpha": 1.0},
             "StepLogit": {"C": 0.05}}
 GRID = {"Ridge": [{"alpha": a} for a in (1.0, 10.0, 100.0, 1000.0, 10000.0)],
         "RandomForest": [{"max_depth": d, "min_samples_leaf": l} for d in (2, 3, 5) for l in (5, 20)],
         "HistGB": [{"max_depth": d, "learning_rate": r} for d in (2, 3) for r in (0.03, 0.1)],
         "ANN": [{"hidden": h, "alpha": a} for h in (8, 32) for a in (0.1, 1.0, 10.0)],
         "StepLogit": [{"C": c} for c in (0.01, 0.05, 0.2)]}
+# v3 (against overfitting, results/walkforward/v2/overfit_summary.csv): more regularized choices
+# for the models that fit train far better than test
+GRID_STRONG = {"Ridge": GRID["Ridge"],
+               "RandomForest": [{"max_depth": d, "min_samples_leaf": l} for d in (2, 3, 5) for l in (10, 20, 40)],
+               "HistGB": [{"max_depth": d, "learning_rate": r, "min_samples_leaf": 30}
+                          for d in (1, 2, 3) for r in (0.03, 0.1)],
+               "ANN": [{"hidden": h, "alpha": a} for h in (4, 8, 32) for a in (1.0, 10.0, 100.0)],
+               "StepLogit": GRID["StepLogit"]}
+GRIDS = {"v2": GRID, "strong": GRID_STRONG}
 SHARED_BASE = HIST + RESEARCH_HIST + ["dow"]  # same meaning in both rounds (afternoon name: h_<x>)
 
 
@@ -139,7 +148,8 @@ def make_model(name: str, params: dict | None = None):
                                      max_features="sqrt", random_state=0, n_jobs=1)
     if name == "HistGB":
         return HistGradientBoostingRegressor(max_iter=150, learning_rate=p["learning_rate"], max_depth=p["max_depth"],
-                                             min_samples_leaf=10, l2_regularization=1.0, early_stopping=False,
+                                             min_samples_leaf=p["min_samples_leaf"], l2_regularization=1.0,
+                                             early_stopping=False,
                                              random_state=0)
     if name == "ANN":
         return ANNRegressor(p["hidden"], p["alpha"])
@@ -284,10 +294,27 @@ def recent(frame: pd.DataFrame, before, span: int = SPAN) -> pd.DataFrame:
     return frame[frame["date"].isin(d)].reset_index(drop=True)
 
 
+def decorrelate(frame: pd.DataFrame, cands: list, corr_max: float | None) -> list:
+    """Drop near-duplicate candidates: go through them from the most to the least correlated
+    with the target (|corr| on these rows) and keep one only if its |corr| with every kept
+    candidate is <= corr_max. None keeps all."""
+    if corr_max is None or len(cands) < 2:
+        return list(cands)
+    rel = frame[cands].corrwith(frame["y_ret_bps"]).abs().fillna(0.0)
+    cm = frame[cands].corr().abs().fillna(0.0)
+    kept: list = []
+    for c in sorted(cands, key=lambda c: (-rel[c], cands.index(c))):
+        if all(cm.loc[c, k] <= corr_max for k in kept):
+            kept.append(c)
+    return [c for c in cands if c in kept]
+
+
 def select_features(frame: pd.DataFrame, cands: list, window: int | None, max_feats: int = 15,
-                    model: str = "Ridge") -> list:
-    """Forward selection then backward elimination on inner-CV RMSE (Ridge, default alpha)."""
+                    model: str = "Ridge", corr_max: float | None = None) -> list:
+    """Forward selection then backward elimination on inner-CV RMSE (Ridge, default alpha).
+    v3: corr_max drops near-duplicate candidates first, max_feats caps the size."""
     cands = [c for c in cands if frame[c].std() > 0]
+    cands = decorrelate(frame, cands, corr_max)
     best = cv_rmse(frame, [], model, None, window)
     chosen: list = []
     while len(chosen) < max_feats:
@@ -309,12 +336,13 @@ def select_features(frame: pd.DataFrame, cands: list, window: int | None, max_fe
     return chosen
 
 
-def tune(frame: pd.DataFrame, feats: list, model: str, window: int | None) -> dict:
+def tune(frame: pd.DataFrame, feats: list, model: str, window: int | None, grid: dict | None = None) -> dict:
     """Grid value with the lowest inner-CV RMSE."""
+    grid = GRID if grid is None else grid
     if not feats:
         return dict(DEFAULTS[model])
-    res = [(cv_rmse(frame, feats, model, g, window), i) for i, g in enumerate(GRID[model])]
-    return dict(GRID[model][min(res)[1]])
+    res = [(cv_rmse(frame, feats, model, g, window), i) for i, g in enumerate(grid[model])]
+    return dict(grid[model][min(res)[1]])
 
 
 # ---------------------------------------------------------------- shrinkage toward naive (lambda)

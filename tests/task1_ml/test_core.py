@@ -132,3 +132,20 @@ def test_walk_forward_applies_lambda():
     days = list(f["date"].iloc[150:160])
     zero = C.walk_forward(f, ["f1"], days, ["Ridge"], 60, {"Ridge": {"lam": 0.0}})["Ridge"]
     assert np.array_equal(zero, f["close"].iloc[150:160].values)
+
+
+def test_decorrelate_keeps_one_of_a_duplicate_pair():
+    f = synth()
+    f["f1_copy"] = f["f1"] * 2 + 0.001
+    kept = C.decorrelate(f, ["f1", "f1_copy", "f2"], 0.8)
+    assert "f2" in kept and len([c for c in kept if c.startswith("f1")]) == 1
+    assert C.decorrelate(f, ["f1", "f1_copy", "f2"], None) == ["f1", "f1_copy", "f2"]
+
+
+def test_select_features_respects_cap():
+    f = synth()
+    rng = np.random.default_rng(3)
+    for i in range(10):
+        f[f"g{i}"] = f["y_ret_bps"] * rng.uniform(0.1, 1) + rng.normal(scale=60, size=len(f))  # all informative
+    feats = C.select_features(f, [f"g{i}" for i in range(10)], None, max_feats=3)
+    assert 1 <= len(feats) <= 3
