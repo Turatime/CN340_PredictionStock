@@ -1,0 +1,13 @@
+PREDECLARED BEFORE RUNNING  -  2026-11-10 12:44 +07
+Question: does adding k days of look-back history to the features improve walk-forward accuracy?
+Grid (fixed now, nothing added after seeing results): k in {0,1,2,3,5,10,20}   (k=0 = current 5 features, unchanged)
+Extra features for k>0 (both sessions, known before the deadline):
+  ret_k = close(yesterday, afternoon) / open(morning of day t-k) - 1
+  rng_k = mean over the previous k days of (day high - day low) / day close
+Models: logreg and ann (same settings as run_wfv.py). CNN not included in this sweep.
+Protocol: expanding walk-forward, MIN_TRAIN=35, refit before every session, same test days for every k.
+Selection period (DEV): test days up to 2026-10-28.   Confirmation period (HOLDOUT): 2026-10-29 .. 2026-11-06.
+Metric: accuracy minus accuracy of "always not up" on the same days, pooled over 4 slots x 2 models.
+Decision rule: pick the k with the best DEV metric. It only counts as better than k=0 if the HOLDOUT metric is also
+  higher than k=0 AND the DEV difference is larger than its 95% bootstrap interval. Otherwise keep k=0.
+Number of configurations tried: 7 values of k x 4 slots x 2 models.
