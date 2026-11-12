@@ -1,0 +1,13 @@
+period,model,n,acc,F1_up,MCC,MCC_lo,MCC_hi,predicted_up_pct
+DEV,picture-CNN,166,50.0,36.6,-0.033,-0.176,0.116,45
+DEV,Logistic k=0,166,56.0,42.5,0.078,-0.066,0.229,43
+DEV,always not up,166,66.3,0.0,0.0,0.0,0.0,0
+DEV,always up,166,33.7,50.5,0.0,0.0,0.0,100
+HOLDOUT,picture-CNN,28,50.0,22.2,-0.141,-0.43,0.189,29
+HOLDOUT,Logistic k=0,28,50.0,36.4,-0.043,-0.433,0.345,43
+HOLDOUT,always not up,28,64.3,0.0,0.0,0.0,0.0,0
+HOLDOUT,always up,28,35.7,52.6,0.0,0.0,0.0,100
+ALL,picture-CNN,194,50.0,34.9,-0.049,-0.179,0.083,43
+ALL,Logistic k=0,194,55.2,41.6,0.061,-0.085,0.193,43
+ALL,always not up,194,66.0,0.0,0.0,0.0,0.0,0
+ALL,always up,194,34.0,50.8,0.0,0.0,0.0,100

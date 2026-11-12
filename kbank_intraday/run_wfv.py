@@ -81,6 +81,27 @@ def fit_predict_ann(Xtr, ytr, Xte):
     return np.mean(ps, axis=0)
 
 
+def shared_features(summary, dates, sess):
+    """OPTIONAL ANN input (--ann-features shared): the same 4 features for both sessions, from the daily summary.
+    afternoon: today's morning (ret, range, volume/mean of previous 5 mornings) + yesterday's afternoon return.
+    morning:   yesterday's afternoon (ret, range, volume/mean of the 5 afternoons before) + yesterday's morning return.
+    Rows with fewer than 7 earlier days are NaN and are dropped from training only."""
+    s_ = summary
+    mr = (s_.m_close / s_.m_open - 1).to_numpy(); ar = (s_.a_close / s_.a_open - 1).to_numpy()
+    mg = ((s_.m_high - s_.m_low) / s_.m_open).to_numpy(); ag = ((s_.a_high - s_.a_low) / s_.a_open).to_numpy()
+    mv, av = s_.m_vol.to_numpy(float), s_.a_vol.to_numpy(float)
+    out = np.full((len(dates), 4), np.nan)
+    for r, dt in enumerate(dates):
+        i = s_.index.get_loc(dt)
+        if i < 7:
+            continue
+        if sess == "afternoon":
+            out[r] = [mr[i], mg[i], mv[i] / mv[i - 5:i].mean(), ar[i - 1]]
+        else:
+            out[r] = [ar[i - 1], ag[i - 1], av[i - 1] / av[i - 6:i - 1].mean(), mr[i - 1]]
+    return out
+
+
 class Cnn1d(nn.Module):
     def __init__(self, c_in=3):
         super().__init__()
@@ -143,7 +164,7 @@ def fold_stats(correct, slices):
 
 
 # ---------------------------------------------------------------- walk-forward
-def run_session(d, window, window_days, block):
+def run_session(d, window, window_days, block, Xann=None):
     X, S, y, dates = d["X"], d["seq"], d["y"], d["dates"]
     n = len(y)
     names = ["always_not_up", "always_up", "prev_label", "logreg", "ann", "cnn"]
@@ -165,9 +186,12 @@ def run_session(d, window, window_days, block):
         q = y[tr].mean()
         exp_freq[te] = np.where(y[te] == 1, q, 1 - q)
         for k, f, A, B in [("logreg", fit_predict_logreg, X[tr], X[te]),
-                           ("ann", fit_predict_ann, X[tr], X[te]),
+                           ("ann", fit_predict_ann, X[tr] if Xann is None else Xann[tr], X[te] if Xann is None else Xann[te]),
                            ("cnn", fit_predict_cnn, S[tr], S[te])]:
-            p = f(A, y[tr], B)
+            ytr_ = y[tr]
+            if k == "ann" and Xann is not None:                       # drop rows without enough history (training only)
+                ok = np.isfinite(A).all(axis=1); A, ytr_ = A[ok], ytr_[ok]
+            p = f(A, ytr_, B)
             probs[k][te] = p
             preds[k][te] = (p > 0.5).astype(int)
         folds.append(dict(fold=len(folds) + 1, n_train=int(len(tr)), n_test=int(len(te)),
@@ -202,10 +226,15 @@ if __name__ == "__main__":
     ap.add_argument("--window", choices=["expanding", "rolling"], default="expanding")
     ap.add_argument("--window-days", type=int, default=35, help="training length for --window rolling")
     ap.add_argument("--block", type=int, default=5, help="test days per fold = days between refits")
+    ap.add_argument("--ann-features", choices=["team", "shared"], default="team",
+                    help="team = the 5 original features (default, reproduces the published numbers); "
+                         "shared = EXPERIMENTAL 4 features common to both sessions (see experiments/)")
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
 
     tag = f"{'expanding' if a.window == 'expanding' else 'rolling' + str(a.window_days)}_block{a.block}"
+    if a.ann_features == "shared":
+        tag += "_annshared"                                           # separate results folder, never overwrites run 1
     out_dir = Path(a.out) if a.out else HERE / "results" / tag
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -216,11 +245,12 @@ if __name__ == "__main__":
     for sess in ["afternoon", "morning"]:
         d = data[sess]
         print(f"== {a.ticker} {sess} [{tag}]: samples={len(d['y'])}, up={d['y'].sum()} ({d['y'].mean():.0%}), features={d['feature_names']}")
-        res, table, folds = run_session(d, a.window, a.window_days, a.block)
+        Xann = shared_features(data["summary"], d["dates"], sess) if a.ann_features == "shared" else None
+        res, table, folds = run_session(d, a.window, a.window_days, a.block, Xann)
         results[sess] = res
         all_folds[sess] = folds
         table.to_csv(out_dir / f"{a.ticker}_{sess}_predictions.csv", index=False)
-    results["_config"] = dict(ticker=a.ticker, window=a.window, window_days=a.window_days if a.window == "rolling" else None,
+    results["_config"] = dict(ticker=a.ticker, window=a.window, window_days=a.window_days if a.window == "rolling" else None, ann_features=a.ann_features,
                               block=a.block, min_train=MIN_TRAIN, seeds=SEEDS, data_file=path.name, data_vs_run1=manifest_status)
     results["_folds"] = all_folds
     json.dump(results, open(out_dir / f"{a.ticker}_results.json", "w"), indent=2, default=float)

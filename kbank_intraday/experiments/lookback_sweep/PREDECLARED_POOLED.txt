@@ -1,0 +1,20 @@
+PREDECLARED BEFORE RUNNING  -  2026-11-11 10:19 +07
+Question: does ONE model for both sessions (with a morning/afternoon flag) beat separate models, and how many training days are best?
+Shared features (same 4 for both sessions, all known before the deadline), per stock:
+  ret_prev  = return of the session just before the target   (afternoon target: today's morning; morning target: yesterday's afternoon)
+  rng_prev  = (high-low)/open of that session
+  vol_prev  = volume of that session / mean volume of the same session type over the 5 days before it
+  ret_prev2 = return of the session before that              (afternoon target: yesterday's afternoon; morning target: yesterday's morning)
+Variants:
+  sep   = separate model per session, shared features (fair reference for pooling)
+  pool  = one model per stock, shared features + flag (1 = afternoon)
+  poolx = pool + flag x each feature (interactions)
+Training window N in days, grid fixed now: {20, 35, 50, expanding}. Pooled model uses both sessions of each day in the window.
+Models: logreg and ann (settings as run_wfv.py). CNN not included.
+Protocol: walk-forward, test sessions are exactly the same as in the earlier runs (first test = sample index 35 of each slot),
+  refit before every test session using only days strictly before the test day.
+DEV: test days up to 2026-10-28. HOLDOUT: 2026-10-29 .. 2026-11-06.  Metric: accuracy minus "always not up", pooled over 4 slots x 2 models.
+Decision rule: pooled (pool or poolx) is better than sep only if its DEV difference vs sep with the SAME window is larger than the
+  95% bootstrap interval (resampling days) AND HOLDOUT is also higher. Otherwise keep separate models.
+  Best window: same rule against expanding.
+Number of configurations tried: 3 variants x 4 windows x 4 slots x 2 models.
