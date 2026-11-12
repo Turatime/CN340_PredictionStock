@@ -158,6 +158,7 @@ def main():
     ap.add_argument("--grid", choices=list(C.GRIDS), default="v2")
     ap.add_argument("--tickers", nargs="+", default=list(C.TICKERS))
     ap.add_argument("--jobs", type=int, default=6)
+    ap.add_argument("--step", type=int, default=C.STEP, help=f"days between refits for folds 1-5 (default: {C.STEP})")
     a = ap.parse_args()
     windows = {t: {r: v["window"] for r, v in d.items()}
                for t, d in json.loads((C.RESULTS / "window" / (a.windows_tag or a.tag) / "chosen.json").read_text()).items()}
@@ -167,7 +168,7 @@ def main():
     days = C.eval_days(list(frames.values()))
     folds = C.make_folds(days)
     live = sorted(set.intersection(*[set(f.loc[f["date"] > C.END_DEV, "date"]) for f in frames.values()]))
-    periods = [(i, f, C.STEP) for i, f in enumerate(folds, 1)] + ([("live", live, 1)] if live else [])
+    periods = [(i, f, a.step) for i, f in enumerate(folds, 1)] + ([("live", live, 1)] if live else [])
     with ProcessPoolExecutor(a.jobs) as ex:
         futs = [ex.submit(run_period, t, pid, pdays, step, windows, a.max_feats, a.corr_max, a.grid)
                 for t in a.tickers for pid, pdays, step in periods]
@@ -186,7 +187,8 @@ def main():
     (OUT / "selections.json").write_text(json.dumps(selections, indent=2, default=str))
     (OUT / "params.json").write_text(json.dumps(params, indent=2, default=str))
     choice = choose(summary)
-    settings = {"max_feats": a.max_feats, "corr_max": a.corr_max, "grid": a.grid, "windows_from": a.windows_tag or a.tag}
+    settings = {"max_feats": a.max_feats, "corr_max": a.corr_max, "grid": a.grid,
+                "windows_from": a.windows_tag or a.tag, "step": a.step}
     (OUT / "choice.json").write_text(json.dumps({"windows": windows, "settings": settings, "choice": choice},
                                                 indent=2, default=str))
     plot_summary(summary, OUT / "summary.png")
