@@ -222,6 +222,38 @@ Windows: `{"ADVANC": {"morning": "40", "afternoon": "80"}, "KBANK": {"morning": 
 | KBANK | morning | hsi_ovn | extra | 3 |
 | KBANK | morning | pre_close_ret | detail | 3 |
 
+## Ridge: how often it moves and in which direction (v2)
+
+days_moved = days the price sent differs from naive; right/wrong_direction = share of those days with the same/opposite sign as the real move (the rest: the real price did not move). ratio_to/after_2026-04-29: dev days before/after the end of the old train period.
+
+| set | approach | model | period | days | days_moved | right_direction | wrong_direction | ratio | ratio_to_2026-04-29 | ratio_after_2026-04-29 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| ADVANC afternoon | separate | Ridge | dev | 184 | 72 | 0.583 | 0.319 | 0.985 | 1.046 | 0.908 |
+| ADVANC afternoon | separate | Ridge | live | 10 | 4 | 0.500 | 0.000 | 0.924 | nan | nan |
+| ADVANC afternoon | unified | Ridge | dev | 184 | 58 | 0.517 | 0.328 | 0.998 | 1.014 | 0.977 |
+| ADVANC afternoon | unified | Ridge | live | 10 | 0 | nan | nan | 1.000 | nan | nan |
+| ADVANC morning | separate | Ridge | dev | 184 | 92 | 0.511 | 0.348 | 1.009 | 0.992 | 1.038 |
+| ADVANC morning | separate | Ridge | live | 10 | 5 | 0.800 | 0.000 | 0.953 | nan | nan |
+| ADVANC morning | unified | Ridge | dev | 184 | 71 | 0.549 | 0.296 | 0.997 | 0.992 | 1.006 |
+| ADVANC morning | unified | Ridge | live | 10 | 2 | 0.000 | 0.500 | 1.018 | nan | nan |
+| KBANK afternoon | separate | Ridge | dev | 184 | 28 | 0.429 | 0.393 | 1.020 | 1.023 | 1.019 |
+| KBANK afternoon | separate | Ridge | live | 10 | 0 | nan | nan | 1.000 | nan | nan |
+| KBANK afternoon | unified | Ridge | dev | 184 | 12 | 0.083 | 0.500 | 1.032 | 1.000 | 1.045 |
+| KBANK afternoon | unified | Ridge | live | 10 | 0 | nan | nan | 1.000 | nan | nan |
+| KBANK morning | separate | Ridge | dev | 184 | 62 | 0.516 | 0.452 | 1.026 | 1.004 | 1.038 |
+| KBANK morning | separate | Ridge | live | 10 | 4 | 0.750 | 0.250 | 0.876 | nan | nan |
+| KBANK morning | unified | Ridge | dev | 184 | 28 | 0.571 | 0.357 | 0.995 | 1.000 | 0.993 |
+| KBANK morning | unified | Ridge | live | 10 | 2 | 0.500 | 0.500 | 1.000 | nan | nan |
+
+### Real moves (dev days)
+
+| set | days | share_unchanged | mean_abs_move_baht |
+|---|---|---|---|
+| ADVANC afternoon | 184 | 0.158 | 1.783 |
+| ADVANC morning | 184 | 0.120 | 3.183 |
+| KBANK afternoon | 184 | 0.261 | 1.011 |
+| KBANK morning | 184 | 0.103 | 2.043 |
+
 ## Window study v2
 
 **ADVANC morning** (ratio = RMSE / naive RMSE, pooled over 5 folds; picked: 60) ![](window/v2/ADVANC_morning.png)
