@@ -1,0 +1,42 @@
+{
+  "ticker": "KBANK",
+  "date": "2026-11-13",
+  "session": "morning",
+  "n_train": 87,
+  "train_from": "2026-07-07",
+  "train_to": "2026-11-12",
+  "features": {
+    "prev_a_ret": 0.0,
+    "prev_m_ret": 0.004081632653061273,
+    "prev_day_ret": 0.004081632653061273,
+    "prev_range": 0.016260162601626018,
+    "prev_vol_ratio": 0.9376467504668713
+  },
+  "models": {
+    "logreg": {
+      "prob_up": 0.4999551197575731,
+      "pred_up": 0
+    },
+    "ann": {
+      "prob_up": 0.5248305193691616,
+      "pred_up": 1
+    },
+    "cnn": {
+      "prob_up": 0.49470892548561096,
+      "pred_up": 0
+    },
+    "always_not_up": {
+      "prob_up": 0.0,
+      "pred_up": 0
+    }
+  },
+  "train_share_up": 0.39080459770114945,
+  "created_utc": "2026-11-13T02:23:04+00:00",
+  "data_file": "/Users/timemy/Desktop/CN340/Stock trading final/kbank_intraday/data/KBANK_5m.csv",
+  "data_sha256": "54c299f4b894bc251420143bee0af10d69cb982bdaf947796c11c2a728939087",
+  "code_sha256": {
+    "predict.py": "df1954cac7035101",
+    "run_wfv.py": "e89bc5107db8970b",
+    "dataset.py": "3a33bb1ad00063a7"
+  }
+}
