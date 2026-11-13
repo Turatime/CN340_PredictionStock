@@ -11,6 +11,7 @@
 | B | ADVANC | ML | ราคาปิดเช้า (ส่งก่อน 09:30) และราคาปิดวัน (ส่งก่อน 13:00) | `final` | [SUMMARY.md](../advanc/ml/task1_session/results/SUMMARY.md), [VAL.md](../advanc/ml/task1_session/results/live/VAL.md) |
 | C | ADVANC | CNN (SmallCNN, ภาพแท่งเทียน) | ราคาปิดวัน รอบบ่าย | `final` | [RESULTS.md](../advanc/cnn/task1_session/results/RESULTS.md), [README](../advanc/cnn/task1_session/README.md) |
 | D | KBANK | ANN/MLP + CNN | ราคาปิดเช้า/บ่าย | `feat/kbank-task1-session` | [RESULTS_DEVELOPMENT.md](https://github.com/Turatime/CN340/blob/feat/kbank-task1-session/kbank/task1_session/runtime/RESULTS_DEVELOPMENT.md) |
+| E | ADVANC + KBANK | CNN ภาพแท่งเทียน 5m (W 5 fold, จูนต้นช่วง, walk-forward ทุก 5 วัน) | ราคาปิดเช้าและราคาปิดวัน | `final` | [REPORT.md](../task1_cnn/results/REPORT.md), [FLOW.md](../task1_cnn/FLOW.md), [DECISION.md](../task1_cnn/DECISION.md) |
 
 หมายเหตุ: `task1_price` (A) เป็นงานรอบก่อน เก็บไว้เทียบ ส่วน `task1_session` (B, C) คือ Task 1 ตาม flow แข่งจริง (วันละ 2 รอบ) ใน branch `task2_ploy_final` ไม่มีผล Task 1 เพิ่มจาก `final` (เป็น Task 2 และ predict.py)
 
@@ -122,13 +123,30 @@ CNN ได้ 1.027 ของ naive รอบเช้า และ 1.011 รอ
 
 ---
 
+## E. CNN ภาพแท่งเทียน ทั้งสองหุ้น (`task1_cnn`, 13 พ.ย. 2026)
+
+ใช้วัน, fold, ราคาฐาน และตัววัดเดียวกับ `task1_ml` (184 วัน 5 fold + 10 วันไม่แตะ) ภาพ 32×90 พิกเซล 30 แท่ง 5m ในช่วงเดียวกัน (ไม่ข้ามพักเที่ยง)
+ขั้น A หาจำนวนวัน train, ขั้น B จูนต้นแต่ละช่วงด้วย 20 วันก่อนช่วง, ขั้น C walk-forward เทรนใหม่ทุก 5 วัน (เท่า ML), ขั้น D 10 วันไม่แตะ
+
+| ชุด | W | CNN ratio ± SE | ML ที่ดีสุด (v3) | 10 วันไม่แตะ | ส่งตัวไหน |
+|---|---|---|---|---|---|
+| ADVANC เช้า | 125 | 1.029 ± 0.011 | 0.999 | 1.000 | ML เดิม |
+| ADVANC บ่าย | 125 | 1.034 ± 0.015 | 0.970 | 1.000 | ML เดิม |
+| KBANK เช้า | 40 | 0.985 ± 0.020 | 0.993 | 0.909 | naive |
+| KBANK บ่าย | 60 | 1.022 ± 0.009 | 1.000 | 0.953 | naive |
+
+CNN ไม่ผ่านกติกาที่ตั้งไว้ก่อนรัน ([DECISION.md](../task1_cnn/DECISION.md)) ในชุดไหนเลย KBANK เช้าใกล้สุด (ดีกว่า ML และ naive แต่ไม่เกิน 1 SE, DM p 0.13) รายละเอียดและไดอะแกรมอยู่ใน [REPORT.md](../task1_cnn/results/REPORT.md)
+
+---
+
 ## สรุปข้ามชุด: ML เทียบ CNN
 
 | ประเด็น | ผล |
 |---|---|
 | ADVANC รอบบ่าย (split สะอาด) | ML (Logit) 0.916 ของ naive vs CNN 1.011 |
 | ADVANC รอบเช้า (split สะอาด) | ML (RF) 0.997 vs CNN 1.027 |
-| KBANK | naive ชนะหรือเสมอทุก track |
+| KBANK | naive ชนะหรือเสมอทุก track (ชุด D); CNN ชุด E: เช้า 0.985 (ไม่ผ่าน 1 SE), บ่าย 1.022 |
+| CNN ทั้งสองหุ้น ชุด E (184 วัน) | ADVANC 1.029 / 1.034, KBANK 0.985 / 1.022 (เช้า / บ่าย) ไม่มีชุดผ่านเกณฑ์ |
 | ความมั่นใจทางสถิติ | ADVANC รอบบ่าย DM p 0.003 (บน val) ส่วนรอบเช้าและ KBANK ยังมากกว่า 0.05 |
 
 ML ดีกว่า CNN ทั้งสองรอบ ADVANC รอบบ่ายเป็นรอบเดียวที่ชนะ naive อย่างมีนัยสำคัญบน val ส่วนที่เหลือตรงกับที่อาจารย์ชี้เรื่องดีกว่าเดาสุ่มเล็กน้อยแล้วใช้จริงไม่ได้

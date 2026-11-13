@@ -19,3 +19,8 @@ venv/
 .vercel
 .superpowers/
 advanc/ml/task1_session/results/live/cache/
+
+# task1_cnn image cache (rebuilt by task1_cnn.data.load)
+task1_cnn/cache/
+task1_cnn/results/*/parts/
+task1_cnn/results/window/*/parts/

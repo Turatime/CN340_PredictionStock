@@ -1,0 +1,34 @@
+[
+  {
+    "ticker": "ADVANC",
+    "round": "afternoon",
+    "beats_naive": false,
+    "beats_ml": false,
+    "live_ok": true,
+    "send": "ML (advanc/ml/task1_session/predict.py)"
+  },
+  {
+    "ticker": "ADVANC",
+    "round": "morning",
+    "beats_naive": false,
+    "beats_ml": false,
+    "live_ok": true,
+    "send": "ML (advanc/ml/task1_session/predict.py)"
+  },
+  {
+    "ticker": "KBANK",
+    "round": "afternoon",
+    "beats_naive": false,
+    "beats_ml": false,
+    "live_ok": true,
+    "send": "naive"
+  },
+  {
+    "ticker": "KBANK",
+    "round": "morning",
+    "beats_naive": false,
+    "beats_ml": true,
+    "live_ok": true,
+    "send": "naive"
+  }
+]
