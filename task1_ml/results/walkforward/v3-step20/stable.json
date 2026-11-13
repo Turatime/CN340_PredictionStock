@@ -1,0 +1,24 @@
+{
+  "ADVANC": {
+    "morning": [
+      "d_last30_ret",
+      "rel_sec_1d",
+      "thb_ovn"
+    ],
+    "afternoon": [
+      "last_bar_ret",
+      "h_gap",
+      "h_vola_20"
+    ]
+  },
+  "KBANK": {
+    "morning": [
+      "hsi_ovn",
+      "rel_sec_1d"
+    ],
+    "afternoon": [
+      "last30_ret",
+      "rel_sec_morn"
+    ]
+  }
+}
