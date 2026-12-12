@@ -82,3 +82,29 @@ def test_check_fresh_refuses_missing_closing_bar(monkeypatch):
         P.check_fresh("ADVANC", pd.Timestamp("2026-11-16"), False)
     assert "closing" in str(e.value)
     P.check_fresh("ADVANC", pd.Timestamp("2026-11-16"), True)  # --allow-partial passes
+
+
+def test_merge_new_bars_appends_only_newer():
+    old = pd.DataFrame({"datetime": ["2026-11-13T16:30:00+07:00", "2026-11-13T16:35:00+07:00"],
+                        "open": 1.0, "high": 1.0, "low": 1.0, "close": 1.0, "volume": 1.0})
+    new = pd.DataFrame({"datetime": ["2026-11-13T16:35:00+07:00", "2026-11-16T09:55:00+07:00"],
+                        "open": 2.0, "high": 2.0, "low": 2.0, "close": 2.0, "volume": 2.0})
+    out = P.merge_new_bars(old, new)
+    assert list(out["datetime"]) == ["2026-11-13T16:30:00+07:00", "2026-11-13T16:35:00+07:00", "2026-11-16T09:55:00+07:00"]
+    assert out["close"].tolist() == [1.0, 1.0, 2.0]  # the bar already in `old` is not replaced
+
+
+def test_afternoon_up_is_a_tie_means_not_up():
+    # Task 2: a tie counts as not up (prices are whole baht)
+    assert P.afternoon_up(base=345.0, price=346.0) is True
+    assert P.afternoon_up(base=345.0, price=345.0) is False
+    assert P.afternoon_up(base=345.0, price=344.0) is False
+
+
+def test_answer_table_one_row_per_session():
+    t1 = pd.DataFrame({"ticker": ["ADVANC", "ADVANC"], "round": ["morning", "afternoon"], "price": [345.0, 346.0]})
+    t2 = pd.DataFrame({"ticker": ["ADVANC"] * 3, "session": ["morning", "morning", "afternoon"],
+                       "answer": ["UP", "NOT UP", "UP"], "submit": [False, True, False]})
+    out = P.answer_table(t1, t2)
+    assert out["up/not up"].tolist() == ["NOT UP", "UP"]  # morning follows the submit model
+    assert out["ราคา"].tolist() == ["345.00", "346.00"]

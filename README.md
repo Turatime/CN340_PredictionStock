@@ -48,7 +48,7 @@ compared with always-not-up, always-up, previous label and random baselines.
 | `advanc/ml/task1_session/` | The live ADVANC Task 1 forecast: `predict.py`, frozen config `results/live/config.json`, forecast log `results/live/predictions.csv`, validation `results/live/VAL.md` |
 | `advanc/cnn/`, `advanc/ml/task1_price/` | Earlier ADVANC work kept for reference |
 | `kbank/` | KBANK Task 1: `task1_live/predictions.csv` (naive forecast log) and earlier MLP/CNN work in `task1_session/` |
-| `predict_next_day.py` | Demo: forecast for the next trading day after the close, without world-market features. Writes only to `task1_ml/results/next_day/` |
+| `predict_next_day.py` | Demo: Task 1 prices and Task 2 up / not up for the next trading day, made after the close without world-market features (Task 2 afternoon is an estimate). Writes only to `task1_ml/results/next_day/` |
 | `data/` | TradingView bars (1m, 5m, 15m, 30m, 1h), SET50 and sector indices, world markets, `dividends.csv` (ADVANC only, on purpose). See `data/README.md` |
 | `scripts/` | `fetch_intraday.py` (pull new bars), `sync_to_supabase.py`, `sync_task2_to_supabase.py` (write forecasts to the database), `kbank_task1_naive.py`, `live_check.py` (blind test against actual prices) |
 | `tests/` | pytest for all of the above, including the leakage tests (`tests/task1_ml/test_leakage.py`) |

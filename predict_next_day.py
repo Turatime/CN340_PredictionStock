@@ -13,6 +13,10 @@ ADVANC and KBANK, morning and afternoon (4 prices). Only features known at the l
   afternoon  ESTIMATE: the base (the 12:30 price) does not exist yet, so the predicted morning price is
              the base, plus the move a history-only Ridge predicts for the afternoon
 
+Task 2 (up / not up) is printed too. Morning is a real Task 2 forecast: kbank_intraday/predict.py (Logistic, ANN, CNN,
+always_not_up) on the 5-minute bars up to the last close. Afternoon is an ESTIMATE: the real Task 2 afternoon features
+need the target day's morning bars, so the answer is UP only if the Task 1 afternoon estimate is above its base.
+
 This is a demo. It never writes to any predictions.csv, and the frozen live predictor
 (advanc/ml/task1_session/predict.py) is not touched. Results: task1_ml/results/next_day/<target>.csv
 --fetch rewrites files in data/; put them back with:  git checkout -- data/
@@ -23,6 +27,7 @@ import argparse
 import json
 import subprocess
 import sys
+import tempfile
 import warnings
 from pathlib import Path
 
@@ -142,10 +147,68 @@ def forecast_set(train: pd.DataFrame, live: pd.Series, cands: list, window, base
             "move": move, "lam": lam, "feats": feats, "note": ""}
 
 
+T2_DIR = ROOT / "kbank_intraday"
+
+
+def merge_new_bars(old: pd.DataFrame, new: pd.DataFrame) -> pd.DataFrame:
+    """`old` plus the rows of `new` that are later than its last bar (same rule as kbank_intraday/live.py)."""
+    last = pd.to_datetime(old["datetime"], utc=True).max()
+    add = new[pd.to_datetime(new["datetime"], utc=True) > last]
+    return pd.concat([old, add[old.columns]], ignore_index=True)
+
+
+def afternoon_up(base: float, price: float) -> bool:
+    """Task 2 estimate for the afternoon: up only if the estimated close is above its base (a tie is not up)."""
+    return bool(price > base)
+
+
+def task2_morning(ticker: str, target: pd.Timestamp) -> dict:
+    """Real Task 2 morning forecast of `target`: the evaluation's data file (same history start) plus the newer bars of data/."""
+    if str(T2_DIR) not in sys.path:
+        sys.path.insert(0, str(T2_DIR))
+    import predict as t2  # kbank_intraday/predict.py (needs torch for the CNN)
+
+    merged = merge_new_bars(pd.read_csv(T2_DIR / "data" / f"{ticker}_5m.csv"), pd.read_csv(ROOT / "data" / f"{ticker}_5m.csv"))
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / f"{ticker}_5m.csv"
+        merged.to_csv(path, index=False)
+        out, _ = t2.live_predict(path, ticker, pd.Timestamp(target).date(), "morning", verbose=False)
+    return out
+
+
+def task2_rows(t1: pd.DataFrame, target: pd.Timestamp) -> pd.DataFrame:
+    submit = json.loads((T2_DIR / "blind_config.json").read_text())["submit"]
+    rows = []
+    for t in core.TICKERS:
+        m = task2_morning(t, target)
+        for k, v in m["models"].items():
+            rows.append({"target": str(target.date()), "ticker": t, "session": "morning", "label": "forecast", "model": k,
+                         "p_up": v["prob_up"], "answer": "UP" if v["pred_up"] else "NOT UP", "submit": k == submit,
+                         "n_train": m["n_train"]})
+        pm = t1[(t1["ticker"] == t) & (t1["round"] == "afternoon")].iloc[0]
+        up = afternoon_up(pm["base"], pm["price"])
+        rows.append({"target": str(target.date()), "ticker": t, "session": "afternoon", "label": "estimate", "model": "task1-direction",
+                     "p_up": np.nan, "answer": "UP" if up else "NOT UP", "submit": False, "n_train": np.nan})
+    return pd.DataFrame(rows)
+
+
+def answer_table(t1: pd.DataFrame, t2: pd.DataFrame) -> pd.DataFrame:
+    """One row per ticker and session: price and up / not up (morning: the submit model; afternoon: the estimate)."""
+    rows = []
+    for _, r in t1.iterrows():
+        sess = "morning" if r["round"] == "morning" else "afternoon"
+        a = t2[(t2["ticker"] == r["ticker"]) & (t2["session"] == sess)]
+        a = a[a["submit"]] if sess == "morning" else a
+        rows.append({"หุ้น": r["ticker"], "รอบ": "เช้า" if sess == "morning" else "บ่าย (ประมาณ)",
+                     "ราคา": f"{r['price']:.2f}", "up/not up": a.iloc[0]["answer"]})
+    return pd.DataFrame(rows)
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--target", default=None, help="forecast day, default: next weekday after the last day in the data")
     ap.add_argument("--fetch", action="store_true", help="pull fresh bars first (rewrites data/)")
+    ap.add_argument("--verbose", action="store_true", help="print the full Task 1 and Task 2 tables, not just the answer")
     ap.add_argument("--allow-partial", action="store_true", help="skip the freshness and closing-bar checks")
     args = ap.parse_args(argv)
     warnings.filterwarnings("ignore")
@@ -167,12 +230,18 @@ def main(argv=None) -> int:
     df["features"] = df["feats"].map(lambda f: ", ".join(f))
     df.insert(0, "target", str(target.date()))
     cols = ["target", "ticker", "round", "label", "base", "move", "price", "steps", "lam", "features", "note"]
-    print(df[cols].to_string(index=False, float_format=lambda v: f"{v:.2f}"))
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     path = OUT_DIR / f"{target:%Y-%m-%d}.csv"
     df[cols].to_csv(path, index=False)
-    print(f"\nsaved {path.relative_to(ROOT)}; nothing was written to any predictions.csv. "
-          f"afternoon = estimate (base is the predicted morning price).")
+    t2 = task2_rows(df, target)
+    p2 = OUT_DIR / f"{target:%Y-%m-%d}_task2.csv"
+    t2.to_csv(p2, index=False)
+    if args.verbose:
+        print(df[cols].to_string(index=False, float_format=lambda v: f"{v:.2f}"))
+        print(t2.drop(columns=["target"]).to_string(index=False, float_format=lambda v: f"{v:.3f}"))
+    print(answer_table(df, t2).to_string(index=False))
+    print(f"\n{target.date()} | บ่าย = ประมาณการ (ฐานคือราคาเช้าที่ทายไว้) | เช้า up/not up = โมเดลที่ตั้งใน blind_config.json | "
+          f"ไม่ได้เขียน predictions.csv | เซฟ {path.relative_to(ROOT)}, {p2.relative_to(ROOT)}")
     return 0
 
 
