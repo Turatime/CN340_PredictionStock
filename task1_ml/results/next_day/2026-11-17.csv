@@ -1,5 +1,0 @@
-target,ticker,round,label,base,move,price,steps,lam,features,note
-2026-11-17,ADVANC,morning,forecast,345.0,-0.0,345.0,0,0.0,"gap_avg20, d_imb, gk_vol_20, morn_ret_avg20, morn_ret_avg5",
-2026-11-17,ADVANC,afternoon,estimate,345.0,-0.2602626939368755,345.0,0,1.0,"h_gap, h_morn_ret, h_gk_vol_20, h_rel_sec_1d, h_ma_dist_5",
-2026-11-17,KBANK,morning,forecast,257.0,0.7412915841787587,258.0,1,0.25,"gap, vola_20, morn_ret_avg20, amihud_20, d_imb",
-2026-11-17,KBANK,afternoon,estimate,258.0,0.0,258.0,0,0.0,,no feature helped in cross-validation: naive

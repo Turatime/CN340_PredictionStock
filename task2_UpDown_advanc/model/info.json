@@ -1,0 +1,42 @@
+{
+  "ticker": "ADVANC",
+  "task": "up / not up",
+  "sessions": {
+    "morning": {
+      "file": "ml_morning.joblib",
+      "model": "logreg",
+      "input": [
+        "prev_a_ret",
+        "prev_m_ret",
+        "prev_day_ret",
+        "prev_range",
+        "prev_vol_ratio"
+      ],
+      "answer": "up when the probability is above 0.5",
+      "trained_from": "2026-07-07",
+      "trained_through": "2026-12-11",
+      "days": 106,
+      "accuracy": 0.561,
+      "f1_up": 0.4,
+      "mcc": 0.0566
+    },
+    "afternoon": {
+      "file": "ml_afternoon.joblib",
+      "model": "logreg",
+      "input": [
+        "m_ret",
+        "m_range",
+        "m_vol_ratio",
+        "m_last_hour_ret",
+        "gap"
+      ],
+      "answer": "up when the probability is above 0.5",
+      "trained_from": "2026-07-06",
+      "trained_through": "2026-12-11",
+      "days": 107,
+      "accuracy": 0.6667,
+      "f1_up": 0.5333,
+      "mcc": 0.3043
+    }
+  }
+}

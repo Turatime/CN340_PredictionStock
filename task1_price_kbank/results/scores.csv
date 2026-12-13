@@ -1,0 +1,5 @@
+ticker,round,kind,model,send,ratio,moved,rmse,naive_rmse,n,fold1,fold2,fold3,fold4,fold5,later,later_n
+KBANK,morning,ml,HistGB,False,0.9927,0.2717,2.7719,2.7922,184,1.0008,0.9935,1.0118,0.9769,0.9774,0.9706,10
+KBANK,morning,cnn,CNN,True,0.988,0.2609,2.7586,2.7922,184,1.01,1.0531,0.9579,0.9363,0.9934,0.8764,10
+KBANK,afternoon,ml,ANN,True,1.0668,0.4293,1.4744,1.3821,184,0.9656,1.1084,1.004,1.0809,1.1638,1.0,10
+KBANK,afternoon,cnn,CNN,False,1.0218,0.1413,1.4123,1.3821,184,1.0,1.0,1.0276,1.0436,1.0188,1.0225,10

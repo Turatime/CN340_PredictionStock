@@ -1,0 +1,60 @@
+{
+  "ticker": "ADVANC",
+  "task": "price",
+  "rounds": {
+    "morning": {
+      "file": "ml_histgb.joblib",
+      "model": "HistGB",
+      "params": {
+        "max_depth": 1,
+        "learning_rate": 0.03,
+        "min_samples_leaf": 30,
+        "lam": 1.0
+      },
+      "columns": [
+        "session",
+        "s__gap",
+        "s__dist_high_20",
+        "s__gap_avg20",
+        "s__gk_vol_20",
+        "s__rel_sec_1d",
+        "m__thb_ovn",
+        "m__hsi_ovn",
+        "m__nk_ovn",
+        "a__last30_ret",
+        "a__gap_today"
+      ],
+      "trained_from": "2025-07-02",
+      "trained_through": "2026-12-11",
+      "days": 343,
+      "score_vs_base": 0.9957
+    },
+    "afternoon": {
+      "file": "ml_histgb.joblib",
+      "model": "HistGB",
+      "params": {
+        "max_depth": 1,
+        "learning_rate": 0.03,
+        "min_samples_leaf": 30,
+        "lam": 1.0
+      },
+      "columns": [
+        "session",
+        "s__gap",
+        "s__dist_high_20",
+        "s__gap_avg20",
+        "s__gk_vol_20",
+        "s__rel_sec_1d",
+        "m__thb_ovn",
+        "m__hsi_ovn",
+        "m__nk_ovn",
+        "a__last30_ret",
+        "a__gap_today"
+      ],
+      "trained_from": "2025-07-02",
+      "trained_through": "2026-12-11",
+      "days": 343,
+      "score_vs_base": 0.9553
+    }
+  }
+}

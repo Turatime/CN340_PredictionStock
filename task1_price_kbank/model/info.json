@@ -1,0 +1,41 @@
+{
+  "ticker": "KBANK",
+  "task": "price",
+  "rounds": {
+    "morning": {
+      "file": "cnn_morning.pt",
+      "model": "CNN",
+      "input": "picture 32 x 90 of the last 30 five-minute bars",
+      "trained_from": "2026-10-12",
+      "trained_through": "2026-12-11",
+      "days": 40,
+      "score_vs_base": 0.988
+    },
+    "afternoon": {
+      "file": "ml_ann.joblib",
+      "model": "ANN",
+      "params": {
+        "hidden": 4,
+        "alpha": 1.0,
+        "lam": 1.0
+      },
+      "columns": [
+        "session",
+        "s__vola_20",
+        "s__aft_ret_avg20",
+        "s__macd_hist",
+        "m__es_ovn",
+        "m__hsi_ovn",
+        "a__last30_ret",
+        "a__rel_sec_morn",
+        "a__morn_range_z",
+        "a__last_bar_ret",
+        "a__mkt_last30_ret"
+      ],
+      "trained_from": "2026-08-14",
+      "trained_through": "2026-12-11",
+      "days": 80,
+      "score_vs_base": 1.0668
+    }
+  }
+}

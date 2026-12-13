@@ -35,6 +35,7 @@ from pathlib import Path
 import certifi
 import pandas as pd
 import websockets
+import websockets.exceptions
 
 REPO = Path(__file__).resolve().parents[1]
 DATA_DIR = REPO / "data"
@@ -102,10 +103,11 @@ async def _fetch(symbol: str, interval: str, max_bars: int, timeout: float) -> l
 
 
 def fetch_bars(symbol: str, interval: str = "1m", max_bars: int = 20000, timeout: float = 20.0,
-               attempts: int = 3) -> pd.DataFrame:
+               attempts: int = 3, total: float = 180.0) -> pd.DataFrame:
+    """`timeout` = longest silence, `total` = longest one attempt may take (heartbeats alone are not silence)."""
     for i in range(attempts):
         try:
-            rows = asyncio.run(_fetch(symbol, TV_INTERVAL[interval], max_bars, timeout))
+            rows = asyncio.run(asyncio.wait_for(_fetch(symbol, TV_INTERVAL[interval], max_bars, timeout), total))
             break
         except (OSError, asyncio.TimeoutError, websockets.exceptions.WebSocketException) as e:
             if i == attempts - 1:

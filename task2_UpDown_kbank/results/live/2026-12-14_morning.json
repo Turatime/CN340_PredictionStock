@@ -1,0 +1,13 @@
+{
+  "ticker": "KBANK",
+  "date": "2026-12-14",
+  "session": "morning",
+  "models": {
+    "logreg": {
+      "prob_up": 0.48421488610374297,
+      "pred_up": 0
+    }
+  },
+  "submit": "logreg",
+  "created_utc": "2026-12-13T08:19:04+00:00"
+}

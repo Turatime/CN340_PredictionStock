@@ -1,11 +1,11 @@
 name: Task 1 live forecast
 
-# ADVANC, two rounds a day (Bangkok time):
+# ADVANC and KBANK, two rounds a day (Bangkok time):
 #   morning    send before 09:30, predict.py waits for the 09:16 bar (data is 15 minutes late)
 #   afternoon  send before 13:00, predict.py waits for the 12:46 bar
 # GitHub starts scheduled jobs late, sometimes by an hour, so each round has two crons well before
-# the window. A round that already has a real forecast for today is skipped. If the job starts after
-# the deadline, predict.py sends naive and this run turns red so the delay is visible.
+# the window. A stock that already has a forecast for the round is skipped. If the job starts after the
+# deadline, predict.py marks the row as a replay and this run turns red so the delay is visible.
 on:
   schedule:
     - cron: '30 1 * * 1-5'   # morning   08:30
@@ -21,7 +21,7 @@ on:
         default: morning
   push:
     branches: [main, final-deploy]
-    paths: ['advanc/**', 'tests/**', 'scripts/**', 'requirements*.txt', '.github/workflows/task1_live.yml']
+    paths: ['task1_price_*/**', 'task2_UpDown_*/**', 'tests/**', 'scripts/**', 'requirements*.txt', '.github/workflows/*.yml']
 
 # one run at a time: they all append to the same predictions.csv and push
 concurrency:
@@ -39,6 +39,7 @@ jobs:
           python-version: '3.12'
           cache: 'pip'
       - run: pip install -r requirements.txt -r requirements-dev.txt
+      - run: pip install torch==2.2.2 --index-url https://download.pytorch.org/whl/cpu
       - run: python -m pytest tests -q
 
   forecast:
@@ -61,67 +62,38 @@ jobs:
           cache: 'pip'
 
       - run: pip install -r requirements.txt
-
-      - name: Already done today?
-        id: done
-        run: |
-          python - <<'EOF' >> "$GITHUB_OUTPUT"
-          import os, pathlib, pandas as pd
-          p = pathlib.Path("advanc/ml/task1_session/results/live/predictions.csv")
-          today = pd.Timestamp.now(tz="Asia/Bangkok").strftime("%Y-%m-%d")
-          done = False
-          if p.exists():
-              d = pd.read_csv(p)
-              hit = d[(d["target_date"] == today) & (d["round"] == os.environ["ROUND"]) & (d["method"] != "naive-fallback")]
-              done = len(hit) > 0
-          print("skip=" + str(done).lower())
-          EOF
-
-      - name: Say how late the job is
-        if: steps.done.outputs.skip != 'true'
-        run: |
-          python - <<'EOF'
-          import os, pandas as pd
-          now = pd.Timestamp.now(tz="Asia/Bangkok")
-          start, deadline = {"morning": ("09:16", "09:27"), "afternoon": ("12:46", "12:57")}[os.environ["ROUND"]]
-          day = now.normalize()
-          late = (now - (day + pd.Timedelta(deadline + ":00"))).total_seconds() / 60
-          print(f"{os.environ['ROUND']} round started {now:%H:%M:%S}; waits until {start}, falls back to naive at {deadline}")
-          if late > 0:
-              print(f"::error::GitHub started this run {late:.0f} min after the {deadline} fallback time, too late to send a forecast")
-          EOF
+      - run: pip install torch==2.2.2 --index-url https://download.pytorch.org/whl/cpu
 
       - name: Forecast
-        if: steps.done.outputs.skip != 'true'
-        run: python -m advanc.ml.task1_session.predict --round "$ROUND"
-
-      - name: Commit forecasts and fresh bars
-        if: always() && steps.done.outputs.skip != 'true'
+        id: forecast
         run: |
+          rc=0
+          for T in advanc kbank; do
+            if python - "$T" <<'EOF'
+          import os, sys, pandas as pd
+          d = pd.read_csv(f"task1_price_{sys.argv[1]}/results/live/predictions.csv")
+          today = pd.Timestamp.now(tz="Asia/Bangkok").strftime("%Y-%m-%d")
+          hit = d[(d["target_date"] == today) & (d["round"] == os.environ["ROUND"]) & ~d["method"].str.startswith("naive")]
+          sys.exit(0 if len(hit) else 1)
+          EOF
+            then echo "$T $ROUND already done today"; continue; fi
+            python -m "task1_price_$T.predict" --round "$ROUND" || { rc=1; continue; }
+            python - "$T" <<'EOF' || rc=1
+          import sys, pandas as pd
+          last = pd.read_csv(f"task1_price_{sys.argv[1]}/results/live/predictions.csv").iloc[-1]
+          if str(last["note"]).startswith("replay"):
+              sys.exit(f"::error::{sys.argv[1]}: {last['method']}: {last['note']}")
+          EOF
+          done
+          exit $rc
+
+      - name: Commit forecasts, models and fresh bars
+        if: always()
+        run: |
+          python scripts/export_history.py
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          mkdir -p advanc/ml/task1_session/results/live
-          git add -A advanc/ml/task1_session/results/live data/
+          git add -A task1_price_advanc/results/live task1_price_advanc/model task1_price_kbank/results/live task1_price_kbank/model data/ web/data/history.json
           git diff --staged --quiet || git commit -m "chore(task1): $ROUND forecast $(date +'%Y-%m-%d')"
           git pull --rebase
           git push
-
-      - name: Sync to Supabase
-        if: always() && steps.done.outputs.skip != 'true'
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-        run: python scripts/sync_to_supabase.py
-
-      - name: Fail if the forecast was a naive fallback
-        if: steps.done.outputs.skip != 'true'
-        run: |
-          python - <<'EOF'
-          import pandas as pd
-          last = pd.read_csv("advanc/ml/task1_session/results/live/predictions.csv").iloc[-1]
-          print(last[["target_date", "round", "price", "method", "note"]].to_string())
-          if last["method"] == "naive-fallback":
-              raise SystemExit(f"naive-fallback sent: {last['note']}")
-          if str(last["note"]).startswith("replay: run after the deadline"):
-              raise SystemExit(f"started after the deadline, stored as a replay (not sent): {last['note']}")
-          EOF

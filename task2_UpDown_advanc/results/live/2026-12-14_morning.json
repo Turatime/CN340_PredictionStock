@@ -1,0 +1,13 @@
+{
+  "ticker": "ADVANC",
+  "date": "2026-12-14",
+  "session": "morning",
+  "models": {
+    "logreg": {
+      "prob_up": 0.3427265183117464,
+      "pred_up": 0
+    }
+  },
+  "submit": "logreg",
+  "created_utc": "2026-12-13T08:19:04+00:00"
+}

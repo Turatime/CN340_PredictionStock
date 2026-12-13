@@ -1,5 +1,0 @@
-model,setting,n_features,cross_added,params,val_rmse,test_rmse,split
-RandomForest,without cross,8,-,"max_depth=3, min_samples_leaf=100, max_features=1.0",0.8306123470889097,0.793632554570193,train 2026-09-28 to 2026-10-09 (10 days) | val 2026-10-12 to 2026-10-19 (4 days) | test 2026-10-20 to 2026-10-26 (4 days)
-RandomForest,with all cross,14,"x1_ret_1bar, x1_rv_5m, x1_rv_15m, x1_zero_vol_frac_15m, x1_close_loc_5m, x1_signed_vol_5m","max_depth=3, min_samples_leaf=50, max_features=sqrt",0.8272729541403455,0.8120814787504586,train 2026-09-28 to 2026-10-09 (10 days) | val 2026-10-12 to 2026-10-19 (4 days) | test 2026-10-20 to 2026-10-26 (4 days)
-RandomForest,with selected cross,10,"x1_ret_1bar, x1_signed_vol_5m","max_depth=3, min_samples_leaf=50, max_features=sqrt",0.8331710614523498,0.8186015373158267,train 2026-09-28 to 2026-10-09 (10 days) | val 2026-10-12 to 2026-10-19 (4 days) | test 2026-10-20 to 2026-10-26 (4 days)
-RandomForest,naive,0,-,-,0.9077852576871218,0.9378857231185629,train 2026-09-28 to 2026-10-09 (10 days) | val 2026-10-12 to 2026-10-19 (4 days) | test 2026-10-20 to 2026-10-26 (4 days)

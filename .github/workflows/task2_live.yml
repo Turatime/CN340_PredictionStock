@@ -1,17 +1,10 @@
 name: Task 2 live forecast
 
-# KBANK and ADVANC up / not-up per session, blind test 9-13 Nov 2026 (Bangkok time):
-#   morning    send before 09:30, needs only the previous day's bars
-#   afternoon  send before 13:00, needs the 12:25 bar (feed is 15 minutes late, so about 12:45)
-# Runs every model (logreg, ann, cnn, always_not_up) and stores all of them. Which one is the answer
-# to send is set in kbank_intraday/blind_config.json ("submit"). Scheduled runs only act on the
-# blind-test days; workflow_dispatch works any day (give a date to rehearse).
+# ADVANC and KBANK, up / not up per session. Started by hand: the blind test (9-13 Nov 2026) is over.
+#   morning    send before 09:30, needs the previous day's closing bar
+#   afternoon  send before 13:00, needs the 12:25 bar (the feed is 15 minutes late, so about 12:45)
+# Which model is the answer is set in task2_UpDown_<stock>/config.py (SEND).
 on:
-  schedule:
-    - cron: '30 1 * * 1-5'   # morning   08:30
-    - cron: '50 1 * * 1-5'   # morning   08:50 (backup)
-    - cron: '15 5 * * 1-5'   # afternoon 12:15
-    - cron: '35 5 * * 1-5'   # afternoon 12:35 (backup)
   workflow_dispatch:
     inputs:
       session:
@@ -23,97 +16,47 @@ on:
         description: "target date YYYY-MM-DD (empty = today)"
         required: false
         default: ""
-  push:
-    branches: [main, final-deploy]
-    paths: ['kbank_intraday/**', 'scripts/**', '.github/workflows/task2_live.yml']
 
 concurrency:
   group: task2-live
   cancel-in-progress: false
 
-env:
-  BLIND_FROM: '2026-11-09'
-  BLIND_TO: '2026-11-13'
-
 jobs:
-  check:
-    if: github.event_name == 'push'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-          cache: 'pip'
-      - run: pip install -r requirements.txt -r requirements-dev.txt
-      - run: python -m pytest tests -q
-
   forecast:
-    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions:
       contents: write
     env:
       TZ: Asia/Bangkok
-      SESSION: ${{ (github.event.schedule == '30 1 * * 1-5' || github.event.schedule == '50 1 * * 1-5') && 'morning' || (github.event.schedule == '15 5 * * 1-5' || github.event.schedule == '35 5 * * 1-5') && 'afternoon' || inputs.session }}
+      SESSION: ${{ inputs.session }}
       TARGET: ${{ inputs.date }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.ref_name }}
-
-      - name: Should this run act?
-        id: gate
-        run: |
-          python3 - <<'EOF' >> "$GITHUB_OUTPUT"
-          import os, pathlib, datetime as dt
-          today = dt.datetime.now().date()
-          target = os.environ["TARGET"] or str(today)
-          scheduled = os.environ["GITHUB_EVENT_NAME"] == "schedule"
-          inside = os.environ["BLIND_FROM"] <= target <= os.environ["BLIND_TO"]
-          done = all(pathlib.Path(f"kbank_intraday/results/blind_test/{t}_{target}_{os.environ['SESSION']}.json").exists()
-                     for t in ("KBANK", "ADVANC"))
-          run = (inside or not scheduled) and not (scheduled and done)
-          print(f"target={target}")
-          print("run=" + str(run).lower())
-          EOF
-
       - uses: actions/setup-python@v5
-        if: steps.gate.outputs.run == 'true'
         with:
           python-version: '3.12'
           cache: 'pip'
-
-      - name: Install
-        if: steps.gate.outputs.run == 'true'
-        run: |
-          pip install -r requirements.txt
-          pip install torch==2.2.2 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -r requirements.txt
+      - run: pip install torch==2.2.2 --index-url https://download.pytorch.org/whl/cpu
 
       - name: Forecast
-        if: steps.gate.outputs.run == 'true'
         run: |
           rc=0
-          for T in KBANK ADVANC; do
-            python kbank_intraday/live.py --ticker "$T" --session "$SESSION" --date "${{ steps.gate.outputs.target }}" || rc=1
+          for T in advanc kbank; do
+            python -m "task2_UpDown_$T.predict" --session "$SESSION" --date "${TARGET:-$(date +%F)}" || rc=1
           done
           exit $rc
 
-      - name: Commit the log and fresh bars
-        if: always() && steps.gate.outputs.run == 'true'
+      - name: Commit the answers, models and fresh bars
+        if: always()
         run: |
+          python scripts/export_history.py
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          mkdir -p kbank_intraday/results/blind_test
-          git add -A kbank_intraday/results/blind_test kbank_intraday/data
-          git diff --staged --quiet || git commit -m "chore(task2): $SESSION forecast ${{ steps.gate.outputs.target }}"
+          git add -A task2_UpDown_advanc/results/live task2_UpDown_advanc/model task2_UpDown_kbank/results/live task2_UpDown_kbank/model data/ web/data/history.json
+          git diff --staged --quiet || git commit -m "chore(task2): $SESSION forecast ${TARGET:-$(date +%F)}"
           git pull --rebase
           git push
-
-      - name: Sync to Supabase
-        if: always() && steps.gate.outputs.run == 'true'
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-        run: python scripts/sync_task2_to_supabase.py

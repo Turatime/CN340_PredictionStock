@@ -1,0 +1,5 @@
+ticker,round,kind,model,send,ratio,moved,rmse,naive_rmse,n,fold1,fold2,fold3,fold4,fold5,later,later_n
+ADVANC,morning,ml,HistGB,True,0.9957,0.4946,4.3738,4.3928,184,0.9995,1.0058,0.9269,1.0475,0.9974,0.9847,10
+ADVANC,morning,cnn,CNN,False,1.061,0.4293,4.6608,4.3928,184,1.082,1.0077,1.0272,1.1903,1.0,1.0445,10
+ADVANC,afternoon,ml,HistGB,True,0.9553,0.3641,2.3102,2.4182,184,0.9322,0.9487,0.996,0.9884,0.9423,0.9045,10
+ADVANC,afternoon,cnn,CNN,False,1.0374,0.3804,2.5087,2.4182,184,1.0116,1.0614,1.0881,0.9826,1.0381,1.0617,10

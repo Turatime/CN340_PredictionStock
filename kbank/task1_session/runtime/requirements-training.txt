@@ -1,5 +1,0 @@
-# Actual direct dependencies of dev_20261029_v1, Python 3.12.6.
---extra-index-url https://download.pytorch.org/whl/cpu
-torch==2.5.1+cpu
-numpy==2.4.4
-pandas==3.0.2

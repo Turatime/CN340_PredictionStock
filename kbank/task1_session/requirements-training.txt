@@ -1,6 +1,0 @@
-# Additional dependencies for the approved classical-ML comparison.
-# NumPy and the existing CPU PyTorch environment are pinned for reproducibility.
-numpy==2.4.4
-scikit-learn==1.9.1
-xgboost==3.4.1
-torch==2.5.1+cpu

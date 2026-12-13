@@ -1,0 +1,7 @@
+ticker,session,kind,accuracy,f1_up,mcc,n
+KBANK,morning,ml,0.439,0.3784,-0.1195,41
+KBANK,morning,cnn,0.439,0.303,-0.1658,41
+KBANK,morning,always_not_up,0.6098,0.0,0.0,41
+KBANK,afternoon,ml,0.5714,0.4,0.0913,42
+KBANK,afternoon,cnn,0.6429,0.3478,0.1027,42
+KBANK,afternoon,always_not_up,0.7143,0.0,0.0,42

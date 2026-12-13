@@ -8,8 +8,9 @@ __pycache__/
 .venv/
 venv/
 
-# Trained models and cached CNN images (results/ csv/md/png are committed)
+# Trained models live in <task>/model/ and are committed; nothing else is
 *.pt
+!task*/model/*.pt
 *.pkl
 *.npz
 
@@ -18,9 +19,3 @@ venv/
 .env.*
 .vercel
 .superpowers/
-advanc/ml/task1_session/results/live/cache/
-
-# task1_cnn image cache (rebuilt by task1_cnn.data.load)
-task1_cnn/cache/
-task1_cnn/results/*/parts/
-task1_cnn/results/window/*/parts/

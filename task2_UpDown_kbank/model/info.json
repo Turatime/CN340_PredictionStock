@@ -1,0 +1,36 @@
+{
+  "ticker": "KBANK",
+  "task": "up / not up",
+  "sessions": {
+    "morning": {
+      "file": "ml_morning.joblib",
+      "model": "logreg",
+      "input": [
+        "prev_a_ret",
+        "prev_m_ret",
+        "prev_day_ret",
+        "prev_range",
+        "prev_vol_ratio"
+      ],
+      "answer": "up when the probability is above 0.5",
+      "trained_from": "2026-07-07",
+      "trained_through": "2026-12-11",
+      "days": 106,
+      "accuracy": 0.439,
+      "f1_up": 0.3784,
+      "mcc": -0.1195
+    },
+    "afternoon": {
+      "file": "cnn_afternoon.pt",
+      "model": "cnn",
+      "input": "31 five-minute bars x 3 channels",
+      "answer": "up when the probability is above 0.5",
+      "trained_from": "2026-07-06",
+      "trained_through": "2026-12-11",
+      "days": 107,
+      "accuracy": 0.6429,
+      "f1_up": 0.3478,
+      "mcc": 0.1027
+    }
+  }
+}

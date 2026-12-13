@@ -1,9 +1,0 @@
-B: 192 tuning blocks
-B done 503s: ADVANC afternoon p1=train_on=forecast, ADVANC afternoon p2=train_on=forecast, ADVANC afternoon p3=head=flat, ADVANC afternoon p4=width=8, ADVANC morning p1=head=flat, ADVANC morning p2=train_on=forecast, ADVANC morning p3=train_on=forecast, ADVANC morning p4=head=flat, ADVANC morning p5=train_on=forecast, KBANK afternoon p1=train_on=forecast, KBANK afternoon p2=train_on=full, KBANK afternoon p3=width=8, KBANK afternoon p4=train_on=full, KBANK afternoon p5=n_bars=15,train_on=full, KBANK morning p2=train_on=forecast, KBANK morning p3=train_on=full, KBANK morning p4=train_on=forecast, KBANK morning p5=train_on=forecast
-C+D: 200 blocks
-   ticker      round window     fold1     fold2     fold3     fold4     fold5     ratio        se      rmse  naive_rmse  raw_ratio  dm_p_vs_naive  days_moved  hit_when_moved  live_ratio  live_n  passes                ml_model  ml_ratio  dm_p_vs_ml
-0  ADVANC  afternoon    125  1.000000  1.061446  1.084435  1.017095  1.038068  1.034264  0.015104  2.501087    2.418228   1.037405       0.996227          47        0.446809    1.000000      10   False        HistGB (unified)  0.969804    0.998781
-1  ADVANC    morning    125  1.041581  1.003844  1.027182  1.060161  1.000000  1.028800  0.011350  4.519282    4.392771   1.061010       0.874759          57        0.473684    1.000000      10   False        HistGB (unified)  0.998514    0.934556
-2   KBANK  afternoon     60  1.000000  1.000000  1.013903  1.043604  1.031160  1.022158  0.008641  1.412772    1.382145   1.021811       0.956138          11        0.272727    0.953463      10   False  RandomForest (unified)  1.000000    0.956138
-3   KBANK    morning     40  0.996911  1.053109  0.957944  0.938764  0.993399  0.985340  0.019590  2.751235    2.792167   0.987990       0.132817          39        0.615385    0.908893      10   False        HistGB (unified)  0.992741    0.304472
-done 8629s

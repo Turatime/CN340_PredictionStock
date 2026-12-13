@@ -1,5 +1,0 @@
-numpy
-pandas>=2
-scikit-learn>=1.5
-torch
-# produced with: scikit-learn 1.9.1, pandas 3.0.5, torch 2.15.0 (CPU)
