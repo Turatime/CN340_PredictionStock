@@ -12,7 +12,7 @@
 |---|---|---|
 | Turatorn Pandumrong | 6710615110 | [Turatime](https://github.com/Turatime) |
 | Naruedee Thienchuboon | 6710615094 | [Naruedeethi](https://github.com/Naruedeethi) |
-| Napattira Loaklemhung | 67105450 | [napattiral276](https://github.com/napattiral276) |
+| Napattira Loaklemhung | 6710545010 | [napattiral276](https://github.com/napattiral276) |
 
 ---
 
