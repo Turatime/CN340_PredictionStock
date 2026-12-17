@@ -1,26 +1,54 @@
-# Intraday data
+# Market & Intraday Data
 
-Source: TradingView (SET, regular session, split-adjusted). Timezone: Asia/Bangkok (+07:00).
-
-| File | Bars | Trading days | Period | Bars per day |
-|---|---|---|---|---|
-| `ADVANC_1m.csv` | 20,097 | 67 | 2026-07-20 09:55 to 2026-10-28 16:36 | 268-309 |
-| `KBANK_1m.csv` | 21,000 | 72 | 2026-07-13 09:59 to 2026-10-28 16:36 | 225-309 |
-| `ADVANC_5m.csv` | 20,264 | 322 | 2025-06-30 09:55 to 2026-10-28 16:35 | 58-64 |
-| `KBANK_5m.csv` | 20,259 | 322 | 2025-06-30 09:55 to 2026-10-28 16:35 | 59-64 |
-| `ADVANC_15m.csv` | 20,258 | 906 | 2023-02-01 09:55 to 2026-10-28 16:30 | 13-23 |
-| `KBANK_15m.csv` | 20,259 | 906 | 2023-02-01 09:55 to 2026-10-28 16:30 | 13-23 |
-| `ADVANC_30m.csv` | 20,338 | 1,652 | 2020-01-02 09:55 to 2026-10-28 16:30 | 8-13 |
-| `KBANK_30m.csv` | 20,328 | 1,652 | 2020-01-02 09:55 to 2026-10-28 16:30 | 8-13 |
-| `ADVANC_1h.csv` | 20,650 | 2,871 | 2015-01-05 09:55 to 2026-10-28 16:00 | 6-8 |
-| `KBANK_1h.csv` | 20,659 | 2,871 | 2015-01-05 09:55 to 2026-10-28 16:00 | 6-8 |
-
-Columns: `datetime,open,high,low,close,volume`. The timestamp is the bar's start time (a 5-minute bar at 10:00 covers 10:00:00-10:04:59).
+Source: TradingView (regular sessions, split-adjusted). Timezone: `Asia/Bangkok` (+07:00).
+Columns in all price CSVs: `datetime,open,high,low,close,volume`. Each `datetime` is the bar's **start time** (for example, a 5-minute bar at `10:00` covers `10:00:00–10:04:59`; the `12:25` bar closes the morning session at `12:30`, and the `16:35` bar is the closing auction).
 
 Minutes with no trades have no bar, so bars per day vary. SET holidays have no bars.
 
-The files were pulled on 2026-10-29 with a TradingView Premium account, which serves about 20,000 bars per interval (a free account serves about 5,000). With Premium, 1m reaches back about 3 months, 5m about 16 months, 15m to 2023, 30m to 2020 and 1h to 2015. Bars of 2026-10-29 (session still open) were left out. `scripts/fetch_intraday.py` uses the free feed and merges new bars into these files, so run it every trading day to keep the older bars.
+## Target stocks (ADVANC, KBANK)
 
-Checks (2026-10-29): every bar already in the files before the Premium pull was identical to the Premium bar at the same timestamp; on the days both files cover, the 5m bars match the 1m bars aggregated to 5 minutes exactly (open/high/low/close and volume), for both ADVANC and KBANK.
+| File | Bars | Trading days | Period (Bangkok time) | Bars / day | Updated by `predict_all.py` |
+|---|---:|---:|---|---|---|
+| `ADVANC_5m.csv` | 22,154 | 352 | `2025-06-30 09:55` to `2026-12-11 16:35` | 58–64 | yes |
+| `KBANK_5m.csv` | 22,148 | 352 | `2025-06-30 09:55` to `2026-12-11 16:35` | 59–64 | yes |
+| `ADVANC_15m.csv` | 20,948 | 936 | `2023-02-01 09:55` to `2026-12-11 16:30` | 13–23 | yes |
+| `KBANK_15m.csv` | 20,949 | 936 | `2023-02-01 09:55` to `2026-12-11 16:30` | 13–23 | yes |
+| `ADVANC_1h.csv` | 20,890 | 2,901 | `2015-01-05 09:55` to `2026-12-11 16:00` | 6–8 | yes |
+| `KBANK_1h.csv` | 20,899 | 2,901 | `2015-01-05 09:55` to `2026-12-11 16:00` | 6–8 | yes |
+| `ADVANC_1m.csv` | 20,097 | 67 | `2026-07-20 09:55` to `2026-10-28 16:36` | 268–309 | no (archive) |
+| `KBANK_1m.csv` | 21,000 | 72 | `2026-07-13 09:59` to `2026-10-28 16:36` | 225–309 | no (archive) |
+| `ADVANC_30m.csv` | 20,351 | 1,653 | `2020-01-02 09:55` to `2026-10-29 16:30` | 8–13 | no (archive) |
+| `KBANK_30m.csv` | 20,328 | 1,652 | `2020-01-02 09:55` to `2026-10-28 16:30` | 8–13 | no (archive) |
 
-ADVANC_15m, ADVANC_30m and ADVANC_1h are the Premium files plus the 2026-10-29 bars that the live fetch had already added (23, 13 and 8 bars), so they end on 2026-10-29. Two ADVANC_30m bars (2026-08-31 12:00 and 2026-09-04 15:30) differ from the earlier free-feed copy in volume only; the Premium values are kept. Task 1 results on this branch were computed on the shorter ADVANC files and need a rerun to match.
+## SET / Sector indices & Futures
+
+| File | Symbol | Bars | Trading days | Period (Bangkok time) | Updated by `predict_all.py` |
+|---|---|---:|---:|---|---|
+| `SET50_1h.csv` | `SET:SET50` | 5,601 | 712 | `2024-01-02 09:55` to `2026-12-11 16:00` | yes |
+| `ICT_1h.csv` | `SET:ICT` | 5,620 | 714 | `2024-01-02 09:55` to `2026-12-11 16:00` | yes |
+| `BANK_1h.csv` | `SET:BANK` | 5,598 | 712 | `2024-01-02 09:55` to `2026-12-11 16:00` | yes |
+| `S501_1h.csv` | `TFEX:S501!` | 6,696 | 957 | `2023-01-03 09:45` to `2026-12-11 16:45` | yes |
+| `BANK_15m.csv` | `SET:BANK` | 5,228 | 228 | `2025-12-01 09:55` to `2026-11-11 16:30` | no (archive) |
+| `ICT_15m.csv` | `SET:ICT` | 5,226 | 228 | `2025-12-01 09:55` to `2026-11-11 16:30` | no (archive) |
+| `SET50_30m.csv` | `SET:SET50` | 5,660 | 438 | `2025-01-02 09:55` to `2026-10-28 16:30` | no (archive) |
+| `S501_30m.csv` | `TFEX:S501!` | 5,714 | 440 | `2025-01-02 09:45` to `2026-10-28 16:45` | no (archive) |
+
+## World markets & FX (Task 1 overnight / intraday features)
+
+| File | Symbol | Bars | Trading days | Period (Bangkok time) | Updated by `predict_all.py` |
+|---|---|---:|---:|---|---|
+| `SPX_1h.csv` | `SP:SPX` | 6,904 | 1,206 | `2023-01-03 21:30` to `2026-12-12 03:30` | yes |
+| `NI225_1h.csv` | `TVC:NI225` | 6,741 | 963 | `2023-01-04 07:00` to `2026-12-11 13:00` | yes |
+| `HSI_1h.csv` | `TVC:HSI` | 5,789 | 969 | `2023-01-03 08:30` to `2026-12-11 14:00` | yes |
+| `ES1_1h.csv` | `CME_MINI:ES1!` | 11,500 | 604 | `2025-01-02 06:00` to `2026-12-12 04:00` | yes |
+| `USDTHB_1h.csv` | `FX_IDC:USDTHB` | 11,919 | 604 | `2025-01-01 05:00` to `2026-12-12 04:00` | yes |
+
+## Dividends (`dividends.csv`)
+
+Contains 6 ex-dividend (XD) dates for **ADVANC** from `2024-02-19` to `2026-08-19` (source: `stockanalysis.com/quote/bkk/ADVANC/dividend`). Used by Task 1 to back-adjust historical ADVANC prices and adjust the morning base price on an XD day. KBANK XD dates are intentionally omitted (documented in root `README.md`).
+
+## Collection & Integrity Notes
+
+- Base history up to `2026-10-28` was pulled on `2026-10-29` using a TradingView Premium account (~20,000 bars per interval, reaching back to 2015 on 1h and 2025-06-30 on 5m).
+- Subsequent bars are fetched and merged incrementally by `scripts/fetch_intraday.py` (called automatically by `predict_all.py`) using TradingView's public chart feed (~5,000 bars window, 15-minute delay). Forming bars are dropped via `--drop-forming 15` so incomplete bars are never written.
+- Integrity check (`2026-10-29`): overlapping bars matched the earlier feed identically, and `5m` bars matched `1m` bars aggregated to 5 minutes (OHLCV) for both ADVANC and KBANK.

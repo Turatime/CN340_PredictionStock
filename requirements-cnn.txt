@@ -1,2 +1,2 @@
-# CNN extras on top of requirements.txt (venv ~/.venvs/cn340-cnn, CPU)
+# CNN extras on top of requirements.txt (CPU PyTorch, Python 3.9–3.12)
 torch==2.2.2

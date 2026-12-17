@@ -1,172 +1,308 @@
-# CN340 Stock trading: forecasting ADVANC and KBANK
+# CN340 Stock Trading: พยากรณ์ราคาและทิศทางหุ้น ADVANC และ KBANK
 
-Team: Turatorn Pandumrong, Naruedee Thienchuboon, Napattira Loaklemhung.
-Final presentation: 16 Nov 2026. Web page: <https://cn340.vercel.app/>.
+โครงงานวิชา CN340: พยากรณ์ราคาปิดปลายรอบ (Task 1) และทิศทางขึ้น / ไม่ขึ้น (Task 2) ของหุ้น **ADVANC** (กลุ่มสื่อสาร) และ **KBANK** (กลุ่มธนาคาร) วันละ 2 รอบ จากแท่งราคา 5 นาทีและข้อมูลตลาดที่เกี่ยวข้อง
+ผลทั้งหมดจัดทำเพื่อการศึกษาเท่านั้น **ไม่ใช่คำแนะนำการลงทุน**
 
-## What the project does
+- **หน้าเว็บสาธารณะ:** <https://cn340.vercel.app/>
+- **นำเสนอ Final Presentation:** 16 พ.ย. 2026
 
-We forecast two SET50 stocks, **ADVANC** (telecom) and **KBANK** (bank), session by session, from 5-minute bars.
+## ผู้จัดทำ
 
-- **Task 1:** the price of the morning close and of the full-day close. Score: RMSE ÷ RMSE of sending the base price
-  unchanged (yesterday's close, or this morning's close). Below 1 is better.
-- **Task 2:** does each session close above its open (up / not up)? Score: accuracy, F1, MCC.
+| ชื่อ–นามสกุล | ชื่อใน Git | GitHub |
+|---|---|---|
+| Turatorn Pandumrong | Turatime / Turatorn Pandumrong | [Turatime](https://github.com/Turatime) |
+| Naruedee Thienchuboon | Naruedeethi | [Naruedeethi](https://github.com/Naruedeethi) |
+| Napattira Loaklemhung | napattiral276 | [napattiral276](https://github.com/napattiral276) |
 
-Both are sent before 09:30 (morning) and before 13:00 (afternoon).
+---
 
-## How to use
+## 1. โจทย์และกติกา
 
-### 1. Set up (once)
+เวลาทั้งหมดเป็นเวลาไทย (`Asia/Bangkok`, UTC+7) และอ้างอิงเวลาเปิด–ปิดตลาดหลักทรัพย์แห่งประเทศไทย (SET)
 
-Needs Python 3.9 to 3.12 (torch 2.2.2 does not install on newer versions).
+| รอบ | Task 1 (ทายราคา) | Task 2 (ทายทิศทาง Up / Not up) | จุดตัดข้อมูล | ช่วงเวลาที่รัน | เส้นตายส่ง |
+|---|---|---|---|---|---|
+| **เช้า** | ราคาปิดภาคเช้า (ราคาปิดแท่ง 5m `12:25` จบ `12:30`) | แท่ง `12:25` ปิดสูงกว่าเปิด `09:55` หรือไม่ | ปิดวันก่อน (`16:35`) + ตลาดโลกถึง `09:00` | `09:16–09:30` | **09:30** |
+| **บ่าย** | ราคาปิดทางการของวัน (แท่ง `16:35` รวม ATC) | แท่ง `16:35` ปิดสูงกว่าเปิด `13:55` หรือไม่ | ปิดภาคเช้า (`12:30`, แท่ง `12:25`) | `12:46–13:00` | **13:00** |
+
+- **Task 1 (ราคา):** วัดผลด้วยอัตราส่วน `RMSE ÷ RMSE ของราคาฐาน` (ราคาฐานรอบเช้า = ราคาปิดวันทำการก่อนหักปันผลวัน XD สำหรับ ADVANC; รอบบ่าย = ราคาปิดภาคเช้า) ค่าน้อยกว่า `1.0` แปลว่าดีกว่าการส่งราคาฐานเฉยๆ · ราคาที่ส่งทุกค่าถูกปัดตามช่วงราคา (Tick Size) ของตลาดหลักทรัพย์ฯ
+- **Task 2 (ทิศทาง):** `Up` หมายถึงราคาปิดเซสชันสูงกว่าราคาเปิดเซสชัน (`close > open`) ส่วน `Not up` รวมกรณีราคาปิดเท่ากับราคาเปิด · วัดผลด้วย Accuracy, F1 (คลาส Up) และ MCC
+- **เหตุผลของช่วงเวลารัน:** ฟีดฟรีของ TradingView หน่วง 15 นาที แท่งสุดท้ายของตลาดโลก `09:00` และแท่งปิดเช้า `12:25` จึงพร้อมใช้งานราว `09:16` และ `12:46`
+
+---
+
+## 2. โมเดลที่เลือกใช้และวิธีการ
+
+การกำหนดโมเดลที่ใช้ส่งจริงอยู่ในตัวแปร `SEND` ของไฟล์ `config.py` ในแต่ละโฟลเดอร์งาน (`task1_price_*` และ `task2_UpDown_*`)
+
+| งาน / หุ้น | รอบเช้า | รอบบ่าย | ชุดข้อมูลที่ใช้วัดคะแนน |
+|---|---|---|---|
+| **Task 1 ADVANC** | **HistGB** (ratio `0.996`) | **HistGB** (ratio `0.955`) | 5-fold walk-forward 184 วัน (`20 ม.ค. – 28 ต.ค. 2026`) |
+| **Task 1 KBANK** | **CNN** (ratio `0.988`) | **ANN** (ratio `1.067`) | 5-fold walk-forward 184 วัน (`20 ม.ค. – 28 ต.ค. 2026`) |
+| **Task 2 ADVANC** | **Logistic** (acc `56.1%`, F1 `0.40`, MCC `+0.06`) | **Logistic** (acc `66.7%`, F1 `0.53`, MCC `+0.30`) | 41 วันเช้า / 42 วันบ่าย ถึง `28 ต.ค. 2026` |
+| **Task 2 KBANK** | **Logistic** (acc `43.9%`, F1 `0.38`, MCC `-0.12`) | **CNN** (acc `64.3%`, F1 `0.35`, MCC `+0.10`) | 41 วันเช้า / 42 วันบ่าย ถึง `28 ต.ค. 2026` |
+
+### อินพุตและสถาปัตยกรรมของแต่ละโมเดล
+
+- **Task 1 ML (`HistGB`, `ANN`):** คัดเลือกฟีเจอร์จากข้อมูลราคารายวัน/รายเซสชัน, แท่ง intraday `5m`/`15m`, ดัชนี `SET50`, ดัชนีกลุ่ม (`ICT`/`BANK`), ตลาดโลก (`SPX`, `NI225`, `HSI`, `ES1`, `USDTHB`, `S501`) และฟีเจอร์จากงานวิจัย (ดูรายการฟีเจอร์ทั้งหมดใน `ml/features.py` และชุดที่ถูกเลือกจริงใน `<task>/model/info.json`) · โมเดลเรียนรู้การเปลี่ยนแปลงราคาในหน่วย basis points แล้วนำไปบวกกับราคาฐานและปัดตาม Tick Size
+- **Task 1 CNN (`CandleCNN` — ใช้ใน KBANK เช้า):** 2D-CNN โครงสร้าง `3 × [Conv 3×3 → BatchNorm → ReLU → MaxPool 2×2] → GlobalAvgPool → Dropout(0.3) → Linear` (23,585 พารามิเตอร์, เฉลี่ย 3 seed) รับภาพแท่งเทียนขาวดำ 1 channel ขนาด `32 × 90` จาก 30 แท่ง 5 นาทีล่าสุดก่อนเวลาทำนาย
+- **Task 2 ML (`Logistic Regression`):** ใช้ 5 ฟีเจอร์ที่รู้ก่อนเวลาส่ง (รอบเช้า: ผลตอบแทนบ่าย/เช้า/ทั้งวัน, ช่วงราคา, และสัดส่วน volume ของวันก่อน; รอบบ่าย: ผลตอบแทน, ช่วงราคา, สัดส่วน volume, ผลตอบแทนชั่วโมงสุดท้ายของภาคเช้า และ overnight gap)
+- **Task 2 CNN (ใช้ใน KBANK บ่าย):** 1D-CNN รับลำดับแท่ง 5 นาทีภาคเช้าขนาด `31 แท่ง × 3 ช่อง` (ผลตอบแทนสะสมจากราคาเปิดเซสชัน, ช่วงราคา high–low, ปริมาณซื้อขายเทียบค่าเฉลี่ยในเซสชัน)
+
+### กติกาการส่งคำตอบ
+
+- **ห้ามส่ง baseline แทนโมเดล:** ระบบจะไม่ส่งราคาฐาน (naive) หรือ "ไม่ขึ้นเสมอ" (`always_not_up`) แทนโมเดล หากโมเดล Task 1 รันไม่ได้จะหยุดและไม่บันทึก log (ราคาที่โมเดลทายยังอาจเท่ากับราคาฐานได้เมื่อขนาดการขยับน้อยกว่าครึ่งช่องราคา)
+- สำหรับ Task 2 การทาย "ไม่ขึ้นเสมอ" ยังได้ Accuracy สูงกว่าทุกโมเดล (เช้า `61.0%`, บ่าย `71.4%`) เนื่องจากเซสชันส่วนใหญ่ไม่ได้ปิดบวก แต่ได้ `F1 = 0` และ `MCC = 0`
+- โฟลเดอร์ `model/` ของแต่ละงานเก็บเฉพาะไฟล์โมเดลที่ใช้ส่งจริง พร้อม `model/info.json` ที่ระบุชื่อไฟล์ อินพุต ช่วงวันที่ฝึก และคะแนน
+
+---
+
+## 3. ข้อมูลและโมเดลใน Repo มีถึงไหน
+
+ดูรายละเอียดจำนวนแท่งและช่วงวันที่ของไฟล์ CSV ทุกไฟล์ได้ที่ [`data/README.md`](data/README.md)
+
+| ข้อมูล | ตำแหน่งไฟล์ | ช่วงวันที่ใน Repo | หมายเหตุ |
+|---|---|---|---|
+| แท่งราคาหลัก (`5m`, `15m`, `1h`) ของ ADVANC & KBANK | `data/<TICKER>_{5m,15m,1h}.csv` | ตั้งแต่ `2015–2025` ถึง **`11 ธ.ค. 2026`** | อัปเดตอัตโนมัติโดย `predict_all.py` |
+| ดัชนี SET50, กลุ่ม ICT/BANK, TFEX S501 (`1h`) | `data/{SET50,ICT,BANK,S501}_1h.csv` | ถึง **`11 ธ.ค. 2026`** | อัปเดตอัตโนมัติโดย `predict_all.py` |
+| ตลาดโลก & ค่าเงิน (`SPX`, `NI225`, `HSI`, `ES1`, `USDTHB`) | `data/<SYMBOL>_1h.csv` | ถึง **`11–12 ธ.ค. 2026`** | ใช้เป็นฟีเจอร์ของ Task 1 |
+| วันขึ้นเครื่องหมาย XD | `data/dividends.csv` | `2024-02-19` – `2026-08-19` (6 ครั้ง) | เฉพาะ ADVANC (ตั้งใจไม่รวม KBANK) |
+| แท่งเก็บถาวร (`1m`, `30m`, `BANK_15m`, `ICT_15m`) | `data/*.csv` | จบ `28 ต.ค. – 11 พ.ย. 2026` | ไม่ได้ใช้ตอนทำนายสด |
+| โมเดลที่ฝึกเก็บไว้ | `task*/model/` | ฝึกถึง **`11 ธ.ค. 2026`** | ดูรายละเอียดใน `<task>/model/info.json` |
+| ประวัติคำทาย & Blind test บนเว็บ | `web/data/history.json`, `web/data/blind.json` | `4 พ.ย. – 14 ธ.ค. 2026` (75 รายการ) | แถว `14 ธ.ค. เช้า` ยังรอราคาจริงหลัง `11 ธ.ค.` |
+
+- ข้อมูลหลัง `11 ธ.ค. 2026`: เมื่อรัน `python predict_all.py` (ต้องต่ออินเทอร์เน็ต) สคริปต์จะดึงแท่งใหม่จาก TradingView public feed มาต่อท้ายให้เอง · หากต้องการรันแบบออฟไลน์ด้วยข้อมูลที่มีอยู่ใน `data/` ให้ใส่ `--no-fetch`
+
+---
+
+## 4. การติดตั้ง (ทำครั้งเดียว)
+
+ต้องใช้ **Python 3.9 ถึง 3.12** (`torch==2.2.2` ยังไม่รองรับ Python 3.13 ขึ้นไป) · ไฟล์ `requirements.txt` ตรึงเวอร์ชันแพ็กเกจให้ตรงกับโมเดลที่บันทึกไว้ด้วย `joblib`
 
 ```bash
-cd "Stock trading"
-python3.12 -m venv .venv
-source .venv/bin/activate          # run this line again in every new terminal
+git clone https://github.com/Turatime/CN340.git
+cd CN340
+
+# สร้าง virtual environment
+python3.12 -m venv .venv          # Windows: py -3.12 -m venv .venv
+
+# เปิดใช้งาน venv (ต้องรันคำสั่งนี้ทุกครั้งที่เปิด terminal ใหม่)
+#   macOS / Linux:       source .venv/bin/activate
+#   Windows PowerShell:  .venv\Scripts\Activate.ps1
+#   Windows Git Bash:    source .venv/Scripts/activate
+
 pip install -r requirements.txt -r requirements-cnn.txt -r requirements-dev.txt
 ```
 
-### 2. Forecast, twice every trading day
+ตรวจสอบว่าการติดตั้งและชุดทดสอบผ่านครบ (ใช้เวลาประมาณ 3 นาที ควรได้ **`49 passed`**):
+
+```bash
+python -m pytest tests -q
+```
+
+---
+
+## 5. การทำนายสด (วันละ 2 รอบ)
 
 ```bash
 python predict_all.py
 ```
 
-| Run it at | Answers | Why then |
+| ช่วงเวลาที่รัน | รอบที่ตอบ | เหตุผล |
 |---|---|---|
-| 09:16-09:30 | morning: price at the morning close, up / not up | prices come 15 minutes late, and the ADVANC price uses world markets up to 09:00 |
-| 12:46-13:00 | afternoon: price at the day's close, up / not up | the last morning bar arrives at about 12:46 |
+| `09:16–09:30` | **เช้า** (ราคาปิดเช้า + Up / Not up) | ฟีดหน่วง 15 นาที และราคา ADVANC ใช้ข้อมูลตลาดโลกถึง `09:00` |
+| `12:46–13:00` | **บ่าย** (ราคาปิดวัน + Up / Not up) | แท่ง 5 นาทีสุดท้ายของภาคเช้า (`12:25`) มาถึงราว `12:46` |
 
-It takes about 25 seconds: it downloads the newest prices, asks the saved models, prints the answers, adds them to the logs
-and updates the table of the web page. It also fills in the real result of earlier forecasts. It never retrains a model.
+สคริปต์ใช้เวลาประมาณ 25 วินาที: ดึงแท่งราคาล่าสุดลง `data/`, เรียกโมเดลที่บันทึกไว้ใน `<task>/model/`, พิมพ์คำตอบบนหน้าจอ, บันทึกลง log ของแต่ละโฟลเดอร์, และอัปเดตตาราง `web/data/history.json` (พร้อมเติมราคาจริงของคำทายรอบก่อนหน้า) โดย**ไม่เทรนโมเดลใหม่**
 
-- **Run again:** fine. The last answer before the deadline (09:30 or 13:00) counts.
-- **Too late:** the answer uses only prices known before the deadline, is marked ย้อนหลัง (late), and never replaces one made in time.
-- **After 16:55 or at the weekend:** it answers the morning of the next weekday. Run it again at 09:16, the ADVANC price can change overnight.
-- `--dry-run` only prints the answers. `--no-fetch` works without internet, on the prices already in `data/`.
+- **รันซ้ำได้:** คำตอบสุดท้ายที่ทำก่อนเส้นตาย (`09:30` หรือ `13:00`) จะถูกใช้เป็นคำตอบหลัก
+- **รันหลังเส้นตาย:** ระบบตัดข้อมูลเฉพาะที่รู้ก่อนเส้นตายเท่านั้น ติดป้ายว่า `ย้อนหลัง` และ**ไม่เขียนทับ**คำตอบที่ทำทันเวลา
+- **หลัง `16:55` หรือเสาร์–อาทิตย์:** ระบบจะทำนายรอบเช้าของวันทำการถัดไป (ควรรันซ้ำอีกครั้งตอน `09:16` เพราะราคา ADVANC ใช้ตลาดโลกข้ามคืน)
+- **ตัวเลือกเสริม:**
+  - `--dry-run` พิมพ์ผลบนหน้าจออย่างเดียว ไม่บันทึกลง log และไม่แก้ไฟล์เว็บ
+  - `--no-fetch` ไม่ต่ออินเทอร์เน็ต ใช้เฉพาะแท่งราคาที่มีอยู่ใน `data/`
+  - `--push` ทำนาย + commit เฉพาะไฟล์ราคา/log/ตารางเว็บ + pull/push ขึ้น branch `main` เพื่ออัปเดตเว็บสาธารณะทันที (หาก push ไม่สำเร็จ คำตอบยังถูกบันทึกในเครื่องไว้แล้ว)
 
-### 3. See the results
+ตัวอย่างการลองรันแบบออฟไลน์โดยไม่แก้ไฟล์ใดๆ:
 
 ```bash
-python scripts/serve_web.py        # then open http://localhost:8000, stop with Ctrl+C
+python predict_all.py --dry-run --no-fetch
 ```
 
-- **ผลที่เคยทำนาย:** every forecast with the real result, newest first, ten rows a page. On top: RMSE and right / wrong for each round.
-- **ผล blind test:** the 20 sessions of 9-13 Nov 2026 with all scores.
+ตัวอย่างผลลัพธ์บนหน้าจอ (เมื่อรันหลัง `16:55` ด้วยข้อมูลถึง `11/12/2026`):
 
-Refresh the page after a forecast. The pages do not name models on purpose; see "Result presented on 16 Nov 2026" for what
-produced the blind-test answers.
+```text
+ทำนายสำหรับวันศุกร์ที่ 18/12/2026
+ราคา ADVANC ล่าสุดที่ใช้: 11/12/2026 16:35
+ราคา KBANK ล่าสุดที่ใช้: 11/12/2026 16:35
 
-### The public page
+หุ้น       รอบ    ราคา      Up / Not up
+ADVANC   เช้า    328.00    Not up  (โอกาส Up 34%)
+ADVANC   บ่าย    ทำนายได้หลัง 12:46 น. ของวันนั้น
+KBANK    เช้า    248.00    Not up  (โอกาส Up 48%)
+KBANK    บ่าย    ทำนายได้หลัง 12:46 น. ของวันนั้น
+```
 
-<https://cn340.vercel.app/> reads the same file, `web/data/history.json`, from the `main` branch. There is no database: the log is
-kept in git. To forecast and update the public page in one go:
+---
+
+## 6. การจำลองย้อนหลัง (Replay) สำหรับตรวจงาน
+
+สามารถทดสอบย้อนหลังกับวันในอดีตที่มีข้อมูลใน `data/` (เช่น สัปดาห์ Blind Test `2026-11-09` ถึง `2026-11-13`) แบบออฟไลน์ได้ด้วยคำสั่งแยกตามโฟลเดอร์งาน โดยใส่ `--no-fetch --dry-run`:
+
+```bash
+# Task 1 (ราคา): ระบุ --target และ --asof (เวลาตัดข้อมูลของรอบนั้น)
+python -m task1_price_advanc.predict --round morning --target 2026-11-13 --asof "2026-11-13 09:16" --no-fetch --dry-run
+python -m task1_price_kbank.predict  --round morning --target 2026-11-13 --asof "2026-11-13 09:16" --no-fetch --dry-run
+
+# Task 2 (ทิศทาง): ระบุ --session และ --date
+python -m task2_UpDown_advanc.predict --session morning --date 2026-11-13 --no-fetch --dry-run
+python -m task2_UpDown_kbank.predict  --session morning --date 2026-11-13 --no-fetch --dry-run
+```
+
+ตัวอย่างผลที่ควรได้สำหรับ `ADVANC` เช้า `2026-11-13`:
+
+```text
+ADVANC morning 2026-11-13: 343.00 from HistGB (base 343.00) [replay: run after the deadline on data cut at 2026-11-13 09:16; not sent]
+ADVANC morning 2026-11-13: NOT UP from logreg (P(up) logreg 0.42, P(up) cnn 0.51) [after the deadline]
+```
+
+- **ป้องกันการเห็นอนาคตตอน replay:** เนื่องจากโมเดลที่บันทึกไว้ใน `model/` ฝึกถึง `11 ธ.ค. 2026` เมื่อสั่ง replay วันที่เก่ากว่า สคริปต์จะตัดข้อมูลที่เวลา `--asof` / เส้นตาย แล้วฝึกโมเดลชั่วคราวด้วยข้อมูลก่อนวันนั้นเท่านั้น โดย**ไม่เขียนทับ**ไฟล์โมเดลใหม่กว่าใน `model/`
+- **หมายเหตุ:** คำสั่งด้านบนรันโมเดลชุดปัจจุบันหลังปรับโครงสร้างโฟลเดอร์ ส่วนคำตอบและโค้ดชุดที่ส่งจริงในสัปดาห์ Blind Test (`9–13 พ.ย. 2026`) ถูกเก็บไว้ใน `web/data/blind.json` และ commit `ff6ea73`
+
+---
+
+## 7. การดูผลผ่านหน้าเว็บ
+
+### เปิดดูบนเครื่องตัวเอง
+
+```bash
+python scripts/serve_web.py        # เปิด http://localhost:8000 (ปิดด้วย Ctrl+C)
+```
+
+- **ผลที่เคยทำนาย (`index.html`):** แสดงทุกคำทายเทียบกับผลจริง เรียงจากใหม่ไปเก่า (หน้าละ 10 แถว) พร้อมสรุป RMSE และจำนวนที่ทายถูก/ผิดแยกตามรอบ
+- **ผล blind test (`blind-test.html`):** แสดงคำตอบทั้ง 20 รอบของวันที่ `9–13 พ.ย. 2026` พร้อมคะแนนครบทุกตัวชี้วัด
+
+หลังรัน `predict_all.py` ให้รีเฟรชหน้าเว็บเพื่อดูผลล่าสุด · หน้าเว็บตั้งใจไม่แสดงชื่อโมเดล (มี test ตรวจสอบใน `tests/test_web.py`) สามารถดูรายละเอียดโมเดลได้ในหัวข้อ 2 และหัวข้อ 9
+
+### หน้าเว็บสาธารณะ
+
+<https://cn340.vercel.app/> โฮสต์แบบ static บน Vercel โดยอ่านไฟล์ `web/data/history.json` จาก branch `main` โดยตรง (ไม่มีฐานข้อมูล แยกเก็บ log ใน git) หากต้องการทำนายและอัปเดตหน้าเว็บสาธารณะในคำสั่งเดียว:
 
 ```bash
 python predict_all.py --push
 ```
 
-It commits only the prices and logs, takes in what team mates pushed, and pushes to `main`. If that fails (no internet, another
-branch) the answers are still saved on this computer; run it again later.
+---
 
-### 4. Retrain, about once a week
+## 8. การเทรนโมเดลใหม่ และคำสั่งอื่นๆ
 
-`predict_all.py` says so when a model has not seen the last 5 trading days. Do it after 16:55, not in the minutes before a deadline.
+`predict_all.py` จะแจ้งเตือนเมื่อมีโมเดลที่ไม่ได้เห็นข้อมูลครบ 5 วันทำการล่าสุด ควรรันเทรนใหม่หลัง `16:55` (ไม่ควรรันก่อนเส้นตาย):
 
 ```bash
 python -m task1_price_advanc.train
-python -m task1_price_kbank.train          # a few minutes, it has a CNN
+python -m task1_price_kbank.train          # ใช้เวลาไม่กี่นาที (มี CNN)
 python -m task2_UpDown_advanc.train
 python -m task2_UpDown_kbank.train
 ```
 
-### When something goes wrong
-
-| Message | What to do |
-|---|---|
-| `ModuleNotFoundError` | run `source .venv/bin/activate` first |
-| ยังไม่มีราคาช่วง 12:25 / 16:35 | the price has not arrived: wait a minute and run again. If it stays, the market is closed that day |
-| ทำนายได้หลัง 12:46 น. | too early for the afternoon round |
-| ระวัง: ดึงราคาใหม่ไม่ได้ ... | the download failed and old prices were used: check the internet and run again |
-
-### Other commands
+คำสั่งเสริมอื่นๆ:
 
 ```bash
-python -m pytest tests -q                                  # all tests, about 3 minutes
-python -m task1_price_advanc.predict --round morning       # one stock and task; retrains an old model by itself
-python -m task2_UpDown_kbank.predict --session morning     # the same for Task 2; trains before every answer
-python scripts/export_history.py                           # only rebuild the table of the web page from the logs
+python -m pytest tests -q                                  # รัน test ทั้งหมด (~3 นาที)
+python -m task1_price_advanc.predict --round morning       # รันแยกเฉพาะหุ้น/งาน (เทรนให้อัตโนมัติถ้าโมเดลเก่าเกิน 5 วัน)
+python -m task2_UpDown_kbank.predict --session morning     # รันแยก Task 2 (เทรนใหม่ทุกครั้งก่อนตอบ)
+python -m task1_price_advanc.ml.evaluate                   # ประเมิน Task 1 ML ใหม่ (1–2 นาที)
+python -m task2_UpDown_advanc.evaluate                     # ประเมิน Task 2 ใหม่
+python scripts/export_history.py                           # สร้าง web/data/history.json ใหม่จากไฟล์ log
 ```
 
-## Folders
+---
 
-Every task and stock has its own folder, and each folder works on its own: data code, ML, CNN, trained models, results.
+## 9. ผลลัพธ์
 
+### ผลบนวันใหม่หลังเลือกโมเดล (Out-of-sample check)
+
+ทดสอบบนข้อมูลที่ยังไม่มีตอนเลือกโมเดล: มีเพียง **Task 1 KBANK รอบบ่าย** และ **Task 2 ADVANC รอบเช้า** ที่ชนะ baseline
+
+| งาน / หุ้น | รอบเช้า | รอบบ่าย |
+|---|---|---|
+| Task 1 ADVANC (`12 พ.ย. – 11 ธ.ค. 2026`, 20 วัน) | ratio `1.018` | ratio `1.057` |
+| Task 1 KBANK (ช่วงวันเดียวกัน, 20 วัน) | ratio `1.027` | ratio **`0.977`** (ขยับจากราคาฐาน 6 วัน) |
+| Task 2 ADVANC (`16 พ.ย. – 11 ธ.ค. 2026`, 18 วัน) | **`66.7%`** (ไม่ขึ้นเสมอ `55.6%`) | `38.9%` (ไม่ขึ้นเสมอ `66.7%`) |
+| Task 2 KBANK (ช่วงวันเดียวกัน, 18 วัน) | `44.4%` (ไม่ขึ้นเสมอ `77.8%`) | `55.6%` (ไม่ขึ้นเสมอ `61.1%`) |
+
+### ผลที่นำเสนอวัน Final Presentation (`16 พ.ย. 2026`)
+
+ชุดนี้คือโมเดลที่ส่งจริงในช่วง Blind Test `9–13 พ.ย. 2026` ก่อนปรับโครงสร้างโฟลเดอร์ (ตอนนั้น KBANK Task 1 ส่งราคาฐาน และ Task 2 ส่ง "ไม่ขึ้น" 18 จาก 20 รอบ) โค้ดต้นฉบับเก็บไว้ที่ commit `ff6ea73`
+
+| งาน | ช่วงพัฒนา (Development) | Blind Test (`9–13 พ.ย. 2026`) |
+|---|---|---|
+| **Task 1** | ML ดีที่สุด: ADVANC เช้า `0.999`, บ่าย `0.970`; KBANK เช้า `0.993`, บ่าย `1.000` · CNN `0.985–1.034` ไม่ผ่านเกณฑ์ส่ง | ratio เทียบ naive **`1.026`** จาก 20 คำทาย (RMSE `2.80` เทียบ `2.73` บาท) · ADVANC `1.087`, KBANK `1.000` (ส่ง naive) |
+| **Task 2** | 194 เซสชัน: ไม่มีโมเดลชนะ "ไม่ขึ้นเสมอ" (`66.0%`) · ดีสุด Logistic `57.2%`, MCC `+0.105` | ส่งจริงถูก **`12/20`** (`60.0%`) · ไม่ขึ้นเสมอ `12/20`, ANN `13/20`, CNN `12/20`, Logistic `9/20` |
+
+**สรุปสั้นๆ:** ไม่มีโมเดลใดชนะ baseline อย่างมีนัยสำคัญ สัญญาณเดียวที่ดูดีในช่วงพัฒนา (ADVANC รอบบ่าย ratio `0.970`) ไม่คงอยู่บน 5 วัน Blind Test (`1.581`) · ดูตารางรายวันทั้งหมดได้ที่หน้าเว็บ [`web/blind-test.html`](web/blind-test.html) และ <https://cn340.vercel.app/blind-test.html>
+
+---
+
+## 10. การป้องกันการเห็นอนาคตและการทดสอบ
+
+โปรเจกต์มีชุดทดสอบอัตโนมัติใน `tests/` (49 tests) ครอบคลุม 5 ประเด็นหลัก:
+
+1. **ไม่ใช้ข้อมูลอนาคต (No Data Leakage):** ทุกฟีเจอร์และภาพแท่งเทียนตัดข้อมูลด้วย `cut(asof)` / `known_at` และไม่ดึงแท่งข้ามช่วงพักเที่ยง (`test_features_never_read_bars_after_the_forecast_time`, `test_window_never_crosses_lunch_or_shows_the_future`)
+2. **ฝึกกับทำนายสดใช้โค้ดเดียวกัน (Train = Live Parity):** ตรวจว่าแถวฟีเจอร์และภาพที่สร้างตอนทำนายสดตรงกับตอนฝึกทุกค่า (`test_live_row_equals_the_training_row`, `test_training_picture_equals_the_live_picture`)
+3. **แบ่งตามเวลาและเว้นระยะ (Time-based Split):** การคัดเลือกฟีเจอร์/พารามิเตอร์และ inner folds เว้น gap 5 วันทำการ ไม่แอบเห็นอนาคต (`test_selection_and_fit_ignore_the_future`, `test_inner_folds_keep_a_five_day_gap`)
+4. **กติกาตลาดและนโยบายการส่ง:** ราคาที่ทายต้องอยู่บน Tick Size ของ SET และไม่ส่งราคาฐานหรือคำตอบคงที่แทนโมเดล (`test_price_is_on_the_set_tick_and_base_is_never_chosen_on_purpose`, `test_the_sent_model_is_never_a_constant_answer`)
+5. **ความโปร่งใสของ Log และหน้าเว็บ:** คำตอบที่รันหลังเส้นตายติดป้าย `ย้อนหลัง` และไม่เขียนทับคำตอบที่ส่งทันเวลา · ข้อมูลบนเว็บตรงกับไฟล์ log และไม่เปิดเผยชื่อโมเดล (`test_log_keeps_the_last_answer_made_in_time`, `test_history_is_up_to_date_and_agrees_with_the_blind_test`)
+
+```bash
+python -m pytest tests -q
 ```
-task1_price_advanc/    ml/  cnn/  model/  results/   train.py  predict.py
-task1_price_kbank/     ml/  cnn/  model/  results/   train.py  predict.py
-task2_UpDown_advanc/   ml/  cnn/  model/  results/   train.py  predict.py  evaluate.py
-task2_UpDown_kbank/    ml/  cnn/  model/  results/   train.py  predict.py  evaluate.py
 
-predict_all.py         every forecast of the next trading day in one command
+---
 
-data/       price bars from TradingView, dividends.csv (ADVANC only, on purpose)
-scripts/    fetch_intraday.py (download new bars), export_history.py (logs → web page), serve_web.py (open it locally)
-web/        the web page (static): index.html (every forecast and its result), blind-test.html (results of 9-13 Nov)
-tests/      pytest, including the checks that no feature reads future bars
-docs/       reports, Q&A, the professor's comments (written before this layout; old paths are in commit ff6ea73)
-.github/workflows/   scheduled runs (switched off)
+## 11. โครงสร้างโฟลเดอร์
+
+แต่ละงานและหุ้นมีโฟลเดอร์ของตัวเองที่ทำงานจบในตัว (โค้ดเตรียมข้อมูล, ML, CNN, โมเดลที่ฝึกแล้ว, ผลลัพธ์ และ README แยก):
+
+```text
+task1_price_advanc/   ml/  cnn/  model/  results/  config.py  train.py  predict.py  README.md
+task1_price_kbank/    ml/  cnn/  model/  results/  config.py  train.py  predict.py  README.md
+task2_UpDown_advanc/  ml/  cnn/  model/  results/  config.py  dataset.py  train.py  predict.py  evaluate.py  README.md
+task2_UpDown_kbank/   ml/  cnn/  model/  results/  config.py  dataset.py  train.py  predict.py  evaluate.py  README.md
+
+predict_all.py        คำสั่งเดียวสำหรับทำนายทั้ง 2 หุ้น 2 งาน บันทึก log และอัปเดตหน้าเว็บ
+data/                 แท่งราคาจาก TradingView และ dividends.csv (ดู data/README.md)
+scripts/              fetch_intraday.py (ดึงแท่งใหม่), export_history.py (log → เว็บ), serve_web.py (เปิดเว็บในเครื่อง)
+web/                  หน้าเว็บ static (index.html, blind-test.html, data/history.json, data/blind.json)
+tests/                ชุดทดสอบ pytest (no-leakage, train=live parity, predict_all, web)
+docs/                 เอกสารประกอบและ Q&A จากช่วงก่อนปรับโครงสร้างโฟลเดอร์ (path เก่าดูได้ที่ commit ff6ea73)
+.github/workflows/    workflow สำหรับรัน CI tests และทำนายแบบกดรันมือ (ปิด cron อัตโนมัติแล้ว)
 ```
 
-The code of the two stocks is the same except `config.py`. A fix in one folder has to be copied to the other.
+โค้ดของ ADVANC และ KBANK ในแต่ละ Task เหมือนกันทั้งหมดยกเว้น `config.py` (หากแก้บั๊กในโฟลเดอร์หนึ่งต้องคัดลอกไปอีกโฟลเดอร์ด้วย)
 
-## Which model is sent
+---
 
-| | Morning | Afternoon |
-|---|---|---|
-| Task 1 ADVANC | HistGB, ratio 0.996 | HistGB, ratio 0.955 |
-| Task 1 KBANK | CNN, ratio 0.988 | ANN, ratio 1.067 |
-| Task 2 ADVANC | Logistic, accuracy 56.1% | Logistic, accuracy 66.7% |
-| Task 2 KBANK | Logistic, accuracy 43.9% | CNN, accuracy 64.3% |
+## 12. การรันอัตโนมัติบน GitHub Actions (ปิดไว้)
 
-Change it in `SEND` in the folder's `config.py`. The base price and "always not up" are never sent
-in place of a model: if no Task 1 model can run, the run fails and nothing is logged. A model's own price can still equal the
-base price when its move is smaller than half a price tick. For Task 2 "always not up" is still more accurate than every model (61.0% mornings, 71.4% afternoons).
+ไฟล์ `.github/workflows/task1_live.yml` และ `.github/workflows/task2_live.yml` ปิดการตั้งเวลาอัตโนมัติ (`schedule`) แล้วตั้งแต่หลังวันที่ `19 พ.ย. 2026` เนื่องจาก GitHub Actions มักเริ่มงานช้ากว่าเวลาที่ตั้งไว้หลายชั่วโมงจนเลยเส้นตาย แนะนำให้รันในเครื่องด้วย `python predict_all.py` (หรือกดรันมือผ่าน `workflow_dispatch` บน GitHub) ทั้งนี้ `push` ขึ้น `main` ยังรัน `pytest` อัตโนมัติ
 
-**Check on new days** (data nobody had when the models were chosen): only Task 1 KBANK afternoon and Task 2 ADVANC morning
-beat the simple answer.
+---
 
-| | Morning | Afternoon |
-|---|---|---|
-| Task 1 ADVANC, 12 Nov - 11 Dec, 20 days | 1.018 | 1.057 |
-| Task 1 KBANK, same days | 1.027 | 0.977 (moved on 6 days) |
-| Task 2 ADVANC, 16 Nov - 11 Dec, 18 days | 66.7% (always not up 55.6%) | 38.9% (66.7%) |
-| Task 2 KBANK, same days | 44.4% (77.8%) | 55.6% (61.1%) |
+## 13. การแก้ปัญหาที่พบบ่อย
 
-`model/` holds only the models that are sent. `model/info.json` says which file each round uses, its inputs, training days and
-score.
+| ข้อความที่พบ | วิธีแก้ |
+|---|---|
+| `ModuleNotFoundError` | เปิดใช้งาน virtual environment ก่อน (`.venv`) ตามหัวข้อ 4 |
+| `ยังไม่มีราคาช่วง 12:25 / 16:35 ...` | แท่งราคายังมาไม่ถึง รอสักครู่แล้วรันใหม่ (ถ้ายังไม่มา อาจเป็นวันหยุดตลาด) |
+| `ทำนายได้หลัง 12:46 น. ของวันนั้น` | รันรอบบ่ายเร็วเกินไป ต้องรอให้แท่งปิดเช้ามาถึงก่อน (`12:46`) |
+| `ระวัง: ดึงราคาใหม่ไม่ได้ ...` | ดึงราคาจาก TradingView ไม่สำเร็จและระบบใช้ราคาเดิมในเครื่อง เช็กอินเทอร์เน็ตแล้วรันซ้ำ |
 
-## Result presented on 16 Nov 2026
+---
 
-These are the models sent during the blind test, before this folder layout (KBANK Task 1 sent the base price, Task 2 sent
-"not up" in 18 of the 20 sessions). The code behind them is in commit `ff6ea73`.
+## 14. ข้อจำกัดที่ทราบ
 
-| | Development | Blind test 9-13 Nov |
-|---|---|---|
-| Task 1 | best ML ratio: ADVANC AM 0.999, PM 0.970; KBANK AM 0.993, PM 1.000. CNN 0.985-1.034, never passed the send rule | ratio to naive **1.026** over 20 forecasts (RMSE 2.80 vs 2.73 baht). ADVANC 1.087, KBANK 1.000 (sent naive) |
-| Task 2 | 194 sessions: no model beats "always not up" (66.0%); best Logistic 57.2%, MCC +0.105 | sent 12/20 right (60%). "Always not up" 12/20, ANN 13/20, CNN 12/20, Logistic 9/20 |
-
-In one line: no model beats naive with significance. The one signal, ADVANC afternoon (0.970 in development), did not hold
-on the 5 blind days (1.581). Day-by-day tables are on the web page and in the slides.
-
-## Scheduled runs (switched off)
-
-`.github/workflows/task1_live.yml` and `task2_live.yml` can make the same forecasts on GitHub. They were switched off after
-19 Nov 2026: GitHub often starts scheduled jobs hours late, after the deadline. Use `predict_all.py` instead.
-
-## Limits we state
-
-- Models, windows and the Task 1 rule "use the full predicted move" (ADVANC) were chosen on the same days that measure them.
-- No KBANK dividends (XD) in `data/dividends.csv`.
-- Until December 2026 the Task 1 parameter search had a bug: it always kept the first value of the grid. Those fixed values
-  are the ones used now; a working search scored worse on all four stock and round pairs.
+- **Selection bias ช่วงพัฒนา:** โมเดล, ความยาวหน้าต่างฝึก (`W`), และกติกาใช้ขนาดการขยับเต็ม (`lam = 1.0` ของ ADVANC) ถูกเลือกบนชุดวันเดียวกับที่วัดคะแนนช่วงพัฒนา
+- **ปันผล (XD) ของ KBANK:** `data/dividends.csv` มีเฉพาะวัน XD ของ ADVANC เท่านั้น ไม่มีวัน XD ของ KBANK
+- **บั๊ก grid search ในอดีต:** ก่อน ธ.ค. 2026 โค้ดค้นหาพารามิเตอร์ของ Task 1 มีบั๊กที่เลือกค่าแรกใน grid เสมอ ซึ่งค่าคงที่ชุดนั้นคือค่าที่ใช้งานอยู่ปัจจุบัน (เมื่อแก้ให้ค้นหาจริงแล้วคะแนนแย่ลงทั้ง 4 คู่หุ้น–รอบ)
+- **ความสดของข้อมูลและความหน่วงฟีด:** ข้อมูลใน repo หยุดที่ `11 ธ.ค. 2026` และไม่มีเซิร์ฟเวอร์รันอัตโนมัติแล้ว ต้องรัน `predict_all.py` เองพร้อมอินเทอร์เน็ตเพื่อดึงข้อมูลใหม่จาก TradingView public feed (หน่วง 15 นาที)

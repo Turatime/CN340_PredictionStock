@@ -3,15 +3,10 @@ name: Task 1 live forecast
 # ADVANC and KBANK, two rounds a day (Bangkok time):
 #   morning    send before 09:30, predict.py waits for the 09:16 bar (data is 15 minutes late)
 #   afternoon  send before 13:00, predict.py waits for the 12:46 bar
-# GitHub starts scheduled jobs late, sometimes by an hour, so each round has two crons well before
-# the window. A stock that already has a forecast for the round is skipped. If the job starts after the
-# deadline, predict.py marks the row as a replay and this run turns red so the delay is visible.
+# Scheduled cron triggers were switched off after 19 Nov 2026 because GitHub often started
+# scheduled jobs hours after the deadline. Run locally with `python predict_all.py`, or trigger
+# manually via workflow_dispatch. Push events still run pytest.
 on:
-  schedule:
-    - cron: '30 1 * * 1-5'   # morning   08:30
-    - cron: '50 1 * * 1-5'   # morning   08:50 (backup)
-    - cron: '15 5 * * 1-5'   # afternoon 12:15
-    - cron: '35 5 * * 1-5'   # afternoon 12:35 (backup)
   workflow_dispatch:
     inputs:
       round:
@@ -50,7 +45,7 @@ jobs:
       contents: write
     env:
       TZ: Asia/Bangkok
-      ROUND: ${{ (github.event.schedule == '30 1 * * 1-5' || github.event.schedule == '50 1 * * 1-5') && 'morning' || (github.event.schedule == '15 5 * * 1-5' || github.event.schedule == '35 5 * * 1-5') && 'afternoon' || inputs.round }}
+      ROUND: ${{ inputs.round }}
     steps:
       - uses: actions/checkout@v4
         with:
