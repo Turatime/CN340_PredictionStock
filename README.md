@@ -80,8 +80,8 @@
 ต้องใช้ **Python 3.9 ถึง 3.12** (`torch==2.2.2` ยังไม่รองรับ Python 3.13 ขึ้นไป) · ไฟล์ `requirements.txt` ตรึงเวอร์ชันแพ็กเกจให้ตรงกับโมเดลที่บันทึกไว้ด้วย `joblib`
 
 ```bash
-git clone https://github.com/Turatime/CN340.git
-cd CN340
+git clone https://github.com/Turatime/CN340_PredictionStock.git
+cd CN340_PredictionStock
 
 # สร้าง virtual environment
 python3.12 -m venv .venv          # Windows: py -3.12 -m venv .venv
