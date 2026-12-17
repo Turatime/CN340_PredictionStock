@@ -8,11 +8,11 @@
 
 ## ผู้จัดทำ
 
-| ชื่อ–นามสกุล | ชื่อใน Git | GitHub |
+| ชื่อ–นามสกุล | รหัสนักศึกษา | GitHub |
 |---|---|---|
-| Turatorn Pandumrong | Turatime / Turatorn Pandumrong | [Turatime](https://github.com/Turatime) |
-| Naruedee Thienchuboon | Naruedeethi | [Naruedeethi](https://github.com/Naruedeethi) |
-| Napattira Loaklemhung | napattiral276 | [napattiral276](https://github.com/napattiral276) |
+| Turatorn Pandumrong | 6710615110 | [Turatime](https://github.com/Turatime) |
+| Naruedee Thienchuboon | 6710615094 | [Naruedeethi](https://github.com/Naruedeethi) |
+| Napattira Loaklemhung | 67105450 | [napattiral276](https://github.com/napattiral276) |
 
 ---
 
